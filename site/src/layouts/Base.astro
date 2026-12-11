@@ -1,18 +1,21 @@
 ---
 import "@/styles/global.css";
+import SiteSearch from "@/components/SiteSearch.astro";
 import Icon from "@/components/Icon.astro";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/source-serif-4/standard.css";
 import { REPO, SITE, ORG, RELEASE } from "@/lib/data";
 interface Crumb { name: string; path: string }
-interface Props { title: string; description: string; path: string; jsonld?: object[]; crumbs?: Crumb[]; noindex?: boolean; ogType?: string; preview?: string }
-const { title, description, path, preview, jsonld = [], crumbs = [], noindex = false, ogType = "website" } = Astro.props;
-const compare = path === "/" || path.startsWith("/compare/");
-const shareImage = SITE + (preview ? `/previews/${preview}.png` : "/og.png");
-const imageAlt = preview ? `${title} – pass rates and median time per attempt` : "Business Bench – evaluating AI agents on business deliverables";
+interface Props { title: string; description: string; path: string; jsonld?: object[]; crumbs?: Crumb[]; noindex?: boolean; ogType?: string; preview?: string; previewPath?: string }
+const { title, description, path, preview, previewPath, jsonld = [], crumbs = [], noindex = false, ogType = "website" } = Astro.props;
+const leaderboard = path === "/" || path.startsWith("/compare/");
+const models = path === "/models" || path.startsWith("/models/") || path.startsWith("/vs/");
+const compare = leaderboard || models || path === "/cost-calculator" || path === "/pricing";
+const shareImage = SITE + (previewPath ?? (preview ? `/previews/${preview}.png` : "/og.png"));
+const imageAlt = previewPath ? title : preview ? `${title} – pass rates and median time per attempt` : "Business Bench – evaluating AI agents on business deliverables";
 const url = SITE + (path === "/" ? "/" : path);
 const nav = [
-  ["/", "Compare models"], ["/results", "Results"], ["/analysis", "Findings"], ["/tasks", "Tasks"], ["/process", "Process track"], ["/methods", "Methods"],
+  ["/", "Leaderboard"], ["/pricing", "Model pricing"], ["/models", "Models"], ["/cost-calculator", "Cost calculator"], ["/results", "Results"], ["/analysis", "Findings"], ["/tasks", "Tasks"], ["/process", "Process track"], ["/methods", "Methods"],
   ["/paper", "Paper"], ["/reproduce", "Reproduce"], ["/audit", "Audit"], ["/roadmap", "Roadmap"],
 ];
 const current = (p: string) => (path === p || (p !== "/" && path.startsWith(p + "/"))) ? "page" : undefined;
@@ -21,7 +24,7 @@ const breadcrumbLd = crumbs.length ? [{
   itemListElement: [{ name: "Business Bench", path: "/" }, ...crumbs].map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.name, item: SITE + (c.path === "/" ? "/" : c.path) })),
 }] : [];
 const ld = [...jsonld, ...breadcrumbLd];
-const fullTitle = title === "Business Bench" ? "Business Bench | AI Agent Benchmark for Business Tasks" : `${title} | Business Bench`;
+const fullTitle = title === "Business Bench" ? "AI Model Costs and Business Task Leaderboards | Business Bench" : `${title} | Business Bench`;
 ---
 <!doctype html>
 <html lang="en">
@@ -66,17 +69,19 @@ const fullTitle = title === "Business Bench" ? "Business Bench | AI Agent Benchm
     </a>
     {compare ? <>
       <nav class="primary" aria-label="Primary">
-        <a href="/" aria-current={path.startsWith("/compare/erp") ? undefined : "page"}>Leaderboard</a>
+        <a href="/" aria-current={leaderboard && !path.startsWith("/compare/erp") ? "page" : undefined}>Leaderboard</a>
+        <a href="/models" aria-current={models ? "page" : undefined}>Models</a>
+        <a href="/pricing" aria-current={current("/pricing")}>Model pricing</a>
         <a href="/tasks">Tasks</a>
         <a href="/compare/erp" aria-current={path.startsWith("/compare/erp") ? "page" : undefined}>ERP pilot</a>
-        <a href="/methods">Methodology</a>
         <details class="popover">
           <summary>Research <Icon name="down" size={14}/></summary>
-          <div>{nav.slice(1).filter(([p]) => !["/tasks", "/methods"].includes(p)).map(([p, name]) => <a href={p}>{name}</a>)}</div>
+          <div>{nav.filter(([p]) => !["/", "/models", "/tasks", "/pricing"].includes(p)).map(([p, name]) => <a href={p}>{name}</a>)}</div>
         </details>
       </nav>
       <nav class="resources" aria-label="Resources">
         <a href="/paper">Read paper <Icon name="external" size={14}/></a>
+        <SiteSearch />
         <a href={REPO} rel="noopener" class="github"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.82-.26.82-.58v-2.25c-3.34.72-4.04-1.41-4.04-1.41-.55-1.39-1.34-1.76-1.34-1.76-1.1-.75.08-.74.08-.74 1.21.09 1.85 1.25 1.85 1.25 1.08 1.85 2.82 1.32 3.51 1.01.11-.78.42-1.32.76-1.62-2.66-.3-5.46-1.34-5.46-5.95 0-1.31.47-2.39 1.24-3.23-.13-.3-.54-1.52.11-3.17 0 0 1-.32 3.3 1.23a11.4 11.4 0 0 1 6 0c2.3-1.55 3.3-1.23 3.3-1.23.65 1.65.24 2.87.12 3.17.77.84 1.23 1.92 1.23 3.23 0 4.62-2.8 5.64-5.48 5.94.44.38.82 1.11.82 2.24v3.29c0 .32.22.69.83.57A12 12 0 0 0 12 .5Z"/></svg>GitHub</a>
         <details class="popover compact">
           <summary aria-label="Navigation"><Icon name="menu" size={22}/></summary>
@@ -85,6 +90,7 @@ const fullTitle = title === "Business Bench" ? "Business Bench | AI Agent Benchm
       </nav>
     </> : <><span class="site-description">A benchmark for AI agents on business work</span>
     <nav class="header-links" aria-label="Resources">
+      <SiteSearch />
       <a href="/paper">Read the paper</a>
       <a href={REPO} rel="noopener">GitHub</a>
     </nav></>}
@@ -130,7 +136,7 @@ const fullTitle = title === "Business Bench" ? "Business Bench | AI Agent Benchm
     <nav aria-label="Reference links">
       <a href="/paper">Paper</a><a href="/methods">Methods</a><a href="/reproduce">Reproduction</a>
       <a href={REPO} rel="noopener">Source code</a><a href={`${REPO}/blob/main/results/latest/attempts.jsonl`} rel="noopener">Attempt ledger</a>
-      <span>Built with <a href="https://proto.erp.ai">Proto</a></span><a href={`${REPO}/blob/main/LICENSE`} rel="noopener">MIT licence</a><a href={`${REPO}/issues`} rel="noopener">Report an error</a>
+      <a href={`${REPO}/blob/main/LICENSE`} rel="noopener">MIT licence</a><a href={`${REPO}/issues`} rel="noopener">Report an error</a>
     </nav>
   </div>
 </footer>
@@ -138,6 +144,7 @@ const fullTitle = title === "Business Bench" ? "Business Bench | AI Agent Benchm
 </html>
 <style>
   .brand { display:flex; align-items:center; gap:10px; }
+  .header-links { align-items:center; }
   .comparison { display:block; }
   .comparison main { max-width:none; margin:0; padding:0 0 54px; border:0; }
   .dashboard {
@@ -155,15 +162,15 @@ const fullTitle = title === "Business Bench" ? "Business Bench | AI Agent Benchm
   .primary > a[aria-current]::after { content:""; position:absolute; bottom:-1px; inset-inline:0; height:2px; background:currentColor; }
   .primary a, .resources a, summary { color:#363e4c; }
   .primary a:hover, .resources a:hover, summary:hover { text-decoration:none; color:var(--link); }
-  .resources { margin-left:auto; }
+  .resources { margin-left:auto; gap:16px; }
   .resources a { gap:6px; }
   .github { padding:6px 12px; border:1px solid var(--line); border-radius:7px; }
   .compact { display:none; }
-  @media(max-width:1080px) {
+  @media(max-width:1190px) {
     .dashboard { --gutter:24px; }
     .resources>a:first-child { display:none; }
   }
-  @media(max-width:930px) {
+  @media(max-width:1030px) {
     .primary { display:none; }
     .compact { display:block; }
   }
@@ -171,11 +178,11 @@ const fullTitle = title === "Business Bench" ? "Business Bench | AI Agent Benchm
     .dashboard { --gutter:16px; }
     .dashboard .brand { font-size:21px; gap:7px; }
     .dashboard .site-head .wrap { min-height:60px; gap:8px; }
-    .github { border:0; font-size:12px; padding:0; }
+    .resources .github { display:none; }
     .resources { gap:12px; }
     .compact summary { padding:6px 0 6px 4px; }
   }
-  @media(max-width:350px) { .github { display:none !important; } }
+  @media(max-width:600px) { .header-links a[href="/paper"] { display:none; } }
 </style>
 <style is:global>
   .dashboard .popover { position:relative; margin:0; font-size:inherit; }

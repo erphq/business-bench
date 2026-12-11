@@ -11,8 +11,15 @@ Neither label establishes independent review or deployment readiness.
 - Added sortable rankings for all 187 file tasks, seven file categories, seven business processes and the separate ERP pilot. The five file setups have 2,805 attempts across two campaigns. Only two setups have published costs.
 - Assigned 132 tasks by business operation. Accounting has 50, procurement 15, inventory 9, manufacturing 2, sales 26, HR 17 and finance 13. The other 55 remain in the file views. Manufacturing has four setups tied on six attempts each.
 - Generated 62 comparison pages with matching downloadable PNGs and social previews, plus 16 CSV exports. Checked desktop and mobile layouts, sorting, highlighting, sharing and downloads.
-- Validated the planned routes for 24 models, including 14 open-weight models. A complete run would take 13,464 attempts. No new model results have been published. Execution requires a Linux Docker host, the Proto bundle, a benchmark-owned OpenRouter key and a spending limit.
+- Validated the planned routes for 24 models, including 14 open-weight models. A complete run would take 13,464 attempts. No new model results have been published.
 - Deployed to `businessbench-site` on the existing domains. Verified all 62 comparison URLs, 62 charts, 62 link previews and 16 CSV files against the build. The browser checks passed on the live site at 1440 and 390 pixels and with JavaScript disabled.
+
+### Current work · 2026-12-11
+
+- Prioritize searches for current model prices and practical business workflows. Track non-brand search impressions and clicks where Search Console is connected.
+- Verified 23 dated API rates for the [process cost chart](docs/leaderboards.md#current-prices-and-cost-per-100-attempts). Estimate token costs per 100 attempts using fixed usage from 1,188 historical attempts on 132 tasks. Keep these estimates separate from measured results.
+- Added three historical model profiles, three pairwise comparisons, a searchable task library and a calculator for cost per attempt and per pass. Only two file setups have complete historical cost estimates.
+- Made the public reference agent the default for the 24-model plan. Execution needs Linux, Docker and a benchmark-owned OpenRouter key with a spending limit. The private agent is optional. Offline tests and public route checks passed. No inference ran.
 
 ## Published evidence
 

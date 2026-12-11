@@ -1,0 +1,36 @@
+---
+import Icon from "./Icon.astro";
+---
+<div class="share-box">
+  <button hidden type="button" data-copy-page><Icon name="share" /><span aria-live="polite">Share</span></button>
+  <input type="url" aria-label="Copy page link" readonly hidden/>
+</div>
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy-page]")) {
+    button.hidden = false;
+    button.onclick = async () => {
+      const url = new URL(location.href);
+      for (const key of [...url.searchParams.keys()]) {
+        if (!["group", "volume", "metric"].includes(key)) url.searchParams.delete(key);
+      }
+      try {
+        await navigator.clipboard.writeText(url.href);
+        const label = button.querySelector("span")!;
+        label.textContent = "Link copied";
+        setTimeout(() => label.textContent = "Share", 2200);
+      } catch {
+        const input = button.parentElement!.querySelector("input")!;
+        input.hidden = false;
+        input.value = url.href;
+        input.select();
+      }
+    };
+  }
+</script>
+<style>
+  .share-box { position:relative; display:inline-flex; }
+  button { display:inline-flex; align-items:center; gap:7px; border:1px solid #d6dce6; border-radius:8px; padding:9px 14px; color:#303b51; background:white; font:550 13px/1.55 var(--sans); cursor:pointer; white-space:nowrap; }
+  button:hover { background:#f4f6fa; }
+  [hidden] { display:none; }
+  input { position:absolute; top:calc(100% + 6px); right:0; z-index:3; width:min(48vw,290px); padding:7px; border:1px solid var(--line); }
+</style>

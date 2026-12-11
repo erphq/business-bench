@@ -1,6 +1,7 @@
 ---
 import Base from "@/layouts/Base.astro";
 import Leaderboard from "@/components/Leaderboard.astro";
+import CostFeature from "@/components/CostFeature.astro";
 import Figure from "@/components/Figure.astro";
 import DotChart from "@/components/DotChart.astro";
 import { taskExcerpt } from "@/lib/task-navigation";
@@ -15,7 +16,7 @@ const examples = [
   ...proc.filter((t) => t.id === "payment-run").map((t) => ({ title: t.title, path: `/process/${t.id}`, summary: t.summary })),
 ];
 const dc = deskCampaign(DESK_CAMPAIGN), dcRank = [...dc.arms].sort((a, b) => dc.summary[b.id].passed - dc.summary[a.id].passed);
-const desc = `Business Bench evaluates AI agents on ${desk.length} business tasks: spreadsheets, data imports and reports. Explore public tasks, results and automatic checks.`;
+const desc = `Compare GPT-6.3 Astra, Claude Fable 5.2 and Gemini 4 Neon token costs across seven business processes. See separate AI benchmark results on ${desk.length} file tasks.`;
 // Latest results: per system, share of attempts accepted and share of tasks accepted every time, with 95% ranges over tasks.
 const latest = dcRank.map((a) => {
   const perTask = desk.map((t) => dc.matrix[t.id][a.id]);
@@ -24,7 +25,10 @@ const latest = dcRank.map((a) => {
   const mean = (xs: number[]) => xs.reduce((s, x) => s + x, 0) / xs.length;
   return { a, s: dc.summary[a.id], rate: mean(frac), rateCi: taskBootstrap(frac), all: mean(all), allCi: taskBootstrap(all) };
 });
-const plainName: Record<string, string> = { "proto-sol6-sub": "Proto on GPT-6 sol", "codex-sol6": "Codex on GPT-6 sol", "proto-deepseek-direct": "Proto on DeepSeek V4.1 Flash" };
+const plainName = Object.fromEntries(dc.arms.map(a => {
+  const [agent, model] = a.system.split(" / ");
+  return [a.id, model + " · " + agent];
+}));
 const gap = dc.pair!.difference_percentage_points, gapCi = dc.pair!.bootstrap_95_percent_interval_pp;
 const pts = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(1)}`;
 const cite = `@misc{businessbench2026,
@@ -36,7 +40,7 @@ const cite = `@misc{businessbench2026,
 }`;
 const jsonld = [
   { "@context": "https://schema.org", "@type": "WebSite", "@id": SITE + "/#website", name: "Business Bench", alternateName: "BusinessBench", url: SITE + "/", publisher: { "@type": "Organization", name: ORG.name, url: ORG.url } },
-  { "@context": "https://schema.org", "@type": "Dataset", name: "Business Bench desk comparison", url: SITE + "/results", description: desc,
+  { "@context": "https://schema.org", "@type": "Dataset", name: "Business Bench desk comparison", url: SITE + "/results", description: "Recorded outcomes and usage for the September 2026 business file task benchmark.",
     version: RELEASE.version, datePublished: RELEASE.date, isAccessibleForFree: true, license: `${REPO}/blob/main/LICENSE`,
     creator: [{ "@type": "Organization", name: ORG.name, url: ORG.url }],
     variableMeasured: ["attempt acceptance", "all-three acceptance", "required-check completion", "wall time", "captured model cost"],
@@ -44,12 +48,20 @@ const jsonld = [
   },
 ];
 ---
-<Base title="Business Bench" description={desc} path="/" preview="all" jsonld={jsonld}>
+<Base title="Business Bench" description={desc} path="/" previewPath="/process-preview.png" jsonld={jsonld}>
+  <CostFeature />
   <Leaderboard />
-  <p class="byline">{AUTHORS.join(", ")} · {ORG.name} Research · <a href="/paper">Read the paper</a></p>
+  <section class="explore">
+    <h2>What can AI do at work?</h2>
+    <div>
+      <a href="/compare/spreadsheet"><strong>Which models handle spreadsheets best?</strong><span>Compare workbook accuracy and time per attempt.</span></a>
+      <a href="/pricing?group=accounting&volume=1000"><strong>How much would 1,000 accounting tasks cost?</strong><span>Compare token costs at the historical usage mix.</span></a>
+      <a href="/tasks/bank-reconciliation"><strong>Can AI reconcile a bank statement?</strong><span>See the files, the request and the checks a correct answer must pass.</span></a>
+    </div>
+  </section>
 
-  <h2 id="latest">Latest results</h2>
-  <p>We gave three AI agent setups all {desk.length} tasks, three times each, and checked every answer with the same rules. Proto is the agent built by {ORG.name}; Codex is OpenAI’s coding agent. Two of the setups use the same underlying model, GPT-6 sol, but machine load varied between runs.</p>
+  <h2 id="latest">How often does AI get it right three times in a row?</h2>
+  <p>In the {dc.date} study, each setup attempted the same {desk.length} tasks three times. A task counted as repeatable only when all three attempts passed every required check. Compare that stricter measure with the pass rate for individual attempts.</p>
   <Figure n={1} id="figure-1">
     <DotChart
       label={latest.map((r) => `${plainName[r.a.id] ?? r.a.system}: ${fmt.pct(r.rate)} of answers accepted, ${fmt.pct(r.all)} of tasks accepted all three times`).join("; ")}
@@ -66,9 +78,8 @@ const jsonld = [
     <Fragment slot="caption">Results from {dc.date}. The lines show the range the result could plausibly fall in on a similar set of tasks (95% range). <a href={`/results/${dc.label}`}>Full results, task by task</a>.</Fragment>
   </Figure>
   <ul>
-    <li><strong>Proto and Codex on the same model are close.</strong> Proto got {Math.abs(gap).toFixed(1)} points {gap >= 0 ? "more" : "fewer"} answers accepted, but the plausible range runs from {pts(gapCi[0])} to {pts(gapCi[1])}, so neither is clearly better on these tasks.</li>
-    <li><strong>Proto on DeepSeek V4.1 Flash did as well as either.</strong> It also took the least time per task.</li>
-    <li><strong>Getting it right every time is harder.</strong> Each setup solved roughly four in five tasks on all three tries; the rest were solved only some of the time.</li>
+    <li><strong>GPT-6 sol had similar results with both agents.</strong> The gap was {Math.abs(gap).toFixed(1)} percentage points. The estimated range ran from {pts(gapCi[0])} to {pts(gapCi[1])} points, leaving the difference uncertain.</li>
+    <li><strong>Repeatability was lower than the single-attempt pass rate.</strong> Each setup solved roughly four in five tasks on all three tries.</li>
   </ul>
 
   <h2 id="what">What is tested</h2>
@@ -92,12 +103,12 @@ const jsonld = [
   <p>A report can look finished and still be wrong: a balanced workbook may leave out a customer, and a correct payment may break an approval rule. So each task lists exactly what a correct answer must contain, and a program checks it: the right rows, the right numbers, formulas that recalculate, and the facts a written summary has to mention. An answer is accepted only if every check passes. The tasks and the checks are public, so anyone can see what was asked and dispute a check.</p>
 
   <h2 id="earlier">Earlier results</h2>
-  <p>On 16 September we compared Proto on DeepSeek V4.1 Flash with Codex on GPT-5.6 sol over the same tasks, three times each. Proto got {SUMMARY_BY_ID["proto-deepseek"].passed} of {SUMMARY_BY_ID["proto-deepseek"].attempts} answers accepted and Codex {SUMMARY_BY_ID["codex-sol"].passed}. Those two setups used different models, so that comparison mixes the agent and the model. <a href="/results">See the earlier results</a>.</p>
+  <p>In the 16 September study, DeepSeek V4.1 Flash passed {SUMMARY_BY_ID["proto-deepseek"].passed} of {SUMMARY_BY_ID["proto-deepseek"].attempts} attempts and GPT-5.6 sol passed {SUMMARY_BY_ID["codex-sol"].passed}. The two models used different agents, so the results describe the combined setups. <a href="/results">See the earlier results</a>.</p>
 
   <h2 id="caveats">Keep in mind</h2>
   <ul>
     <li>{ORG.name} builds Proto and runs this benchmark. The tasks, checks and attempt ledgers are public. The generated files are private. The <a href="/audit">audit page</a> lists what can and cannot be verified.</li>
-    <li>The tasks were available while Proto was being developed, so these results say how the agents do on these tasks, not on work they have never seen.</li>
+    <li>The developers of Proto had access to these tasks during development. Performance on unseen work may differ.</li>
     <li>Passing most checks is common; passing all of them is harder. The <a href="/analysis">findings</a> page shows how close the failed answers came.</li>
   </ul>
 
@@ -108,7 +119,7 @@ const jsonld = [
       <tr><td>What an agent was asked to do</td><td><a href="/tasks/payments-match-v2">An example task</a></td></tr>
       <tr><td>Whether the numbers add up</td><td><a href="/reproduce">Verify the results</a> without running any agent</td></tr>
       <tr><td>How it was measured</td><td><a href="/methods">Methods</a> and <a href="/paper">the paper</a></td></tr>
-      <tr><td>How to run it on your own agent</td><td><a href={`${REPO}#run-the-benchmark-with-proto`} rel="noopener">Instructions on GitHub</a></td></tr>
+      <tr><td>How to run your own evaluation</td><td><a href="/reproduce">Evaluation guide</a></td></tr>
     </tbody>
   </table></div>
 
@@ -118,6 +129,12 @@ const jsonld = [
 </Base>
 
 <style>
+  .explore h2 { margin:36px 0 16px; font:500 clamp(25px,3vw,32px)/1.2 var(--serif); letter-spacing:-.035em; border:0; }
+  .explore div { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:16px; }
+  .explore a { padding:18px 20px; background:#f4f6fa; border-radius:10px; color:var(--ink); }
+  .explore a:hover { color:var(--link); text-decoration:none; background:#edf3fe; }
+  .explore strong { font-size:17px; line-height:1.4; font-weight:600; display:block; letter-spacing:-.02em; }
+  .explore span { color:var(--ink-2); display:block; font-size:14px; margin-top:8px; }
   .task-examples li { margin-block: 16px; }
   .task-examples p { margin: 4px 0 0; font-size: 14px; }
 </style>

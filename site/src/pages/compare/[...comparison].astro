@@ -16,7 +16,7 @@ export function getStaticPaths() {
 const { id, label, model, path, slug } = Astro.props;
 const pilot = id === "erp";
 const tasks = pilot ? processTasks().filter(t => processCampaign(PROCESS_PILOT).tasks.includes(t.id)) : fileTasks(id);
-const title = `${model || "AI agents"} · ${label} leaderboard`;
+const title = model ? `${model} on ${label} | AI benchmark` : `AI models for ${label} | Pass rate, time and cost`;
 const description = model
   ? `${label} (${tasks.length} tasks) · ${focusSummary(comparison(id).rows, model)}`
   : `Compare AI agents on ${label} across ${tasks.length} tasks. See pass rates, median execution times and available cost estimates for each configuration.`;
@@ -24,7 +24,7 @@ const description = model
 <Base title={title} description={description} path={path} preview={slug}>
   <Leaderboard group={id} focus={model}/>
   <h2 id="included-tasks">Tasks in this comparison</h2>
-  {processGroup(id) && <p>These are published file tasks grouped by the business operation requested. Each task belongs to at most one business process. The <a href="/compare/erp">ERP pilot</a> uses separate workflows and scoring.</p>}
+  {processGroup(id) && <p><a href={`/tasks?process=${id}`}>Explore these {tasks.length} tasks</a> by business operation. Each task belongs to at most one business process. The <a href="/compare/erp">ERP pilot</a> uses separate workflows and scoring.</p>}
   {id === "all" ? <p><a href="/tasks#desk">Browse all {tasks.length} file tasks and their scoring checks</a></p> :
     <ul>{tasks.map(t => <li><a href={`/${pilot ? "process" : "tasks"}/${t.id}`}>{t.title}</a></li>)}</ul>}
 </Base>

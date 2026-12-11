@@ -1,0 +1,35 @@
+import { CATEGORIES, CATEGORY_LABEL, buildTasks, deskTasks, processTasks, FAMILY_LABEL } from "@/lib/data";
+import { comparison, groupHref, modelSlug } from "@/lib/model-comparison";
+import { processGroups } from "@/lib/process-rankings";
+import { rates } from "@/lib/pricing";
+import { matchups } from "@/lib/matchups";
+
+export function GET() {
+  const models = new Set(comparison("all").rows.map(row => row.model));
+  const areas = new Map(processGroups.flatMap(g => g.taskIds.map(id => [id, g.label] as const)));
+  const tasks = deskTasks();
+  const titles = new Set<string>(), duplicates = new Set<string>();
+  for (const { title } of tasks) {
+    if (titles.has(title)) duplicates.add(title);
+    titles.add(title);
+  }
+  const entries = [
+    ["/", "All file tasks", "Leaderboard", "rankings performance speed time"],
+    ["/pricing", "GPT-6.3 Astra and AI model pricing", "Costs", rates.map(r=>r.name).join(" ")],
+    ["/models", "Browse historical models", "Models", "directory"],
+    ["/tasks", "Business task library", "Tasks", "browse"],
+    ["/cost-calculator", "Cost calculator", "Tool", "pricing budget estimate"],
+    ...Array.from(models, model => ["/models/" + modelSlug(model), model, "Model"]),
+    ...matchups.map(({ slug, left, right }) => ["/vs/" + slug, left + " vs " + right, "Comparison"]),
+    ...processGroups.map(g => [groupHref(g.id), g.label, "Business process", g.id === "hr" ? "human resources" : ""]),
+    ...CATEGORIES.map(c => [groupHref(c.id), c.label, "Task type", c.deliverable]),
+    [groupHref("erp"), "ERP pilot", "Leaderboard", "enterprise resource planning"],
+    ["/methods", "Methodology", "Research", "scoring evaluation"],
+    ["/results", "Published results", "Research", "campaign data"],
+    ...tasks.map(t => ["/tasks/" + t.id, duplicates.has(t.title) ? t.title + " · " + t.id : t.title,
+      "File task", [CATEGORY_LABEL[t.category], areas.get(t.id)].join(" ")]),
+    ...buildTasks().map(t => ["/build/" + t.id, t.title, "Application", t.category]),
+    ...processTasks().map(t => ["/process/" + t.id, t.title, "ERP workflow", t.agent.title + " " + FAMILY_LABEL[t.family]]),
+  ];
+  return Response.json(entries);
+}

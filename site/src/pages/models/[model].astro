@@ -1,0 +1,221 @@
+---
+import Base from "@/layouts/Base.astro";
+import Icon from "@/components/Icon.astro";
+import ModelComparisons from "@/components/ModelComparisons.astro";
+import ShareLink from "@/components/ShareLink.astro";
+import { ARMS, CATEGORIES, deskCampaign, deskTasks, matrix, passes } from "@/lib/data";
+import { comparison, comparisonPath, modelColor, modelSlug, percent, dateLabel } from "@/lib/model-comparison";
+import { processGroups } from "@/lib/process-rankings";
+
+export function getStaticPaths() {
+  return [...new Set(comparison("all").rows.map(r => r.model))].map(name => ({
+    params: { model: modelSlug(name) }, props: { name },
+  }));
+}
+interface Props { name: string }
+const { name } = Astro.props;
+const slug = modelSlug(name);
+const path = "/models/" + slug;
+const { rows, tasks } = comparison("all");
+const setups = rows.filter(r => r.model === name)
+  .sort((a,b) => a.agent.localeCompare(b.agent) || a.date.localeCompare(b.date))
+  .map(row => {
+    const campaign = row.href === "/results" ? { arms: ARMS, matrix: matrix() } : deskCampaign(row.href.slice("/results/".length));
+    const arm = campaign.arms.find(a => a.system === row.agent + " / " + name)!;
+    const section = row.href === "/results" ? "release-results" : "campaign-" + row.href.slice("/results/".length);
+    const outcomes = deskTasks().map(task => {
+      const list = campaign.matrix[task.id][arm.id];
+      return { title: task.title, href: `/tasks/${task.id}#${section}`, count: passes(list), runs: list.length };
+    });
+    const always = outcomes.filter(t => t.count === t.runs).length;
+    const never = outcomes.filter(t => !t.count).length;
+    const mixed = outcomes.filter(t => t.count && t.count < t.runs).sort((a,b) => a.title.localeCompare(b.title));
+    return { ...row, arm, always, sometimes: mixed.length, never, mixed };
+  });
+const repeats = [...new Set(setups.map(r => r.attempts / tasks))];
+const subsets = processGroups.map(({ id, label }) => {
+  const group = comparison(id);
+  // Pass-rate sorting changes across processes. Match the same setup in each column.
+  const cells = setups.map(setup => group.rows.find(r => r.model === name && r.agent === setup.agent && r.href === setup.href)!);
+  return { id, label, tasks: group.tasks, cells };
+});
+const pilot = comparison("erp");
+const erpRows = pilot.rows.filter(row => row.model === name);
+const title = name + " benchmark results for business tasks";
+const description = `See ${name} pass rates, repeatability, median execution times and available cost estimates on ${tasks} file tasks, with results by business process.`;
+const crumbs = [{name:"Models",path:"/models"},{name,path}];
+---
+<Base title={title} description={description} path={path} preview={slug} crumbs={crumbs}>
+  <section class="profile nums" style={`--model:${modelColor(name)}`}>
+    <nav aria-label="Breadcrumb"><a href="/models">Models</a><span>/</span>{name}</nav>
+    <div class="intro">
+      <div>
+        <h1>{name}</h1>
+        <p>Benchmark results on {tasks} business file tasks. {repeats.length === 1 && `${repeats[0]} attempts per task and setup.`}</p>
+      </div>
+      <div class="tools"><ShareLink/><a href={`/charts/${slug}.png`} download={`business-bench-${slug}.png`}><Icon name="download"/>Download PNG</a></div>
+    </div>
+    <div class="setups">
+      {setups.map(r => <article>
+        <div class="top">
+          <h2>{r.agent}</h2>
+          <a href={r.href}>Campaign · <time datetime={r.date}>{dateLabel(r.date)}</time> <span aria-hidden="true">↗</span></a>
+        </div>
+        <dl>
+          <div><dt>Pass rate</dt><dd>{percent(r.rate)}</dd></div>
+          <div><dt>Median time</dt><dd>{r.seconds === null ? "—" : r.seconds.toFixed(1) + " s"}</dd></div>
+          <div><dt>Mean cost</dt><dd>{r.cost === null ? <span aria-label="Unavailable">—</span> : "$" + r.cost.toFixed(4)}</dd></div>
+        </dl>
+        <div class="repeat">
+          <strong>{r.passed} of {r.attempts} attempts passed</strong>
+          <div class="segments" aria-hidden="true">
+            <i style={`width:${100*r.always/tasks}%`}></i><i style={`width:${100*r.sometimes/tasks}%`}></i><i style={`width:${100*r.never/tasks}%`}></i>
+          </div>
+          <div class="key">
+            <span><i></i>{r.always} tasks passed every time</span>
+            <span><i></i>{r.sometimes} sometimes</span>
+            <span><i></i>{r.never} never</span>
+          </div>
+        </div>
+        <p class="route">{r.arm.harness} · {r.arm.route}</p>
+        {r.mixed.length > 0 && <details>
+          <summary>Which tasks had mixed results?</summary>
+          <div class="mixed" tabindex="0" role="region" aria-label={`Mixed results for ${r.agent}, ${dateLabel(r.date)}`}>
+            {r.mixed.map(t => <a href={t.href}>{t.title}<small>{t.count}/{t.runs} passed</small></a>)}
+          </div>
+        </details>}
+      </article>)}
+    </div>
+    <div class="notes">
+      A pass requires every mandatory check. Time and estimated cost are per attempt. A dash means the campaign published no estimate.
+      Machine load and agent settings varied. <a href="/methods">Methodology</a>
+    </div>
+    <div class="heading">
+      <h2>Results by business process</h2>
+      <a href={comparisonPath("all", name)}>All file tasks →</a>
+    </div>
+    <div class="scores">
+      <table>
+        <caption class="sr">{name} pass rate, attempts passed, median seconds and estimated mean USD per attempt by business process.</caption>
+        <thead><tr><th scope="col">Process</th>
+          {setups.map(r => <th scope="col">{r.agent} <time datetime={r.date}>{dateLabel(r.date)}</time></th>)}
+        </tr></thead>
+        <tbody>{subsets.map(group => <tr>
+          <th scope="row">
+            <a href={comparisonPath(group.id, name)}>{group.label}</a>
+            <small>{group.tasks} tasks{group.tasks < 10 && " · small sample"}</small>
+          </th>
+          {group.cells.map(cell => <td>
+            <div class="score">
+              <div class="track" aria-hidden="true"><i style={`width:${100*cell.rate}%`}></i></div>
+              <strong>{percent(cell.rate)}</strong>
+              <small>{cell.passed}/{cell.attempts}</small>
+            </div>
+            <small class="extra">{cell.seconds === null ? "—" : cell.seconds.toFixed(1) + " s"} · {cell.cost === null ? "—" : "$" + cell.cost.toFixed(4)}</small>
+          </td>)}
+        </tr>)}</tbody>
+      </table>
+    </div>
+    <div class="notes">Each cell shows pass rate, passes out of attempts, median time and mean estimated cost. These groups cover {subsets.reduce((sum, g) => sum + g.tasks, 0)} of {tasks} file tasks. Select a process to compare models and download its chart.</div>
+    <ModelComparisons model={name}/>
+    <h2>Explore by task type</h2>
+    <nav class="categories" aria-label="Task types">
+      {CATEGORIES.map(g => <a href={comparisonPath(g.id, name)}>{g.label}</a>)}
+    </nav>
+    {erpRows.length > 0 && <section>
+      <h2>Separate ERP pilot</h2>
+      <p>In a provisional pilot on {pilot.tasks} ERP tasks, {erpRows.map(r => `${r.agent} passed ${r.passed} of ${r.attempts} attempts`).join(" and ")}.
+        The pilot evaluated changes to ERP records. Its scores are excluded from the file results above.{" "}
+        <a href={comparisonPath("erp", name)}>View the pilot comparison</a>
+      </p>
+    </section>}
+    <p class="notes">The file tasks were public during development. These results describe the tested model, agent and campaign together. <a href="/audit">Evidence and disclosures</a> · <a href="/charts/all.csv" download="business-bench-all.csv">All model results (CSV)</a></p>
+  </section>
+</Base>
+<style>
+  nav, .intro, .tools, .tools a, .top, .key, .key span, .heading, .score { display:flex; align-items:center; gap:8px; }
+  nav { margin:26px 0 12px; font-size:13px; color:var(--ink-2); }
+  nav span { color:#99a0ad; }
+  .intro, .top, .heading { justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .intro { margin:0 0 24px; }
+  h1 { font:500 clamp(34px,4.1vw,60px)/1.08 var(--serif); margin:0; padding:0; border:0; letter-spacing:-.045em; overflow-wrap:anywhere; }
+  .intro p { color:var(--ink-2); font-size:16px; margin:12px 0 0; }
+  .tools a { color:white; background:#1b2331; font-size:13px; font-weight:550; padding:9px 14px; border:1px solid #1b2331; border-radius:8px; line-height:1.55; }
+  .tools a:hover { background:#35425a; text-decoration:none; }
+  .setups { display:grid; align-items:start; grid-template-columns:repeat(auto-fit,minmax(min(100%,370px),1fr)); gap:16px; }
+  article, .scores { border-radius:12px; border:1px solid var(--line); }
+  article { padding:20px; }
+  .top h2 { margin:0; font:600 19px/1.4 var(--sans); letter-spacing:-.035em; }
+  .top a, .heading a { font-size:13px; font-weight:500; }
+  dl { display:grid; grid-template-columns:repeat(3,1fr); margin:16px 0; gap:10px; }
+  dt { color:var(--ink-2); font-size:13px; }
+  dd { margin:0; font-size:clamp(23px,2.3vw,33px); letter-spacing:-.045em; font-weight:550; line-height:1.35; }
+  dl div:first-child dd { color:var(--model); }
+  strong { font-size:14px; font-weight:600; }
+  .repeat { border-top:1px solid var(--line); padding-top:12px; }
+  .segments { display:flex; margin:9px 0; border-radius:4px; height:10px; overflow:hidden; }
+  i { display:block; background:var(--model); }
+  .segments i:nth-child(2), .key span:nth-child(2) i { background:color-mix(in srgb, var(--model) 38%, white); }
+  .segments i:last-child, .key span:last-child i { background:#dee2eb; }
+  .key { font-size:12px; line-height:1.4; flex-wrap:wrap; gap:6px 14px; }
+  .key span { gap:6px; }
+  .key i { width:9px; height:9px; border-radius:2px; }
+  details { margin:12px 0 0; font-size:13px; }
+  summary { cursor:pointer; color:var(--link); font-weight:500; }
+  .mixed { max-height:290px; overflow-y:auto; padding-right:6px; margin-top:8px; }
+  .mixed a { display:flex; justify-content:space-between; gap:12px; align-items:center; border-top:1px solid var(--line); padding:8px 0; }
+  .mixed small { white-space:nowrap; }
+  .route, .notes { color:var(--ink-2); line-height:1.6; }
+  .route { margin:14px 0 0; font-size:12px; }
+  .notes { margin:14px 0 20px; max-width:1050px; font-size:13px; }
+  .heading, h2 { margin:30px 0 14px; }
+  h2 { font:500 clamp(24px,3vw,32px)/1.2 var(--serif); border:0; padding:0; letter-spacing:-.04em; }
+  .heading h2 { margin:0; }
+  .scores { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; }
+  td,th { padding:12px 20px; text-align:left; font-size:14px; font-weight:500; }
+  thead { background:#f6f7fa; color:#414b5c; }
+  thead th { font-size:13px; font-weight:600; }
+  thead time { margin-left:6px; color:var(--ink-2); font-weight:400; }
+  tbody tr { border-top:1px solid #e7eaf0; }
+  tbody tr:hover { background:#f7f9fc; }
+  th:first-child { width:25%; }
+  small { font-size:12px; font-weight:400; }
+  th small, .extra { display:block; }
+  .track { height:8px; border-radius:3px; overflow:hidden; background:#eef0f5; flex:1; }
+  .track i { height:100%; border-radius:inherit; }
+  .score { display:grid; grid-template-columns:minmax(0,1fr) 60px 54px; }
+  .score, .extra { text-align:right; white-space:nowrap; }
+  .categories { flex-wrap:wrap; margin:0 0 28px; }
+  .categories a { font-weight:500; border-radius:7px; background:#eff2f7; padding:7px 13px; color:#36435b; }
+  .categories a:hover { color:var(--link); background:#e5edff; text-decoration:none; }
+  @media(max-width:760px) {
+    nav { margin-top:16px; }
+    .intro p { font-size:14px; margin-top:8px; }
+    .intro { margin-bottom:16px; }
+    article { padding:14px; }
+    .setups { gap:12px; }
+    dl { gap:7px; margin:12px 0; }
+    dt { font-size:12px; }
+    .key { gap:5px 10px; }
+    .heading { gap:6px; }
+    .score { display:flex; justify-content:end; }
+    .track { display:none; }
+    td, th { padding:10px 7px; }
+    th:first-child { width:auto; }
+    th, td, thead th, strong { font-size:13px; }
+    thead th:not(:first-child) { text-align:right; }
+    thead time { display:block; margin:0; white-space:nowrap; }
+    thead time, small { font-size:11px; }
+    .notes { font-size:12px; }
+  }
+  @media(max-width:410px) {
+    td,th { padding:10px 5px; }
+    .score { display:block; }
+    .score small { display:block; }
+    .extra { white-space:normal; }
+    dd { font-size:20px; }
+    dt { font-size:11px; }
+    .top a { font-size:12px; }
+  }
+</style>

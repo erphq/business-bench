@@ -3,6 +3,7 @@ import { chartOptions, comparison, comparisonPath, focusSummary, dateLabel, perc
 import { processGroups, processGroup } from "@/lib/process-rankings";
 import { CATEGORIES } from "@/lib/data";
 import MetricChart from "./MetricChart.astro";
+import EmbedChart from "./EmbedChart.astro";
 import Icon from "./Icon.astro";
 
 interface Props { group?: string; focus?: string }
@@ -17,17 +18,18 @@ const category = CATEGORIES.find(c => c.id === group);
 const total = rows.reduce((n,r) => n + r.attempts, 0);
 const tabs = [{ id:"all", label:"All file tasks" }, ...processGroups];
 const metrics = ["rate", "seconds", "cost"] as const;
-const title = pilot ? "ERP pilot" : group === "all" ? "AI agent leaderboard" : label + " leaderboard";
+const home = group === "all" && !focus;
+const title = home ? "Benchmark results" : pilot ? "ERP pilot" : group === "all" ? "AI models for business" : label + " leaderboard";
 const summary = pilot ? "Agents completed workflows in a simulated ERP. This local pilot is provisional and awaits practitioner review." :
   process?.description ?? (category ? `Compare agents by pass rate, time and cost on ${category.label.toLowerCase()} tasks.` :
-  "Compare AI models and agents on business tasks by pass rate, time and cost.");
+  "September 2026 · Compare recorded pass rates, time and estimated cost for five setups.");
 const groupLink = (id: string) => comparisonPath(id, pilot ? "" : focus);
 const current = (id: string) => group === id ? "page" : undefined;
 ---
 <section id="compare" aria-label="Compare AI agents">
   <div class="intro">
     <div>
-      <h1>{title}</h1>
+      {home ? <h2 class="archive">{title}</h2> : <h1>{title}</h1>}
       <p>{summary}</p>
     </div>
     <dl>
@@ -69,6 +71,7 @@ const current = (id: string) => group === id ? "page" : undefined;
     </nav>
     <div class="tools">
       <button class="action" hidden id="share-link"><Icon name="share" /><span aria-live="polite">Share</span></button>
+      <EmbedChart path={selected.path} {src} alt={`Business Bench · ${label}${focus ? " · " + focus : ""} · Pass rates, median times and available cost estimates by model and agent`}/>
       <a class="action dark" id="download-chart" href={src} download={`business-bench-${selected.slug}.png`}><Icon name="download" />Download PNG</a>
     </div>
   </div>
@@ -113,6 +116,11 @@ const current = (id: string) => group === id ? "page" : undefined;
     {rows.some(r => r.cost === null) && " A dash means no cost was published."}
     {" "}<a href={pilot ? "/process#campaign" : "/methods"}>How we measure</a>
   </p>
+  {!pilot && <div class="go-deeper">
+    {process && <a href={`/pricing?group=${group}`}>Compare current model prices <Icon name="external" size={13}/></a>}
+    <a href="/models">Explore model profiles <Icon name="external" size={13}/></a>
+    <a href={`/cost-calculator?group=${group}`}>Estimate historical spend <Icon name="external" size={13}/></a>
+  </div>}
   <details class="poster">
     <summary>Pass rate vs. cost <Icon name="down" size={20}/></summary>
     <p class="notes">Only setups with a published estimate appear on the cost axis. Select a model in the legend above to highlight it in the download.</p>
@@ -210,7 +218,7 @@ const current = (id: string) => group === id ? "page" : undefined;
     for (const tab of switches) tab.setAttribute("aria-pressed", String(tab === button));
   });
   Array.from(switches).find(b => b.dataset.show === params.get("metric"))?.click();
-  const dialog = document.querySelector("dialog")!;
+  const dialog = document.querySelector<HTMLDialogElement>("#compare dialog")!;
   for (const expand of charts.querySelectorAll<HTMLButtonElement>(".expand")) {
     expand.hidden = false;
     expand.addEventListener("click", () => {
@@ -227,6 +235,7 @@ const current = (id: string) => group === id ? "page" : undefined;
   .intro, .scope, .actions, .heading, .dialog-head { display:flex; align-items:center; justify-content:space-between; gap:18px; }
   .intro { padding:40px 0 30px; }
   h1 { font:500 clamp(40px,4.1vw,60px)/1.08 var(--serif); margin:0; padding:0; border:0; letter-spacing:-.045em; }
+  .intro .archive { font-size:clamp(30px,3.1vw,43px); }
   .intro p { font-size:16px; line-height:1.52; margin:12px 0 0; color:var(--ink-2); letter-spacing:-.015em; max-width:720px; }
   dl { display:flex; margin:0; }
   dl div { display:flex; flex-direction:column-reverse; padding:0 clamp(15px,2.2vw,36px); }
@@ -258,7 +267,7 @@ const current = (id: string) => group === id ? "page" : undefined;
   button, input { font:inherit; cursor:pointer; }
   input { width:min(100%,490px); }
   button { border:0; background:none; color:inherit; padding:0; }
-  .tools { gap:8px; }
+  .tools { gap:8px; flex-wrap:wrap; }
   .tools button { font-size:13px; font-weight:550; }
   .dark { color:white; border-color:#1b2331; background:#1b2331; }
   .dark:hover { color:white; background:#35425a; }
@@ -282,6 +291,8 @@ const current = (id: string) => group === id ? "page" : undefined;
   .full a { color:#495369; }
   .counts, .na { color:#626d80; font-size:12px; padding-left:5px; }
   .notes { font-size:13px; line-height:1.65; color:var(--ink-2); margin:14px 0 20px; max-width:1000px; }
+  .go-deeper { display:flex; align-items:center; flex-wrap:wrap; gap:8px 25px; }
+  .go-deeper a { display:inline-flex; align-items:center; gap:5px; font-size:14px; font-weight:500; }
   .poster { margin-bottom:30px; }
   .poster summary { display:flex; align-items:center; justify-content:space-between; font:500 24px/1.4 var(--serif); letter-spacing:-.03em; color:var(--ink); border:0; border-block:1px solid var(--line); padding:14px 0; border-radius:0; }
   .poster summary::-webkit-details-marker { display:none; }
@@ -351,6 +362,11 @@ const current = (id: string) => group === id ? "page" : undefined;
     .arrow { font-size:10px; margin-left:1px; }
     .key { gap:4px; }
     .key a { font-size:11px; letter-spacing:-.02em; }
+  }
+  @media(max-width:460px) {
+    .tools { gap:6px; }
+    .tools .action { padding-inline:8px; font-size:12px; }
+    .tools .action :global(svg) { display:none; }
   }
   @media(max-width:380px) {
     .scope summary { padding-inline:7px; font-size:12px; }

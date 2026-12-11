@@ -1,0 +1,29 @@
+---
+import { matchups } from "@/lib/matchups";
+import { modelColor } from "@/lib/model-comparison";
+interface Props { model?: string }
+const { model } = Astro.props;
+const pairs = matchups.filter(({ left, right }) => !model || left === model || right === model);
+---
+{pairs.length > 0 && <section>
+  <h2>{model ? `Compare ${model} with other models` : "Head-to-head comparisons"}</h2>
+  <nav aria-label="Model comparisons">
+    {pairs.map(({ slug, left, right }) => <a href={`/vs/${slug}`}>
+      <span><i style={`background:${modelColor(left)}`}></i>{left}</span>
+      <small>vs</small>
+      <span><i style={`background:${modelColor(right)}`}></i>{right}</span>
+      <b aria-hidden="true">→</b>
+    </a>)}
+  </nav>
+</section>}
+<style>
+  h2 { margin:34px 0 15px; border:0; padding:0; font:500 clamp(24px,3vw,32px)/1.2 var(--serif); letter-spacing:-.04em; }
+  nav { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); }
+  a { padding:16px; border:1px solid var(--line); border-radius:10px; display:flex; align-items:center; gap:10px; font-size:14px; font-weight:550; color:var(--ink); }
+  a:hover { color:var(--link); text-decoration:none; background:#f6f9ff; }
+  span { display:flex; align-items:center; gap:7px; min-width:0; overflow-wrap:anywhere; line-height:1.4; }
+  i { width:9px; height:9px; border-radius:3px; flex:none; }
+  small { font-size:13px; font-weight:400; }
+  b { margin-left:auto; font-weight:400; color:var(--link); }
+  @media(max-width:490px) { a { font-size:13px; gap:7px; padding:14px 10px; } }
+</style>

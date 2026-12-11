@@ -3,6 +3,8 @@ import Base from "@/layouts/Base.astro";
 import Reps from "@/components/Reps.astro";
 import RelatedTasks from "@/components/RelatedTasks.astro";
 import { taskNeighbors } from "@/lib/task-navigation";
+import { groupHref } from "@/lib/model-comparison";
+import { processGroups } from "@/lib/process-rankings";
 import { recordedChecks, sameCheckSchema } from "@/lib/task-evidence";
 import { ARMS, CATEGORY_LABEL, deskTasks, matrix, scorer, deskCampaign, deskCampaignLabels, REPO, REPS, type DeskTask } from "@/lib/data";
 export async function getStaticPaths() { return deskTasks().map((t) => ({ params: { id: t.id }, props: { task: t } })); }
@@ -18,11 +20,17 @@ const later = deskCampaignLabels().map(deskCampaign).filter((c) => c.matrix[task
 const pageTitle = deskTasks().filter((t) => t.title === task.title).length > 1 ? `${task.title} (${task.id})` : task.title;
 const desc = `${pageTitle}. Explore this ${CATEGORY_LABEL[task.category].toLowerCase()} benchmark task for AI agents, with input files, required outputs and recorded acceptance checks.`;
 const related = taskNeighbors(deskTasks().filter((t) => t.category === task.category), task.id);
+const area = processGroups.find(group => group.taskIds.includes(task.id));
 ---
 <Base title={pageTitle} description={desc} path={`/tasks/${task.id}`} crumbs={[{ name: "Tasks", path: "/tasks" }, { name: task.title, path: `/tasks/${task.id}` }]}>
-  <p class="meta"><a href="/tasks">Tasks</a><span class="sep">·</span>desk<span class="sep">·</span><a href={`/tasks#${task.category}`}>{CATEGORY_LABEL[task.category]}</a></p>
+  <p class="meta"><a href="/tasks">Tasks</a><span class="sep">·</span><a href="/tasks#desk">File tasks</a><span class="sep">·</span><a href={`/tasks#${task.category}`}>{CATEGORY_LABEL[task.category]}</a></p>
   <h1>{task.title}</h1>
   <p class="meta mono" style="margin-top:12px;font-size:12.5px">{task.id}<span class="sep">·</span>time budget {task.timeout_s} s<span class="sep">·</span><a href={`${REPO}/tree/main/tasks/desk/${task.id}`} rel="noopener">source</a></p>
+  <nav class="task-rankings" aria-label="Rankings that include this task">
+    <span>Model rankings</span>
+    {area && <a href={groupHref(area.id)}>{area.label} →</a>}
+    <a href={groupHref(task.category)}>{CATEGORY_LABEL[task.category]} →</a>
+  </nav>
 
   <h2>The request</h2>
   <blockquote class="ask">{task.ask}</blockquote>
@@ -78,3 +86,9 @@ const related = taskNeighbors(deskTasks().filter((t) => t.category === task.cate
     tasks={related.map((t) => ({ ...t, summary: t.ask }))} prefix="/tasks"
     browseHref={`/tasks#${task.category}`} browseLabel={`Browse all ${CATEGORY_LABEL[task.category].toLowerCase()} tasks`} />
 </Base>
+<style>
+  .task-rankings { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; font-size: 14px; }
+  .task-rankings span { color: var(--ink-2); }
+  .task-rankings a { padding-block: 4px; font-weight: 500; }
+  @media (max-width: 550px) { .task-rankings span { flex-basis: 100%; } }
+</style>

@@ -21,11 +21,28 @@ Sort using unrounded values. Give ties the same rank and leave missing measureme
 
 Compare the measured setups descriptively. Task exposure, provider, sampling and host load differ. A highlighted model's summary uses its highest pass-rate setup in that view and quotes only that setup's time and cost.
 
+## Discovery
+
+- Lead with current model names such as GPT-6.3 Astra and practical questions about work such as reconciling bank statements or processing invoices. Link the price chart to the underlying rates. Link historical scores to dated campaigns.
+- Use `/models` for the three tested models and `/vs/<pair>` for each of the three historical comparisons. Show each setup separately, including repeatability, agent, date and available costs. Let people search `/tasks` by workflow, deliverable or role and inspect the checks.
+- In `/cost-calculator`, scale the two published historical cost estimates by attempt volume. For cost per pass, divide estimated spending across all observed attempts, including failures, by observed passes. Leave it unavailable for zero passes or missing costs.
+- Where Search Console is connected, track impressions and clicks from queries that omit the Business Bench name. Group them by model, workflow and landing page to guide the next comparisons.
+
+## Current prices and cost per 100 attempts
+
+At `/pricing`, compare 23 named model routes using the [dated price snapshot](../site/src/lib/api-prices.json). Refresh with `python3 site/scripts/snapshot_prices.py`, review the diff and verify with `--check`. Keep the [script](../site/scripts/snapshot_prices.py) and snapshot under version control. Include route sources, date, cache-read prices, discounts already included and DeepSeek’s weekend UTC rates in the chart or accompanying data.
+
+Hold usage fixed across routes. The [September 28–29, 2026 ledger](../results/desk/complete-desk-comparison-2026-09-28/) supplies 1,188 attempts across 132 file tasks, three setups and three repetitions. For each process or the combined workload, subtract cache reads from total input to get uncached input. Sum each token type across all attempts, including failures. Rates are USD per million tokens.
+
+`USD per 100 attempts = 100 × (uncached inputs × input rate + cache reads × read rate + outputs × output rate) / (attempts × 1,000,000)`
+
+For a no-cache comparison, charge all input tokens at the uncached rate. Use standard text rates for prompts up to 32,000 input tokens. Exclude long-context charges, cache writes, tools, infrastructure and volume pricing. Actual token counts and cache hits vary by model and provider. This estimate measures price differences only. It supplies no new scores or historical costs.
+
 ## Interface and release
 
 - Start at [all file tasks](https://businessbench.org/). Switch process or task type, inspect included tasks and sort the table. On mobile, switch between pass rate, time and cost.
 - Select a bar or legend entry for a [model highlight](https://businessbench.org/compare/accounting/gpt-6-sol). Share copies the page URL, including the chosen metric and sort. The page has a dedicated social preview. Download PNG saves both chart panels. Export CSV includes all setups in the selected scope and their source links.
-- Follow the [evaluation workflow](desk-matrix.md) and [release checklist](reproducibility.md). Only verified, reviewed ledgers go under the published results directories. A plan or provider list alone cannot add a score.
+- The [24-model evaluation plan](desk-matrix.md) defaults to the public reference agent. Use `--harness proto` for a separate optional campaign. Follow the [release checklist](reproducibility.md). Only verified, reviewed ledgers go under the published results directories. A plan or provider list alone cannot add a score.
 - In `site/`, run `bun install --frozen-lockfile`, `python3 scripts/export_tasks.py --check`, `bun test` and `bun run deploy:dry-run`. Preview with `bun run preview`. Check desktop and phone layouts, links, downloads, restored selections, missing costs and tied ranks. After deploying `businessbench-site`, recheck the public URLs and chart files.
 
 See the [progress log](../STATUS.md#leaderboard-progress) for current coverage.

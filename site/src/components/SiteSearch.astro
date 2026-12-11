@@ -1,0 +1,129 @@
+---
+import Icon from "@/components/Icon.astro";
+---
+<button class="open-search" type="button" aria-label="Search Business Bench" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" title="Search (⌘ K or Ctrl K)" hidden>
+  <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+</button>
+<dialog id="site-search" aria-label="Search Business Bench">
+  <div class="query-row">
+    <input id="site-query" type="text" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="site-matches" aria-label="Search models, tasks and processes" placeholder="Search models, tasks, processes" autocomplete="off" autofocus />
+    <button type="button" aria-label="Close search"><Icon name="close" size={19}/></button>
+  </div>
+  <div class="search-status" role="status">Loading…</div>
+  <div id="site-matches" role="listbox" aria-label="Search results"></div>
+  <div class="keys" aria-hidden="true">↑ ↓ Navigate &nbsp; · &nbsp; Enter Open &nbsp; · &nbsp; Esc Close</div>
+</dialog>
+
+<script>
+  const trigger = document.querySelector<HTMLButtonElement>(".open-search")!;
+  const dialog = document.querySelector<HTMLDialogElement>("#site-search")!;
+  const input = dialog.querySelector<HTMLInputElement>("#site-query")!;
+  const status = dialog.querySelector<HTMLElement>(".search-status")!;
+  const list = dialog.querySelector<HTMLElement>("#site-matches")!;
+  type Entry = [url: string, title: string, type: string, keywords?: string];
+  let entries: Entry[] | undefined;
+  let loading = false;
+  let active = 0;
+  const normal = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const select = (index: number, scroll = false) => {
+    const option = list.children[index];
+    if (!option) return;
+    list.children[active]?.setAttribute("aria-selected", "false");
+    option.setAttribute("aria-selected", "true");
+    input.setAttribute("aria-activedescendant", option.id);
+    active = index;
+    if (scroll) option.scrollIntoView({ block: "nearest" });
+  };
+  function render() {
+    if (!entries) return;
+    const query = normal(input.value);
+    const terms = query.split(" ");
+    const matches = query ? entries.filter(entry => {
+      const text = normal(entry.join(" "));
+      const compact = text.replaceAll(" ", "");
+      return terms.every(term => text.includes(term) || compact.includes(term));
+    }).sort((a,b) => Number(normal(b[1]).startsWith(query)) - Number(normal(a[1]).startsWith(query))) : entries.slice(0, 7);
+    status.textContent = !query ? "Suggested" : !matches.length ? "No matches. Try a shorter search." :
+      matches.length === 1 ? "1 result" : matches.length + " results";
+    input.removeAttribute("aria-activedescendant");
+    list.replaceChildren(...matches.map(([url, title, type], i) => {
+      const link = document.createElement("a");
+      link.href = url;
+      link.id = "site-match-" + i;
+      link.tabIndex = -1;
+      link.setAttribute("role", "option");
+      link.setAttribute("aria-selected", "false");
+      link.textContent = title;
+      const kind = document.createElement("small");
+      kind.textContent = type;
+      link.append(kind);
+      link.addEventListener("pointermove", () => select(i));
+      return link;
+    }));
+    list.scrollTop = 0;
+    select(0);
+  }
+  async function openSearch() {
+    if (!dialog.open) dialog.showModal();
+    input.focus();
+    input.select();
+    if (entries || loading) return;
+    loading = true;
+    status.textContent = "Loading…";
+    try {
+      const response = await fetch("/search-index.json");
+      if (!response.ok) throw new Error();
+      entries = await response.json();
+      render();
+    } catch {
+      status.textContent = "Search is unavailable. Close and reopen to retry.";
+    } finally {
+      loading = false;
+    }
+  }
+  trigger.hidden = false;
+  trigger.addEventListener("click", openSearch);
+  dialog.querySelector("button")!.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", e => { if (e.target === dialog) dialog.close(); });
+  document.addEventListener("keydown", e => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && !e.altKey && !e.shiftKey) {
+      e.preventDefault();
+      openSearch();
+    }
+  });
+  input.addEventListener("input", render);
+  input.addEventListener("keydown", e => {
+    if (e.isComposing || !list.children.length) return;
+    if (e.key === "Enter") {
+      e.preventDefault();
+      (list.children[active] as HTMLAnchorElement).click();
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const n = list.children.length;
+      select((active + n + (e.key === "ArrowDown" ? 1 : -1)) % n, true);
+    }
+  });
+</script>
+<style>
+  button { background: none; border: none; padding: 0; color: var(--ink); width: 36px; height: 36px; border-radius: 7px; cursor: pointer; flex: none; }
+  button:not([hidden]) { display: grid; place-items: center; }
+  button:hover { background: var(--bg-3); }
+  dialog { width: min(620px, 94vw); max-height: 82dvh; margin: 9dvh auto 0; padding: 0; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 15px 60px #10193040; color: var(--ink); font: 15px/1.45 var(--sans); white-space: normal; overflow-wrap: anywhere; }
+  dialog[open] { display: flex; flex-direction: column; }
+  dialog::backdrop { background: #10182588; }
+  .query-row { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  input { border: none; width: 100%; min-width: 0; font: inherit; font-size: 16px; padding: 7px 6px; }
+  input:focus-visible { outline: none; }
+  .query-row:focus-within { border-color: var(--link); }
+  .search-status, .keys { padding: 14px 20px 8px; color: var(--ink-2); font-size: 13px; }
+  .keys { padding-block: 12px; border-top: 1px solid var(--line); }
+  #site-matches { overflow-y: auto; overscroll-behavior: contain; padding: 0 8px 8px; }
+  #site-matches :global(a) { display: flex; padding: 11px 12px; align-items: center; justify-content: space-between; gap: 12px; border-radius: 7px; text-decoration: none; color: var(--ink); font-weight: 500; }
+  #site-matches :global(a[aria-selected="true"]) { color: var(--link); background: #eef4ff; }
+  #site-matches :global(small) { font-weight: 400; font-size: 12px; white-space: nowrap; }
+  @media (max-width: 620px) {
+    dialog { margin-top: 3dvh; max-height: 88dvh; }
+    .keys { display: none; }
+    #site-matches :global(a) { align-items: start; gap: 3px; flex-direction: column; font-size: 14px; }
+  }
+</style>

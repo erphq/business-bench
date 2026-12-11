@@ -36,9 +36,9 @@ def check(browser, site, width):
         page.click("button[data-show=cost]")
         assert page.is_visible("[data-metric=cost]")
     page.click(".metric:visible .expand")
-    assert page.is_visible("dialog")
+    assert page.is_visible("#compare dialog")
     page.keyboard.press("Escape")
-    assert not page.is_visible("dialog")
+    assert not page.is_visible("#compare dialog")
 
     page.click("button[data-sort=cost]")
     assert cells(7) == ["$0.0393", "$0.3906", "—", "—", "—"]
@@ -87,6 +87,56 @@ def check(browser, site, width):
     page.click(".poster summary")
     page.locator(".poster img").scroll_into_view_if_needed()
     page.wait_for_function("document.querySelector('.poster img').naturalWidth === 2120")
+    visit("/models")
+    page.keyboard.press("Control+k")
+    page.fill("#site-query", "gpt6 sol")
+    page.locator("#site-matches a").first.wait_for()
+    page.keyboard.press("Enter")
+    page.wait_for_url("**/models/gpt-6-sol")
+    assert page.inner_text("h1") == "GPT-6 sol"
+    page.click('a[href="/vs/gpt-6-sol-vs-deepseek-v4-1-flash"]')
+    page.click('[data-key=seconds]')
+    assert page.get_attribute("#breakdowns", "data-view") == "seconds"
+    page.click("[data-copy-page]")
+    page.get_by_text("Link copied").wait_for()
+    assert page.evaluate("navigator.clipboard.readText()").endswith("?metric=seconds")
+    visit("/tasks?process=accounting")
+    page.get_by_text("50 of 216 tasks", exact=True).wait_for()
+    visit("/pricing")
+    assert page.locator(".cost-grid tbody tr").count() == 23
+    assert page.locator(".cost-grid tbody tr").first.locator("output").all_inner_texts() == ["$78.17", "$306.69"]
+    page.select_option("form select", "finance")
+    assert page.locator(".cost-grid output").first.inner_text() == "$98.13"
+    page.fill("form input", "1000")
+    page.click("[data-copy-page]")
+    page.get_by_text("Link copied").wait_for()
+    link = page.evaluate("navigator.clipboard.readText()")
+    assert parse_qs(urlparse(link).query) == {"group":["finance"], "volume":["1000"]}
+    page.goto(link)
+    assert page.input_value("form input") == "1000"
+    page.click("[data-embed-chart]")
+    page.get_by_text("Copied", exact=True).wait_for()
+    embed = page.evaluate("navigator.clipboard.readText()")
+    assert 'src="https://businessbench.org/process-costs.png"' in embed
+    assert 'href="https://businessbench.org/pricing"' in embed
+    page.fill("form input", "-1")
+    assert page.locator(".cost-grid output").first.inner_text() == "—"
+    assert page.is_disabled("[data-copy-page]")
+    visit("/cost-calculator")
+    assert page.locator("[data-per-pass]").all_inner_texts() == ["$0.0435", "$0.4633"]
+    assert page.locator("output").all_inner_texts() == ["$39.32", "$390.60"]
+    page.select_option("form select", "accounting")
+    page.click("button[data-count='10000']")
+    assert page.locator("output").first.inner_text() == "$401.59"
+    page.click("[data-copy-page]")
+    page.get_by_text("Link copied").wait_for()
+    link = page.evaluate("navigator.clipboard.readText()")
+    assert parse_qs(urlparse(link).query) == {"group":["accounting"], "volume":["10000"]}
+    page.goto(link)
+    assert page.input_value("form input") == "10000"
+    page.fill("form input", "0")
+    assert page.locator("output").all_inner_texts() == ["—", "—"]
+    assert page.is_visible("#volume-error")
     assert not errors, errors
     context.close()
     print(f"Passed comparison checks at {width}px")

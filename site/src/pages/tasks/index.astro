@@ -1,35 +1,49 @@
 ---
 import Base from "@/layouts/Base.astro";
+import { groupHref } from "@/lib/model-comparison";
+import { processGroups } from "@/lib/process-rankings";
 import { ARMS, REPS, CATEGORIES, deskTasks, buildTasks, processTasks, processCampaign, PROCESS_PILOT, FAMILY_LABEL, matrix, REPO } from "@/lib/data";
 const desk = deskTasks(), build = buildTasks(), proc = processTasks(), m = matrix();
 const pilot = processCampaign(PROCESS_PILOT);
 const count = desk.length + build.length + proc.length;
 const desc = `Browse ${desk.length} file tasks, ${build.length} app-building tasks and ${proc.length} ERP workflows for AI agents, with input files, acceptance checks and published results.`;
 const searchText = (...parts: string[]) => parts.join(" ").toLocaleLowerCase();
+const areas = new Map(processGroups.flatMap(g => g.taskIds.map(id => [id, g] as const)));
 ---
 <Base title="Business Tasks for AI Agent Evaluation" description={desc} path="/tasks">
-  <p class="meta">Task inventory<span class="sep">·</span>{desk.length} desk<span class="sep">·</span>{build.length} build<span class="sep">·</span>{proc.length} process</p>
-  <h1>Tasks and acceptance contracts</h1>
-  <p class="lede">Start with the kind of work an agent must hand back. Each task page exposes the request, inputs, declared checks and available results. Task availability, structural validation and measured agent performance are separate facts.</p>
-  <nav slot="contents" class="toc" aria-label="On this page"><span class="toc-h">On this page</span><a href="#desk">Desk tasks</a>{CATEGORIES.map((category) => <a class="d3" href={`#${category.id}`}>{category.label}</a>)}<a href="#build">Application tasks</a><a href="#process">Process tasks</a><a href="#authoring">Authoring and exposure</a></nav>
+  <p class="meta">{desk.length} file tasks<span class="sep">·</span>{build.length} applications<span class="sep">·</span>{proc.length} ERP workflows</p>
+  <h1>Business task library</h1>
+  <p class="lede">Find a task to inspect the request, input files, checks and published results. To explore performance across tasks, <a href="/models">browse the models</a>.</p>
+  <nav slot="contents" class="toc" aria-label="On this page"><span class="toc-h">On this page</span><a href="#desk">File tasks</a>{CATEGORIES.map((category) => <a class="d3" href={`#${category.id}`}>{category.label}</a>)}<a href="#build">Application tasks</a><a href="#process">ERP workflows</a><a href="#authoring">Authoring and exposure</a></nav>
 
   <div class="task-filter" hidden>
-    <div><label for="task-query">Find a task</label><input id="task-query" type="search" placeholder="Search names, outputs, categories or roles" autocomplete="off" /></div>
-    <div><label for="task-track">Track</label><select id="task-track"><option value="all">All tracks</option><option value="desk">Desk</option><option value="build">Build</option><option value="process">Process</option></select></div>
+    <div><label for="task-query">Find a task</label><input id="task-query" type="search" placeholder="Search tasks, outputs or roles" autocomplete="off" /></div>
+    <div><label for="task-track">Type of work</label><select id="task-track">
+      <option value="all">All tasks</option><option value="desk">File tasks</option><option value="build">Applications</option><option value="process">ERP workflows</option>
+      <optgroup label="File tasks by business process">{processGroups.map(g => <option value={g.id}>{g.label}</option>)}</optgroup>
+    </select></div>
     <button class="btn" type="button" id="task-reset">Clear filters</button>
     <p id="task-count" role="status" aria-live="polite">{count} tasks</p>
   </div>
   <p id="task-empty" hidden>No matching tasks. Try a broader term or clear the filters.</p>
 
   <section data-track-section="desk">
-    <h2 id="desk">Desk track</h2>
-    <p>Recorded acceptance counts are shown <strong>separately for each configured system</strong>, over {REPS} executions on the same fixture. They are neither difficulty estimates from a representative population nor results on unseen cases. Check counts below describe the current task declaration; detail pages distinguish it from the frozen campaign scorer.</p>
+    <h2 id="desk">File tasks</h2>
+    <nav class="area-links" aria-label="Model rankings by business process">
+      <strong>Model rankings by business process</strong>
+      {processGroups.map(g => <a href={groupHref(g.id)}>{g.label}</a>)}
+    </nav>
+    <p>Counts show how often each system passed the same task in {REPS} attempts in the <a href="/results">original release</a>. Each task page lists later results and explains any differences between the current checks and the frozen scoring rules.</p>
     {CATEGORIES.map((c) => { const rows = desk.filter((t) => t.category === c.id); return (
       <section data-task-group>
-        <h3 id={c.id}>{c.label} <span class="dim" style="font-weight:400">· {rows.length} tasks · {c.deliverable.toLowerCase()}</span></h3>
+        <div class="category-heading">
+          <h3 id={c.id}>{c.label} <span class="dim">· {rows.length} tasks</span></h3>
+          <a href={groupHref(c.id)} aria-label={`Compare models for ${c.label.toLowerCase()}`}>Compare models →</a>
+        </div>
+        <div class="muted">{c.deliverable}</div>
         <div class="tbl-wrap"><table class="tbl">
           <thead><tr><th>Task</th><th>Deliverables</th><th class="n">Required checks</th>{ARMS.map(a => <th class="n" title={a.system}>{a.short}<br />accepted / {REPS}</th>)}</tr></thead>
-          <tbody>{rows.map(t => <tr data-task-row data-track="desk" data-search={searchText(t.id, t.title, c.label, c.deliverable, ...t.deliverables)}>
+          <tbody>{rows.map(t => <tr data-task-row data-track="desk" data-area={areas.get(t.id)?.id} data-search={searchText(t.id, t.title, c.label, c.deliverable, areas.get(t.id)?.label ?? "", ...t.deliverables)}>
             <td><a href={`/tasks/${t.id}`}>{t.title}</a><div class="dim mono" style="font-size:12px">{t.id}</div></td>
             <td class="mono" style="font-size:13px">{t.deliverables.join(", ")}</td><td class="n">{t.checks.filter(c => c.required).length}</td>
             {ARMS.map(a => <td class="n">{m[t.id][a.id].filter(r => r.passed).length}</td>)}
@@ -40,7 +54,7 @@ const searchText = (...parts: string[]) => parts.join(" ").toLocaleLowerCase();
   </section>
 
   <section data-track-section="build" data-task-group>
-    <h2 id="build">Build track</h2>
+    <h2 id="build">Application tasks</h2>
     <p>Each task specifies an application, seed records and three changes. A tester must verify the running application against the <a href="/methods#build-baseline">enterprise baseline</a> and task checklist. <strong>No completed acceptance scores are published.</strong> Checklist counts measure specification size.</p>
     <div class="tbl-wrap"><table class="tbl">
       <thead><tr><th>Application</th><th>Seed files</th><th class="n">Checklist items</th><th class="n">Change items</th></tr></thead>
@@ -52,8 +66,8 @@ const searchText = (...parts: string[]) => parts.join(" ").toLocaleLowerCase();
   </section>
 
   <section data-track-section="process" data-task-group>
-    <h2 id="process">Process track</h2>
-    <p>A role in an ERP over several business dates, evaluated on final state, audit rules and requested notes. The <a href="/process#campaign">published pilot</a> covers {pilot.tasks.length} of these {proc.length} tasks, at one seed with {pilot.repetitions} executions per system.</p>
+    <h2 id="process">ERP workflows</h2>
+    <p>Agents work inside an ERP over several business days. Checks cover final state, audit rules and requested notes. <a href={groupHref("erp")}>Compare the ERP pilot results</a> for {pilot.tasks.length} of these {proc.length} tasks, at one seed with {pilot.repetitions} executions per system.</p>
     <div class="tbl-wrap"><table class="tbl">
       <thead><tr><th>Task</th><th>Role and family</th><th>Band</th><th class="n">Turns / checks</th><th>Published evidence</th></tr></thead>
       <tbody>{proc.map(t => <tr data-task-row data-track="process" data-search={searchText(t.id, t.title, t.agent.title, t.band, FAMILY_LABEL[t.family] ?? t.family)}>
@@ -76,11 +90,16 @@ const searchText = (...parts: string[]) => parts.join(" ").toLocaleLowerCase();
   const groups = Array.from(document.querySelectorAll<HTMLElement>("[data-task-group], [data-track-section]"));
   const count = document.querySelector<HTMLElement>("#task-count")!;
   const empty = document.querySelector<HTMLElement>("#task-empty")!;
+  const params = new URLSearchParams(location.search);
+  query.value = params.get("q") ?? "";
+  const area = params.get("process");
+  if (area && Array.from(track.options).some(o => o.value === area)) track.value = area;
   const filter = () => {
     const terms = query.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
     let visible = 0;
     for (const row of rows) {
-      row.hidden = (track.value !== "all" && row.dataset.track !== track.value) || !terms.every(term => row.dataset.search!.includes(term));
+      const matches = track.value === "all" || row.dataset.track === track.value || row.dataset.area === track.value;
+      row.hidden = !matches || !terms.every(term => row.dataset.search!.includes(term));
       if (!row.hidden) visible++;
     }
     for (const group of groups) group.hidden = !Array.from(group.querySelectorAll<HTMLTableRowElement>("[data-task-row]")).some(row => !row.hidden);
@@ -96,7 +115,15 @@ const searchText = (...parts: string[]) => parts.join(" ").toLocaleLowerCase();
   filter();
 </script>
 <style>
-  .task-filter { display: grid; grid-template-columns: minmax(0, 1fr) 150px auto; align-items: end; gap: 12px; border-block: 1px solid var(--line); padding: 18px 0; margin: 24px 0; }
+  .category-heading, .area-links { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; font-size: 14px; }
+  .area-links { margin: 16px 0; }
+  .area-links strong { flex-basis: 100%; }
+  .area-links a { padding-block: 4px; }
+  .category-heading { justify-content: space-between; margin: 28px 0 4px; }
+  .category-heading h3 { margin: 0; }
+  .category-heading .dim { font-weight: 400; font-size: 14px; }
+  .category-heading + .muted { font-size: 14px; }
+  .task-filter { display: grid; grid-template-columns: minmax(0, 1fr) 185px auto; align-items: end; gap: 12px; border-block: 1px solid var(--line); padding: 18px 0; margin: 24px 0; }
   .task-filter[hidden] { display: none; }
   label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
   input, select { font: inherit; font-size: 14px; width: 100%; min-height: 40px; border: 1px solid var(--line-2); border-radius: 2px; background: var(--bg); color: var(--ink); padding: 8px; }

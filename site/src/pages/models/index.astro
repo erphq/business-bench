@@ -1,0 +1,84 @@
+---
+import Base from "@/layouts/Base.astro";
+import ModelComparisons from "@/components/ModelComparisons.astro";
+import Icon from "@/components/Icon.astro";
+import ShareLink from "@/components/ShareLink.astro";
+import { comparison, comparisonPath, modelColor, modelSlug, percent, dateLabel } from "@/lib/model-comparison";
+import { SITE } from "@/lib/data";
+
+const { rows, tasks } = comparison("all");
+const pilotModels = new Set(comparison("erp").rows.map(r => r.model));
+const models = Array.from(new Set(rows.map(row => row.model))).sort((a,b) => a.localeCompare(b, "en", { numeric:true }));
+const description = `Explore AI model benchmarks for ${tasks} business file tasks. Compare published pass rates, execution times and costs by model, agent and business process.`;
+const jsonld = [{
+  "@context": "https://schema.org", "@type": "ItemList", name: "AI model benchmarks",
+  itemListElement: models.map((model, i) => ({ "@type":"ListItem", position:i + 1, name:model, url:SITE + "/models/" + modelSlug(model) })),
+}];
+---
+<Base title="AI model benchmarks for business tasks" description={description} path="/models" preview="all" jsonld={jsonld}>
+  <section class="directory nums">
+    <div class="intro">
+      <div>
+        <h1>AI model benchmarks</h1>
+        <p>September 2026 results on {tasks} file tasks. <a href="/pricing">Compare GPT-6.3 Astra and current API costs →</a></p>
+      </div>
+      <div class="tools"><ShareLink/><a href="/charts/all.png" download="business-bench-all.png"><Icon name="download"/>Download PNG</a></div>
+    </div>
+    <div class="models">
+      {models.map(model => {
+        const slug = modelSlug(model);
+        const setups = rows.filter(r => r.model === model).sort((a,b) => a.agent.localeCompare(b.agent) || a.date.localeCompare(b.date));
+        return <article style={`--model:${modelColor(model)}`}>
+          <h2><a href={`/models/${slug}`}><i></i>{model}<span aria-hidden="true">→</span></a></h2>
+          <div class="label"><span>Agent · campaign</span><span>Pass rate</span></div>
+          {setups.map(row => <div class="setup">
+            <div><span>{row.agent} · <time datetime={row.date}>{dateLabel(row.date)}</time></span><strong>{percent(row.rate)}</strong></div>
+            <div class="track" aria-hidden="true"><b style={`width:${row.rate * 100}%`}></b></div>
+            <div class="detail">{row.passed}/{row.attempts} passed{row.seconds !== null && ` · ${row.seconds.toFixed(1)} s median`}</div>
+          </div>)}
+          {pilotModels.has(model) && <a class="pilot" href={comparisonPath("erp", model)}>Also tested in the ERP pilot →</a>}
+          <nav aria-label={model}>
+            <a href={`/models/${slug}`}>View profile</a>
+            <a href={comparisonPath("all", model)}>Leaderboard</a>
+            <a href={`/charts/${slug}.png`} download={`business-bench-${slug}.png`} aria-label={`Download ${model} chart`}><Icon name="download" size={14}/>PNG</a>
+          </nav>
+        </article>;
+      })}
+    </div>
+    <p class="notes">Each row shows a separate agent and campaign. A pass requires every mandatory check. Machine load and model settings varied across runs. <a href="/methods">How we measure</a></p>
+    <ModelComparisons/>
+    <div class="more"><a href="/">All file task results →</a><a href="/charts/all.csv" download="business-bench-all.csv"><Icon name="download" size={15}/>Export CSV</a></div>
+  </section>
+</Base>
+<style>
+  .intro, .tools, .tools a, h2 a, .label, .setup>div, nav, nav a, .more, .more a { display:flex; align-items:center; gap:8px; }
+  .intro, .label, .setup>div, .more { justify-content:space-between; }
+  .intro { padding:40px 0 30px; flex-wrap:wrap; gap:16px; }
+  h1 { font:500 clamp(36px,4.1vw,60px)/1.08 var(--serif); margin:0; padding:0; border:0; letter-spacing:-.045em; }
+  .intro p { color:var(--ink-2); font-size:16px; margin:12px 0 0; }
+  .tools a { color:white; background:#1b2331; font-size:13px; font-weight:550; padding:9px 14px; border:1px solid #1b2331; border-radius:8px; line-height:1.55; }
+  .tools a:hover { background:#35425a; text-decoration:none; }
+  .models { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:16px; }
+  article { border-radius:12px; border:1px solid var(--line); padding:20px; display:flex; flex-direction:column; min-width:0; }
+  h2 { padding:0; border:0; margin:0 0 20px; font:600 21px/1.25 var(--sans); letter-spacing:-.035em; }
+  h2 a { color:inherit; gap:10px; overflow-wrap:anywhere; }
+  h2 span { margin-left:auto; font-weight:400; }
+  i { background:var(--model); width:13px; height:13px; border-radius:4px; flex:none; }
+  .label, .detail { color:var(--ink-2); font-size:12px; }
+  .setup { margin-bottom:18px; font-size:14px; }
+  strong { color:var(--model); font-size:20px; font-weight:600; letter-spacing:-.04em; }
+  .track { background:#eef1f6; border-radius:4px; height:8px; margin:4px 0 6px; }
+  b { background:var(--model); border-radius:inherit; height:100%; }
+  .pilot { padding:10px 0 14px; font-size:13px; color:var(--ink-2); }
+  nav { margin-top:auto; border-top:1px solid var(--line); padding-top:14px; gap:16px; font-size:13px; font-weight:550; }
+  nav a:last-child { margin-left:auto; gap:4px; }
+  .notes { font-size:13px; color:var(--ink-2); margin:15px 0; }
+  .more { margin-top:28px; font-size:14px; font-weight:500; flex-wrap:wrap; }
+  @media(max-width:650px) {
+    .intro { padding:26px 0 20px; }
+    .intro p { font-size:14px; }
+    article { padding:16px; }
+    nav { gap:10px; font-size:12px; }
+    .models { gap:12px; }
+  }
+</style>

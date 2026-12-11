@@ -1,0 +1,160 @@
+---
+import Base from "@/layouts/Base.astro";
+import ShareLink from "@/components/ShareLink.astro";
+import EmbedChart from "@/components/EmbedChart.astro";
+import Icon from "@/components/Icon.astro";
+import { basket, processRates, processCost, workloads, processAlt } from "@/lib/process-costs";
+import { checked, usd } from "@/lib/pricing";
+import { dateLabel } from "@/lib/model-comparison";
+import { DESK_CAMPAIGN } from "@/lib/data";
+
+const description = "Compare estimated token costs for GPT-6.3 Astra, Claude Fable 5.2, Gemini 4 Neon and open-weight models on seven business processes with and without caching.";
+const scenarios = workloads.map(g=>({
+  id:g.id, tasks:g.tasks, n:g.n, cached:(100*g.cached/(g.input+g.cached)).toFixed(1),
+  costs:processRates.map(r=>[processCost(r,g),processCost({...r,cached:r.input},g)]),
+}));
+const base = scenarios[0];
+const basis = (n: number) => "$"+n.toFixed(2);
+const columns = [0,1];
+const maxima = columns.map(j=>Math.max(...base.costs.map(row=>row[j])));
+---
+<Base path="/pricing" title="GPT-6.3 Astra and AI model costs by business process" description={description} previewPath="/process-preview.png">
+  <article class="pricing nums">
+    <div class="top">
+      <div>
+        <div class="date">API prices · {dateLabel(checked)}</div>
+        <h1>AI costs by business process</h1>
+      </div>
+      <div class="tools">
+        <ShareLink/>
+        <EmbedChart path="/pricing" src="/process-costs.png" alt={processAlt}/>
+        <a href="/process-costs.csv" download><Icon name="download"/> CSV</a>
+        <a class="primary" href="/process-costs.png" download="business-bench-process-costs.png"><Icon name="download"/> PNG</a>
+      </div>
+    </div>
+    <p>Estimate spending on GPT-6.3 Astra, Claude Fable 5.2, Gemini 4 Neon and {processRates.length-3} other models using the same token counts from {basket.n.toLocaleString("en-US")} historical attempts. <a href="/#compare">See measured benchmark results</a> for pass rates and time.</p>
+    <form data-workloads={JSON.stringify(scenarios)} onsubmit="return false">
+      <label>Business process
+        <select name="group">{workloads.map(g=><option value={g.id}>{g.label}</option>)}</select>
+      </label>
+      <label>Attempts
+        <input type="number" name="volume" step="1" min="1" max="1000000" value="100" inputmode="numeric" required />
+      </label>
+      <div aria-live="polite">
+        <strong id="basis">{base.tasks} tasks · {base.cached}% of input cached</strong>
+        <span id="message">Includes failed attempts. All estimates in USD.</span>
+      </div>
+    </form>
+    <noscript>This table shows the default mix of 100 attempts. Enable JavaScript to change it.</noscript>
+    <div class="cost-grid">
+      <table>
+        <caption class="sr">Estimated token spending at the historical cache mix and with all input uncached.</caption>
+        <thead><tr><th>Model</th><th>Historical cache mix</th><th>No cache</th></tr></thead>
+        <tbody>{processRates.map((r,i)=><tr>
+          <th scope="row"><a href={r.source} title={r.provider+" price source"}>{r.name}{r.offPeak ? "*" : r.discount ? "†" : ""}</a></th>
+          {columns.map(j=><td><div class="measure"><i><b style={`width:${100*base.costs[i][j]/maxima[j]}%`}></b></i><output>{basis(base.costs[i][j])}</output></div></td>)}
+        </tr>)}</tbody>
+      </table>
+    </div>
+    <p class="note">Bars use a separate scale in each column. * DeepSeek uses weekend rates. † Published route discounts are included. Model names link to the provider price data. Downloads show 100 attempts for every process.</p>
+    <section>
+      <h2>Why does caching matter?</h2>
+      <p>Agents often send the same instructions or documents many times while working on a file. Providers can charge less when they reuse that input. In this sample, {base.cached}% of input tokens were cache reads. The right column prices every input token at the uncached rate.</p>
+      <h2>How we calculated the estimates</h2>
+      <p>We used the <a href={`/results/${DESK_CAMPAIGN}`}>September 28–29 study</a>. Three setups each attempted {basket.tasks} selected file tasks three times. We counted uncached input, cached input and output tokens across all attempts, including failures. We multiplied each total by the corresponding API rate, divided by the number of attempts and scaled to the volume above. Each task has equal weight in the combined estimate.</p>
+      <p>The models in this table share a fixed workload for comparison. Their actual token use, cache reuse, task accuracy and number of retries can differ. We applied base rates for prompts up to 32,000 tokens to the aggregate counts and excluded cache writes, long-context premiums, tools, infrastructure and labor. Manufacturing has only two tasks and inventory has nine.</p>
+      <p>For cost per successful attempt from published runs, use the <a href="/cost-calculator">historical cost calculator</a>.</p>
+    </section>
+    <details id="rates">
+      <summary>API rates per million tokens</summary>
+      <p>OpenRouter provider rates checked on {dateLabel(checked)}. <a href="/prices.csv" download>Download rates as CSV</a> · <a href="/prices.png" download>Five-model input and output chart</a></p>
+      <table>
+        <thead><tr><th>Model</th><th>Input</th><th>Cache read</th><th>Output</th></tr></thead>
+        <tbody>{processRates.map(r=><tr>
+          <th scope="row"><a href={r.source}>{r.name}</a><small>{r.route}{r.offPeak?" · weekend":r.discount?` · ${r.discount*100}% off`:""}</small></th>
+          <td>{usd(r.input)}</td><td>{usd(r.cached)}</td><td>{usd(r.output)}</td>
+        </tr>)}</tbody>
+      </table>
+    </details>
+  </article>
+</Base>
+<script>
+  const form = document.querySelector<HTMLFormElement>("form[data-workloads]")!;
+  const scopes: {id:string; tasks:number; n:number; cached:string; costs:number[][]}[] = JSON.parse(form.dataset.workloads!);
+  const group = form.querySelector("select")!, volume = form.querySelector("input")!;
+  const url = new URL(location.href);
+  group.value = scopes.find(s=>s.id===url.searchParams.get("group"))?.id ?? "all";
+  volume.value = url.searchParams.get("volume") ?? "100";
+  const rows = document.querySelectorAll<HTMLTableRowElement>(".cost-grid tbody tr");
+  function update() {
+    const scope = scopes.find(s=>s.id===group.value)!;
+    const valid = volume.validity.valid;
+    const count = volume.valueAsNumber;
+    document.querySelector<HTMLButtonElement>("[data-copy-page]")!.disabled = !valid;
+    volume.setAttribute("aria-invalid",String(!valid));
+    document.querySelector("#basis")!.textContent = scope.tasks+" tasks · "+scope.cached+"% of input cached";
+    document.querySelector("#message")!.textContent = valid ? (scope.tasks<10 ? "Small sample. " : "")+"Includes failed attempts. All estimates in USD." : "Enter a whole number from 1 to 1,000,000.";
+    const maxes = [0,1].map(j=>Math.max(...scope.costs.map(c=>c[j])));
+    rows.forEach((row,i)=>row.querySelectorAll("td").forEach((cell,j)=>{
+      const cost = scope.costs[i][j] * count / 100;
+      cell.querySelector("output")!.textContent = valid ? cost.toLocaleString("en-US",{style:"currency",currency:"USD",maximumFractionDigits:cost<0.1?4:2}) : "—";
+      cell.querySelector("b")!.style.width = valid ? 100*scope.costs[i][j]/maxes[j]+"%" : "0%";
+    }));
+    const params = new URLSearchParams();
+    if (group.value!=="all") params.set("group",group.value);
+    if (valid && count!==100) params.set("volume",String(count));
+    history.replaceState(null,"",location.pathname+(params.size?"?"+params:"")+location.hash);
+  }
+  form.oninput = update;
+  update();
+</script>
+<style>
+  .pricing { max-width:1150px; margin:auto; padding-top:36px; }
+  .date { color:#6341c9; font-weight:600; font-size:13px; }
+  h1 { margin:6px 0 0; border:0; padding:0; font:500 clamp(36px,3.8vw,54px)/1.1 var(--serif); letter-spacing:-.048em; }
+  .top,.tools,.tools a,.measure { display:flex; align-items:center; gap:8px; }
+  .top { justify-content:space-between; flex-wrap:wrap; gap:16px; }
+  .tools { flex-wrap:wrap; }
+  .tools a { padding:9px 13px; font:550 13px/1.55 var(--sans); border:1px solid var(--line); color:var(--ink); border-radius:8px; }
+  .tools a.primary { background:#191f2b; color:white; }
+  p { margin:14px 0; max-width:880px; color:var(--ink-2); }
+  form { display:grid; grid-template-columns:1fr .6fr 1.6fr; gap:20px; background:#f3f5f9; border-radius:10px; margin:24px 0; padding:18px 22px; font-size:13px; align-items:center; }
+  label { display:grid; gap:5px; font-weight:550; }
+  input,select { width:100%; min-width:0; padding:8px; border:1px solid #cdd4df; background:white; color:var(--ink); border-radius:6px; font:500 15px var(--sans); height:42px; }
+  select { cursor:pointer; }
+  #message,small { display:block; font-weight:400; color:var(--ink-2); margin-top:4px; }
+  #basis { font-size:16px; letter-spacing:-.02em; }
+  .cost-grid { border-radius:10px; border:1px solid #dce1ec; overflow:hidden; }
+  table { width:100%; border-collapse:collapse; table-layout:fixed; }
+  td,th { text-align:left; padding:11px 16px; font-size:14px; line-height:1.4; }
+  th { font-weight:550; }
+  tbody tr { border-top:1px solid #e7eaf0; }
+  thead th { color:var(--ink-2); background:#f6f7fa; font-size:13px; }
+  tr th:first-child { width:30%; }
+  .cost-grid tbody tr:first-child { background:#f3efff; color:#6137c8; --fill:#6943ce; }
+  tbody tr:hover { background:#f6f8fc; }
+  th a { color:inherit; }
+  .measure { gap:14px; justify-content:space-between; font-weight:600; }
+  i,b { display:block; height:16px; border-radius:3px; }
+  i { flex:1; background:#e9eef6; }
+  b { background:var(--fill,#8399bb); }
+  output { text-align:right; min-width:72px; overflow-wrap:anywhere; }
+  .note { font-size:13px; }
+  h2,summary { font:500 26px/1.3 var(--serif); letter-spacing:-.035em; margin:28px 0 10px; padding:0; border:0; color:var(--ink); }
+  @media(max-width:360px) { .tools a :global(svg) { display:none; } }
+  @media(max-width:780px) {
+    .pricing { padding-top:22px; }
+    .tools { gap:6px; }
+    .tools a { padding:9px 10px; }
+    p { font-size:14px; }
+    form { grid-template-columns:1.4fr 1fr; padding:14px; gap:12px; margin:18px 0; }
+    form div { grid-column:1/-1; }
+    #basis { font-size:14px; }
+    td,th,thead th { font-size:12px; padding:8px; }
+    .measure { flex-direction:column-reverse; align-items:stretch; gap:4px; }
+    i,b { height:6px; flex:none; }
+    output { text-align:left; min-width:0; }
+    .cost-grid tr th:first-child { width:38%; }
+    #rates td,#rates th { padding:7px 3px; font-size:11px; overflow-wrap:anywhere; }
+  }
+</style>

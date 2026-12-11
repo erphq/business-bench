@@ -1,0 +1,63 @@
+---
+import Icon from "./Icon.astro";
+import { checked, rates } from "@/lib/pricing";
+import { basket, processCost } from "@/lib/process-costs";
+import { dateLabel } from "@/lib/model-comparison";
+const sample = ["openai/gpt-6.3-astra", "anthropic/claude-fable-5.2", "google/gemini-4-neon", "moonshotai/kimi-k3.1-pro", "deepseek/deepseek-v4.1-flash-1017"].map(id=>rates.find(r=>r.model===id)!);
+const max = Math.max(...sample.map(r=>processCost(r,basket)));
+---
+<section class="feature">
+  <div>
+    <div class="kicker">Model pricing <span>·</span> {dateLabel(checked)}</div>
+    <h1>What would 100 business tasks cost?</h1>
+    <p>Compare GPT-6.3 Astra and {rates.length - 1} other models across seven business processes using the same historical token counts.</p>
+    <div class="feature-tools">
+      <a href="/pricing">Compare {rates.length} models <span aria-hidden="true">→</span></a>
+      <a href="/process-costs.png" download="business-bench-process-costs.png"><Icon name="download"/> Download chart</a>
+    </div>
+  </div>
+  <a href="/pricing" class="sample nums" aria-label="See all estimated token costs per 100 attempts">
+    <div class="caption">Estimated token cost <span>USD per 100 attempts</span></div>
+    {sample.map(r=><div class="entry">
+      <span>{r.name.replace(" 1017","")}{r.offPeak && "*"}</span>
+      <i><b style={`width:${100*processCost(r,basket)/max}%`}></b></i>
+      <strong>${processCost(r,basket).toFixed(2)}</strong>
+    </div>)}
+    <div class="note">{(100*basket.cached/(basket.input+basket.cached)).toFixed(1)}% of input cached · *Weekend rate · No new model runs</div>
+  </a>
+</section>
+<style>
+  .feature { display:grid; grid-template-columns:1fr 1.06fr; gap:clamp(28px,5vw,85px); padding:36px 0; align-items:center; border-bottom:1px solid var(--line); }
+  .kicker { display:flex; gap:9px; color:#5c3cbe; font-size:13px; font-weight:600; }
+  h1 { font:500 clamp(38px,3.85vw,60px)/1.06 var(--serif); letter-spacing:-.05em; border:none; margin:9px 0 12px; padding:0; text-wrap:balance; }
+  p { color:var(--ink-2); margin:0; max-width:560px; font-size:15px; }
+  .feature-tools,.feature-tools a,.caption { display:flex; align-items:center; gap:8px; }
+  .feature-tools { flex-wrap:wrap; margin-top:19px; }
+  .feature-tools a { font:550 13px/1.55 var(--sans); color:var(--ink); padding:10px 14px; border:1px solid var(--line); border-radius:8px; }
+  .feature-tools a:first-child { color:white; border-color:#191f2b; background:#191f2b; }
+  .feature-tools a:hover { color:white; text-decoration:none; background:#39465f; }
+  .sample { display:block; padding:20px 24px 14px; border:1px solid var(--line); border-radius:13px; color:var(--ink); }
+  .sample:hover { text-decoration:none; border-color:#b3bad2; }
+  .caption { justify-content:space-between; font-size:16px; font-weight:600; margin-bottom:10px; }
+  .caption span,.note { font-size:12px; color:var(--ink-2); font-weight:400; }
+  .note { padding-top:10px; margin-top:8px; border-top:1px solid var(--line); }
+  .entry { display:grid; grid-template-columns:169px 1fr 62px; align-items:center; gap:8px; padding:7px 0; font-size:14px; font-weight:500; }
+  .entry strong { text-align:right; font-weight:600; }
+  .entry i, .entry b { height:15px; display:block; background:#e9eef6; border-radius:3px; }
+  .entry b { background:#8599b9; }
+  .entry:nth-child(2) { color:#603cca; font-weight:650; }
+  .entry:nth-child(2) b { background:currentColor; }
+  @media(max-width:880px) {
+    .feature { grid-template-columns:minmax(0,1fr); gap:20px; padding:24px 0; }
+    h1 { font-size:clamp(34px,7.7vw,48px); }
+    .feature-tools { margin-top:15px; }
+    p { font-size:14px; }
+  }
+  @media(max-width:500px) {
+    .sample { padding:15px 12px 12px; }
+    .caption { font-size:14px; }
+    .caption span,.note { font-size:11px; }
+    .entry { grid-template-columns:140px 1fr 51px; gap:4px; font-size:12px; padding:6px 0; }
+    .feature-tools a { padding:9px 10px; font-size:12px; }
+  }
+</style>
