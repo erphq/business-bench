@@ -1,0 +1,181 @@
+{
+  "schema": "direct-routes-v1",
+  "client": "OpenRouter",
+  "cells": [
+    "ernie"
+  ],
+  "prompts": {
+    "job-posting-from-notes": "e9bec7fd15545cc39b4b8509d98465bc5303a3e9caec083e20024a4cb8206272",
+    "chargeback-tracker": "a5e76d87e24b346d9dbe43f7432a9e903972d1c7e8f2c3bf47d086bacf706954",
+    "cash-drawer-variance": "4ecc60eca280e85d5993d583f9eb1e340d5a725dd8c931c6051a3f932695bfdb",
+    "sku-crosswalk-migration": "94d09272f427baabec4a412ca6163c2a239e879ac4462e9970635d9b4935f78c",
+    "ynab-transactions-import": "6deb7a4e54690afa2405f12c02d1aecd3f8b6fc0264c3df98bc45f7660624276",
+    "staff-directory-merge": "09187cceadec6fe1747d239d21bd45df8f1101a2ec568a59174e37fbb0aee0f3",
+    "refund-reconciliation": "17cbeea82f5e4df7ab8ad6a6d07f52dcd515c94f74d4aa9bf14edfd3168b8855",
+    "customer-value-summary": "28d6cc686b6db4b34c79d9f51a823f3ea97acc889089ff1f91d89575198630df"
+  },
+  "scorer_manifest_sha256": "b4720db00f2a55461ca70767a4baf8dd2d25aa9d301e8fe22ea13d21ccca358f",
+  "attempts": [
+    {
+      "model": "baidu/ernie-5.5-flash-preview",
+      "task": "job-posting-from-notes",
+      "provider": "Baidu",
+      "started": "2026-12-11T22:44:07+00:00",
+      "seconds": 5.598,
+      "reported_usd": 0.00160217,
+      "usage": {
+        "requests": 1,
+        "input": 972,
+        "output": 1177,
+        "cached_input": 0,
+        "reasoning": 890
+      },
+      "response_sha256": "39a42a90ccc635698b63732ffe5dbac24cec6fda50c891119ef1bc2cdacb25b3",
+      "passed": true,
+      "required": 8,
+      "met": 8,
+      "finish": "stop"
+    },
+    {
+      "model": "baidu/ernie-5.5-flash-preview",
+      "task": "chargeback-tracker",
+      "provider": "Baidu",
+      "started": "2026-12-11T22:44:13+00:00",
+      "seconds": 24.684,
+      "reported_usd": 0.0099312,
+      "usage": {
+        "requests": 1,
+        "input": 2408,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": null
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 7,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "baidu/ernie-5.5-flash-preview",
+      "task": "cash-drawer-variance",
+      "provider": "Baidu",
+      "started": "2026-12-11T22:45:40+00:00",
+      "seconds": 27.613,
+      "reported_usd": 0.01062812,
+      "usage": {
+        "requests": 1,
+        "input": 4897,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": null
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "baidu/ernie-5.5-flash-preview",
+      "task": "sku-crosswalk-migration",
+      "provider": "Baidu",
+      "started": "2026-12-11T22:46:08+00:00",
+      "seconds": 36.455,
+      "reported_usd": 0.01123152,
+      "usage": {
+        "requests": 1,
+        "input": 7052,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 8106
+      },
+      "response_sha256": "4638c2226a0d5977e89197c022c83f8c148fbe5478d69be886e2cfcd884bcabe",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "baidu/ernie-5.5-flash-preview",
+      "task": "ynab-transactions-import",
+      "provider": "Baidu",
+      "started": "2026-12-11T22:46:44+00:00",
+      "seconds": 27.643,
+      "reported_usd": 0.00887321,
+      "usage": {
+        "requests": 1,
+        "input": 3323,
+        "output": 7029,
+        "cached_input": 0,
+        "reasoning": 6532
+      },
+      "response_sha256": "37725a75cae49972df2049866f923811599ba785bbe6e381a3711c9ef0c18f92",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "baidu/ernie-5.5-flash-preview",
+      "task": "staff-directory-merge",
+      "provider": "Baidu",
+      "started": "2026-12-11T22:47:12+00:00",
+      "seconds": 24.483,
+      "reported_usd": 0.01035512,
+      "usage": {
+        "requests": 1,
+        "input": 3922,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": null
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "baidu/ernie-5.5-flash-preview",
+      "task": "refund-reconciliation",
+      "provider": "Baidu",
+      "started": "2026-12-11T22:47:37+00:00",
+      "seconds": 33.814,
+      "reported_usd": 0.01106828,
+      "usage": {
+        "requests": 1,
+        "input": 6469,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": null
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "baidu/ernie-5.5-flash-preview",
+      "task": "customer-value-summary",
+      "provider": "Baidu",
+      "started": "2026-12-11T22:48:11+00:00",
+      "seconds": 25.679,
+      "reported_usd": 0.01567428,
+      "usage": {
+        "requests": 1,
+        "input": 22919,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": null
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    }
+  ],
+  "sha256": "3795ed13d544eacbca6bbfdf05aa0366548df0c03318ac8eadadc479f1607fc5"
+}

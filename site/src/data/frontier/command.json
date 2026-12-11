@@ -1,0 +1,181 @@
+{
+  "schema": "direct-routes-v1",
+  "client": "OpenRouter",
+  "cells": [
+    "command"
+  ],
+  "prompts": {
+    "job-posting-from-notes": "e9bec7fd15545cc39b4b8509d98465bc5303a3e9caec083e20024a4cb8206272",
+    "chargeback-tracker": "a5e76d87e24b346d9dbe43f7432a9e903972d1c7e8f2c3bf47d086bacf706954",
+    "cash-drawer-variance": "4ecc60eca280e85d5993d583f9eb1e340d5a725dd8c931c6051a3f932695bfdb",
+    "sku-crosswalk-migration": "94d09272f427baabec4a412ca6163c2a239e879ac4462e9970635d9b4935f78c",
+    "ynab-transactions-import": "6deb7a4e54690afa2405f12c02d1aecd3f8b6fc0264c3df98bc45f7660624276",
+    "staff-directory-merge": "09187cceadec6fe1747d239d21bd45df8f1101a2ec568a59174e37fbb0aee0f3",
+    "refund-reconciliation": "17cbeea82f5e4df7ab8ad6a6d07f52dcd515c94f74d4aa9bf14edfd3168b8855",
+    "customer-value-summary": "28d6cc686b6db4b34c79d9f51a823f3ea97acc889089ff1f91d89575198630df"
+  },
+  "scorer_manifest_sha256": "b4720db00f2a55461ca70767a4baf8dd2d25aa9d301e8fe22ea13d21ccca358f",
+  "attempts": [
+    {
+      "model": "cohere/command-a-plus",
+      "task": "job-posting-from-notes",
+      "provider": "Cohere",
+      "started": "2026-12-11T22:44:45+00:00",
+      "seconds": 8.887,
+      "reported_usd": 0.0030498,
+      "usage": {
+        "requests": 1,
+        "input": 926,
+        "output": 1848,
+        "cached_input": 0,
+        "reasoning": null
+      },
+      "response_sha256": "0d463f2e977db5203d4aedc474699c9064946d5d7e41bdbf43de294582a42236",
+      "passed": true,
+      "required": 8,
+      "met": 8,
+      "finish": "stop"
+    },
+    {
+      "model": "cohere/command-a-plus",
+      "task": "chargeback-tracker",
+      "provider": "Cohere",
+      "started": "2026-12-11T22:45:40+00:00",
+      "seconds": 30.474,
+      "reported_usd": 0.0129882,
+      "usage": {
+        "requests": 1,
+        "input": 2334,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 7542
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 7,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "cohere/command-a-plus",
+      "task": "cash-drawer-variance",
+      "provider": "Cohere",
+      "started": "2026-12-11T22:46:10+00:00",
+      "seconds": 41.001,
+      "reported_usd": 0.0137343,
+      "usage": {
+        "requests": 1,
+        "input": 4821,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": null
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "cohere/command-a-plus",
+      "task": "sku-crosswalk-migration",
+      "provider": "Cohere",
+      "started": "2026-12-11T22:46:52+00:00",
+      "seconds": 29.347,
+      "reported_usd": 0.0143229,
+      "usage": {
+        "requests": 1,
+        "input": 6783,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 5935
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "cohere/command-a-plus",
+      "task": "ynab-transactions-import",
+      "provider": "Cohere",
+      "started": "2026-12-11T22:47:21+00:00",
+      "seconds": 33.092,
+      "reported_usd": 0.013251,
+      "usage": {
+        "requests": 1,
+        "input": 3210,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 6356
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "cohere/command-a-plus",
+      "task": "staff-directory-merge",
+      "provider": "Cohere",
+      "started": "2026-12-11T22:47:54+00:00",
+      "seconds": 43.304,
+      "reported_usd": 0.0134172,
+      "usage": {
+        "requests": 1,
+        "input": 3764,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 7979
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "cohere/command-a-plus",
+      "task": "refund-reconciliation",
+      "provider": "Cohere",
+      "started": "2026-12-11T22:48:38+00:00",
+      "seconds": 37.623,
+      "reported_usd": 0.0141747,
+      "usage": {
+        "requests": 1,
+        "input": 6294,
+        "output": 8191,
+        "cached_input": 0,
+        "reasoning": 6726
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "cohere/command-a-plus",
+      "task": "customer-value-summary",
+      "provider": "Cohere",
+      "started": "2026-12-11T22:49:15+00:00",
+      "seconds": 41.593,
+      "reported_usd": 0.0189627,
+      "usage": {
+        "requests": 1,
+        "input": 22249,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 6179
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    }
+  ],
+  "sha256": "e190cdf4bc29a444808f966327f34011d8b00f8b71579a6df8ffe5553add27a5"
+}

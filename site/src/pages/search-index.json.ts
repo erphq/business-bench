@@ -1,6 +1,7 @@
 import { CATEGORIES, CATEGORY_LABEL, buildTasks, deskTasks, processTasks, FAMILY_LABEL } from "@/lib/data";
 import { comparison, groupHref, modelSlug } from "@/lib/model-comparison";
 import { processGroups } from "@/lib/process-rankings";
+import { frontierRows } from "@/lib/frontier";
 import { rates } from "@/lib/pricing";
 import { matchups } from "@/lib/matchups";
 
@@ -14,9 +15,11 @@ export function GET() {
     titles.add(title);
   }
   const entries = [
-    ["/", "All file tasks", "Leaderboard", "rankings performance speed time"],
+    ["/", "Business Bench", "Leaderboard", "rankings performance speed time all file tasks"],
+    ["/completion", "AI task completion rankings", "Leaderboard", frontierRows.map(r=>r.name).join(" ")+" GPT-6.2 Sol GPT-6 Luna cost time"],
+    ["/research", "Frontier model research", "Research", "Claude Fable 5.2 Gemini 4 Neon GPT-6.3 agent open weight"],
     ["/pricing", "GPT-6.3 Astra and AI model pricing", "Costs", rates.map(r=>r.name).join(" ")],
-    ["/models", "Browse historical models", "Models", "directory"],
+    ["/models", "Model coverage", "Models", "directory"],
     ["/tasks", "Business task library", "Tasks", "browse"],
     ["/cost-calculator", "Cost calculator", "Tool", "pricing budget estimate"],
     ...Array.from(models, model => ["/models/" + modelSlug(model), model, "Model"]),

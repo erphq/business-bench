@@ -1,0 +1,181 @@
+{
+  "schema": "direct-routes-v1",
+  "client": "OpenRouter",
+  "cells": [
+    "step"
+  ],
+  "prompts": {
+    "job-posting-from-notes": "e9bec7fd15545cc39b4b8509d98465bc5303a3e9caec083e20024a4cb8206272",
+    "chargeback-tracker": "a5e76d87e24b346d9dbe43f7432a9e903972d1c7e8f2c3bf47d086bacf706954",
+    "cash-drawer-variance": "4ecc60eca280e85d5993d583f9eb1e340d5a725dd8c931c6051a3f932695bfdb",
+    "sku-crosswalk-migration": "94d09272f427baabec4a412ca6163c2a239e879ac4462e9970635d9b4935f78c",
+    "ynab-transactions-import": "6deb7a4e54690afa2405f12c02d1aecd3f8b6fc0264c3df98bc45f7660624276",
+    "staff-directory-merge": "09187cceadec6fe1747d239d21bd45df8f1101a2ec568a59174e37fbb0aee0f3",
+    "refund-reconciliation": "17cbeea82f5e4df7ab8ad6a6d07f52dcd515c94f74d4aa9bf14edfd3168b8855",
+    "customer-value-summary": "28d6cc686b6db4b34c79d9f51a823f3ea97acc889089ff1f91d89575198630df"
+  },
+  "scorer_manifest_sha256": "b4720db00f2a55461ca70767a4baf8dd2d25aa9d301e8fe22ea13d21ccca358f",
+  "attempts": [
+    {
+      "model": "stepfun/step-5",
+      "task": "job-posting-from-notes",
+      "provider": "StepFun",
+      "started": "2026-12-11T22:43:13+00:00",
+      "seconds": 4.158,
+      "reported_usd": 0.0023033,
+      "usage": {
+        "requests": 1,
+        "input": 983,
+        "output": 489,
+        "cached_input": 0,
+        "reasoning": 196
+      },
+      "response_sha256": "6e647aa25dc4bca0471e1ca731e041d10859b95c298a9108e57a14d448efb14d",
+      "passed": true,
+      "required": 8,
+      "met": 8,
+      "finish": "stop"
+    },
+    {
+      "model": "stepfun/step-5",
+      "task": "chargeback-tracker",
+      "provider": "StepFun",
+      "started": "2026-12-11T22:43:17+00:00",
+      "seconds": 7.306,
+      "reported_usd": 0.0055174,
+      "usage": {
+        "requests": 1,
+        "input": 2461,
+        "output": 1132,
+        "cached_input": 0,
+        "reasoning": 679
+      },
+      "response_sha256": "e815714b20c6f8b9df68c0e5f9647cd236ebb311dca7d9f834290f3701217fa0",
+      "passed": false,
+      "required": 7,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "stepfun/step-5",
+      "task": "cash-drawer-variance",
+      "provider": "StepFun",
+      "started": "2026-12-11T22:43:25+00:00",
+      "seconds": 11.217,
+      "reported_usd": 0.0104132,
+      "usage": {
+        "requests": 1,
+        "input": 5132,
+        "output": 1956,
+        "cached_input": 0,
+        "reasoning": 1389
+      },
+      "response_sha256": "334f77cee78d2ced0a03f9c9bdf1910543ea39253577343b50c8d8470e7b2f39",
+      "passed": false,
+      "required": 6,
+      "met": 4,
+      "finish": "stop"
+    },
+    {
+      "model": "stepfun/step-5",
+      "task": "sku-crosswalk-migration",
+      "provider": "StepFun",
+      "started": "2026-12-11T22:43:37+00:00",
+      "seconds": 11.009,
+      "reported_usd": 0.0119322,
+      "usage": {
+        "requests": 1,
+        "input": 7245,
+        "output": 1736,
+        "cached_input": 0,
+        "reasoning": 896
+      },
+      "response_sha256": "6d09830351ae449a8d95442dcbb39bda805166b92e493c3e2e3c99746a781af9",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "stepfun/step-5",
+      "task": "ynab-transactions-import",
+      "provider": "StepFun",
+      "started": "2026-12-11T22:43:48+00:00",
+      "seconds": 7.935,
+      "reported_usd": 0.0062866,
+      "usage": {
+        "requests": 1,
+        "input": 3430,
+        "output": 1058,
+        "cached_input": 0,
+        "reasoning": 576
+      },
+      "response_sha256": "a0c66a63365ff59dfd1d448b5544dd4beef0b7cfab0bdc1cd895185a0df614b9",
+      "passed": false,
+      "required": 6,
+      "met": 1,
+      "finish": "stop"
+    },
+    {
+      "model": "stepfun/step-5",
+      "task": "staff-directory-merge",
+      "provider": "StepFun",
+      "started": "2026-12-11T22:43:56+00:00",
+      "seconds": 10.126,
+      "reported_usd": 0.0083773,
+      "usage": {
+        "requests": 1,
+        "input": 4114,
+        "output": 1579,
+        "cached_input": 0,
+        "reasoning": 623
+      },
+      "response_sha256": "c202fe0ccd64e27b75c1278dd2b324163a4643d9bf6b0217691bfa3f63fe71ae",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "stepfun/step-5",
+      "task": "refund-reconciliation",
+      "provider": "StepFun",
+      "started": "2026-12-11T22:44:07+00:00",
+      "seconds": 7.846,
+      "reported_usd": 0.0094241,
+      "usage": {
+        "requests": 1,
+        "input": 6581,
+        "output": 1053,
+        "cached_input": 0,
+        "reasoning": 520
+      },
+      "response_sha256": "cb6cc9e806eb3c325204cd7e50122737f37ffc303a647cc87f5d6875e8f84218",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "stepfun/step-5",
+      "task": "customer-value-summary",
+      "provider": "StepFun",
+      "started": "2026-12-11T22:44:15+00:00",
+      "seconds": 34.244,
+      "reported_usd": 0.0390737,
+      "usage": {
+        "requests": 1,
+        "input": 23357,
+        "output": 5821,
+        "cached_input": 0,
+        "reasoning": 4482
+      },
+      "response_sha256": "8a86a5b39c92eed1433e4b3cf81f543e99b65c48837a5688972b92c9cb0ff7a1",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    }
+  ],
+  "sha256": "4e7ae2c527be4c94830961f5a6a1db43d631fd4f49b7ef20a15af0a95c2f9124"
+}

@@ -3,6 +3,8 @@ import Base from "@/layouts/Base.astro";
 import Figure from "@/components/Figure.astro";
 import DotChart from "@/components/DotChart.astro";
 import Hist from "@/components/Hist.astro";
+import { pilotRows, pilotTasks, pilotDate } from "@/lib/direct-pilot";
+import { frontierRows, frontierDate } from "@/lib/frontier";
 import { ARMS, SUMMARY_BY_ID, findings, crossArm, scorerDelta, provenance, intervals, matrix, deskComparison, REPO, REPS, fmt } from "@/lib/data";
 const F = Object.fromEntries(ARMS.map((a) => [a.id, findings(a.id)]));
 const I = Object.fromEntries(ARMS.map((a) => [a.id, intervals(a.id)]));
@@ -21,15 +23,32 @@ const remainder = comparison.categories.filter((category) => !["reports", "draft
 const rest = { tasks: remainder.reduce((sum, c) => sum + c.tasks, 0), attempts: remainder.reduce((sum, c) => sum + c.attempts, 0),
   left: remainder.reduce((sum, c) => sum + c.leftPassed, 0), right: remainder.reduce((sum, c) => sum + c.rightPassed, 0) };
 const sections = [["definitions", "Reading the measures"], ["conjunctive-gap", "Checks and acceptance"], ["near-miss", "Single-check failures"], ["reliability", "Repeated outcomes"], ["divergence", "Workload composition"], ["cost", "Cost of accepted work"], ["scorer", "Evaluator sensitivity"], ["saturation", "Next experiments"]];
-const desc = "Explore AI agent reliability on business tasks: pass rates, repeated outcomes, scoring sensitivity, workload differences and the cost of accepted work.";
+const outcomes = (rows: readonly { cells: readonly { task: string; passed: boolean }[] }[]) => {
+  const counts = pilotTasks.map(task => rows.filter(row => row.cells.some(c => c.task === task.id && c.passed)).length);
+  return [counts.filter(n => n === rows.length).length, counts.filter(n => n > 0 && n < rows.length).length, counts.filter(n => n === 0).length];
+};
+const api = outcomes(frontierRows), cli = outcomes(pilotRows);
+const desc = "See where December task outcomes differ across models and what the historical September agent runs tell us about repeatability, scoring and cost.";
 ---
 <Base title="AI Agent Reliability and Benchmark Findings" description={desc} path="/analysis">
-  <p class="meta">Desk track<span class="sep">·</span>{fmt.int(attemptsTotal)} attempts<span class="sep">·</span>release <code>{prov.campaign}</code></p>
-  <h1>What the desk results establish</h1>
-  <p class="lede">The headline is a comparison of two configured systems on one authored workload. The analyses below explain what changes when the question is complete acceptance, repeatability, category mix, or evaluator choice. Use the <a href="/results">results page</a> to inspect individual tasks and the <a href="/paper">paper</a> for formal definitions.</p>
-  <nav slot="contents" class="toc" aria-label="On this page"><span class="toc-h">On this page</span>{sections.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}</nav>
+  <p class="meta"><a href="/research">Research</a><span class="sep">·</span>Findings</p>
+  <h1>Task completion and repeatability</h1>
+  <p class="lede">A task counts as complete when the output passes every required check. To learn whether the same setup can do it again, we need repeated attempts.</p>
+  <nav slot="contents" class="toc" aria-label="On this page"><span class="toc-h">On this page</span><a href="#pilot">December results</a>{sections.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}</nav>
 
-  <h2 id="definitions">Reading the measures</h2>
+  <h2 id="pilot">Where model outcomes differ</h2>
+  {frontierRows.length > 0 && <p>In the <a href="/completion">OpenRouter study on {frontierDate}</a>, <strong>{frontierRows.filter(row => row.passed === pilotTasks.length).length} of {frontierRows.length} models</strong> passed every task. Models with the same pass rate can differ in cost per pass. The <a href="/frontier.csv">reported charges</a> include failures.</p>}
+  <p>In the <a href="/completion#cli">Codex CLI pilot on {pilotDate}</a>, <strong>{pilotRows.filter(row => row.passed === pilotTasks.length).length} of {pilotRows.length} requested models</strong> passed every task. The <a href="/completion.csv">CLI records</a> omit cost because the subscription provided no per-task charges.</p>
+  <div class="tbl-wrap"><table class="tbl">
+    <caption>Number of tasks by outcome within each study</caption>
+    <thead><tr><th>Outcome</th>{frontierRows.length > 0 && <th class="n">OpenRouter</th>}<th class="n">Codex CLI</th></tr></thead>
+    <tbody>{["Every model passed", "Some models passed", "No model passed"].map((outcome,i) =>
+      <tr><td>{outcome}</td>{frontierRows.length > 0 && <td class="n">{api[i]}</td>}<td class="n">{cli[i]}</td></tr>)}</tbody>
+  </table></div>
+  <p>Each model answered {pilotTasks.length} public tasks once without tools. One task moves its completion rate by {(100 / pilotTasks.length).toFixed(1)} percentage points. The sample cannot establish repeatability or performance on unseen inputs.</p>
+
+  <h2 id="definitions">Repeatability in the September 2026 study</h2>
+  <p>The remaining analyses use the <a href="/results">16 September release</a> (<code>{prov.campaign}</code>). Two agent setups made {fmt.int(attemptsTotal)} attempts, with {REPS} runs per task and setup. The <a href="/paper">historical paper</a> defines the measures below.</p>
   <div class="tbl-wrap"><table class="tbl">
     <thead><tr><th>Question</th><th>Measure</th><th>What it observes</th></tr></thead>
     <tbody>
@@ -128,5 +147,5 @@ const desc = "Explore AI agent reliability on business tasks: pass rates, repeat
     <p>The next useful evidence is a scorer reviewed before execution, sealed fixtures and templates, and independent judgments of retained artifacts. A same-model harness experiment would address a different question from this system comparison. The <a href="/roadmap">research roadmap</a> separates these planned tests from the released desk results and the <a href="/process">process pilot</a>.</p>
   </div>
   <hr />
-  <p class="muted">Calculations use the public <a href={`${REPO}/blob/main/results/latest/attempts.jsonl`} rel="noopener">attempt ledger</a>. The <a href={`${REPO}/blob/main/site/src/lib/data.ts`} rel="noopener">measurement helpers</a> and release tests reconcile counts and denominators. Raw outputs remain private, so this arithmetic audit does not substitute for reviewing the artifacts.</p>
+  <p class="muted">September calculations use the public <a href={`${REPO}/blob/main/results/latest/attempts.jsonl`} rel="noopener">attempt ledger</a>. The <a href={`${REPO}/blob/main/site/src/lib/data.ts`} rel="noopener">measurement helpers</a> and release tests reconcile counts and denominators. Raw outputs remain private, so this arithmetic audit does not substitute for reviewing the artifacts.</p>
 </Base>

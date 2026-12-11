@@ -1,0 +1,195 @@
+---
+import Icon from "./Icon.astro";
+import { frontierRows, money } from "@/lib/frontier";
+import { pilotTasks } from "@/lib/direct-pilot";
+
+const shortNames: Record<string, string> = {
+  "cash-drawer-variance": "Cash",
+  "chargeback-tracker": "Dispute",
+  "refund-reconciliation": "Refund",
+  "ynab-transactions-import": "YNAB",
+  "staff-directory-merge": "Staff",
+  "job-posting-from-notes": "Hiring",
+  "sku-crosswalk-migration": "SKUs",
+  "customer-value-summary": "Value",
+};
+---
+{frontierRows.length > 0 && <section id="api-evidence" class="nums" aria-labelledby="evidence-heading">
+  <h2 id="evidence-heading">Which tasks did each model complete?</h2>
+  <p>Open a model for task results, elapsed times and API charges. Select a task to inspect its inputs and rules. Each fraction shows how many mandatory checks passed. A single missed check fails the task.</p>
+  <div class="key">
+    <span class="pass">Pass</span><span class="fail">Fail</span><span class="cut">Cut off</span>
+    <small>A response that hit the output limit counts as a failure without a check score.</small>
+  </div>
+  <div class="matrix">
+    <div class="grid headings" aria-hidden="true">
+      <span>Model</span>
+      <div class="marks">{pilotTasks.map(t=><span title={t.title}>{shortNames[t.id] ?? t.label}</span>)}</div>
+      <span>Passed</span><span>Median</span><span>Total USD</span>
+    </div>
+    {frontierRows.map(row=>{
+      const id = "api-" + row.cell;
+      return <details id={id}>
+        <summary class="grid">
+          <span class="name"><small>#{row.rank}</small>{row.name}</span>
+          <span class="marks" aria-hidden="true">{row.cells.map((cell,i)=>
+            <span class={cell.finish==="length" ? "cut" : cell.passed ? "pass" : "fail"}
+              title={pilotTasks[i].title+" · "+(cell.finish==="length"?"Cut off":cell.passed?"Pass":"Fail")}>
+              {cell.finish==="length" ? "Cut" : `${cell.met}/${cell.required}`}
+            </span>)}
+          </span>
+          <span class="passed">{row.passed}/{pilotTasks.length} <small>passed</small></span>
+          <span class="time"><small>Median </small>{row.median.toFixed(1)} s</span>
+          <span class="total"><small>Total </small>{money(row.totalUsd)}</span>
+          <Icon name="down" size={17}/>
+        </summary>
+        <div class="body">
+          <div class="info">
+            <div>
+              <strong>{row.provider} · {row.model}</strong>
+              <div>Cost per pass {money(row.costPerPass)}</div>
+            </div>
+            <div class="actions">
+              <a data-share-model href={"/completion#"+id}><Icon name="link"/><span aria-live="polite">Model link</span></a>
+              <a href={`/frontier/${row.cell}.png`} download={`business-bench-${row.cell}.png`} aria-label={"Download "+row.name+" ranking chart"}><Icon name="download"/>Chart PNG</a>
+            </div>
+          </div>
+          <table>
+            <caption class="sr">{row.name} task results on OpenRouter</caption>
+            <thead><tr><th scope="col">Business task</th><th scope="col">Result</th><th scope="col">Checks</th><th scope="col">Time</th><th scope="col">Cost</th></tr></thead>
+            <tbody>{row.cells.map((cell,i)=>{
+              const task = pilotTasks[i];
+              const cut = cell.finish==="length";
+              return <tr>
+                <th scope="row"><small>{task.label}</small><a href={"/tasks/"+task.id}>{task.title}</a></th>
+                <td><span class={cut?"cut":cell.passed?"pass":"fail"}>{cut?"Cut off":cell.passed?"Pass":"Fail"}</span></td>
+                <td>{cut?"—":`${cell.met}/${cell.required}`}</td>
+                <td>{cell.seconds.toFixed(1)} s</td>
+                <td>{money(cell.reported_usd)}</td>
+              </tr>;
+            })}</tbody>
+          </table>
+        </div>
+      </details>;
+    })}
+  </div>
+  <p class="note">OpenRouter spending and median time include unsuccessful attempts. Cost per pass divides total spending by completed tasks. A dash means no tasks passed or no check score was available.</p>
+</section>}
+
+<script>
+  const evidence = document.getElementById("api-evidence");
+  if (evidence) {
+    const openModel = () => {
+      const panel = document.getElementById(location.hash.slice(1));
+      if (panel instanceof HTMLDetailsElement && evidence.contains(panel)) panel.open = true;
+    };
+    openModel();
+    window.addEventListener("hashchange", openModel);
+    for (const link of evidence.querySelectorAll<HTMLAnchorElement>("[data-share-model]")) {
+      if (!navigator.clipboard?.writeText) continue;
+      const label = link.querySelector("span")!;
+      label.textContent = "Copy link";
+      link.addEventListener("click", async event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        try {
+          await navigator.clipboard.writeText(link.href);
+          label.textContent = "Link copied";
+          setTimeout(() => label.textContent = "Copy link", 2000);
+        } catch {
+          const input = document.createElement("input");
+          input.readOnly = true;
+          input.value = link.href;
+          input.setAttribute("aria-label", "Copy model link");
+          link.replaceWith(input);
+          input.select();
+        }
+      });
+    }
+  }
+</script>
+
+<style>
+  #api-evidence { margin:36px 0; }
+  h2 { border:0; padding:0; font:500 clamp(26px,3vw,34px)/1.15 var(--serif); letter-spacing:-.035em; margin:0; }
+  p { color:var(--ink-2); max-width:820px; margin:12px 0 18px; }
+  .note { font-size:13px; max-width:none; }
+  .key, .info, .actions, .actions a, .name { display:flex; align-items:center; gap:8px; }
+  .key,.info,.actions { flex-wrap:wrap; }
+  .key { margin-bottom:14px; }
+  small { font-size:12px; font-weight:400; color:var(--ink-2); }
+  .key span, .marks span, td span { display:inline-block; font-size:12px; font-weight:550; padding:5px 8px; line-height:1.4; border-radius:5px; white-space:nowrap; }
+  .pass { color:#09624f; background:#def4eb; }
+  .fail { color:#98391e; background:#fceae3; }
+  .cut { color:#505b71; background:#e9edf4; }
+  .matrix { border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  .grid { display:grid; align-items:center; grid-template-columns:minmax(0,1fr) minmax(396px,42%) 7% 8% 10% 17px; gap:10px; padding:13px 18px; text-align:right; }
+  .headings { background:#f5f7fb; padding-block:11px; color:var(--ink-2); font-size:12px; font-weight:550; }
+  .headings>span:first-child { text-align:left; }
+  .marks { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:4px; text-align:center; }
+  .marks span { padding-inline:0; }
+  .headings .marks span { padding:0; font-size:11px; }
+  details { margin:0; border-top:1px solid var(--line); scroll-margin-top:90px; }
+  details:target { box-shadow:inset 3px 0 #6945cd; }
+  details summary { margin:0; list-style:none; color:var(--ink); font-size:14px; }
+  summary::-webkit-details-marker { display:none; }
+  summary:hover, details[open] summary { background:#f6f8fc; }
+  summary:focus-visible { outline-offset:-3px; }
+  details:target summary { background:#f3f0ff; }
+  summary :global(svg) { color:var(--ink-2); }
+  details[open] summary :global(svg) { transform:rotate(180deg); }
+  .name { text-align:left; font-weight:600; line-height:1.35; overflow-wrap:anywhere; }
+  .name small { min-width:28px; }
+  .grid>span:not(.name) small { display:none; }
+  .passed { font-weight:600; }
+  .body { padding:0 18px 12px; }
+  .info { justify-content:space-between; padding:16px 0; color:var(--ink-2); font-size:13px; overflow-wrap:anywhere; }
+  strong { color:var(--ink); font-weight:550; }
+  .actions a { border:1px solid var(--line); color:var(--ink); padding:8px 12px; border-radius:7px; font-weight:550; }
+  .actions a:hover { text-decoration:none; background:#f5f7fb; }
+  .actions :global(input) { max-width:100%; padding:8px; border:1px solid var(--line); }
+  table { width:100%; border-collapse:collapse; line-height:1.4; font-size:14px; }
+  th,td { text-align:right; padding:10px; border-top:1px solid var(--line); white-space:nowrap; }
+  th { font-weight:500; }
+  th:first-child { text-align:left; width:48%; white-space:normal; }
+  th small { display:block; }
+  thead th { background:#f6f8fc; font-size:12px; color:var(--ink-2); }
+  @media(max-width:980px) {
+    .headings { display:none; }
+    details:first-of-type { border-top:0; }
+    summary.grid { grid-template-columns:1fr auto auto 17px; gap:9px; text-align:left; padding:14px; }
+    .name { grid-column:1/4; font-size:15px; }
+    .name small { min-width:auto; }
+    summary :global(svg) { grid-column:4; grid-row:1; }
+    .marks { grid-column:1/-1; }
+    .grid>span:not(.name) small { display:inline; }
+    .total { grid-column:3/5; }
+    .passed,.total,.time { font-size:13px; }
+    .body { padding-inline:14px; }
+  }
+  @media(max-width:650px) {
+    p { font-size:14px; }
+    .note { font-size:12px; }
+    .body { padding-inline:12px; }
+    summary.grid { padding:12px; gap:7px; grid-template-columns:1fr 1fr 1fr 17px; }
+    .marks { gap:3px; }
+    .marks span { font-size:11px; }
+    .passed,.total,.time { display:flex; flex-direction:column; font-size:12px; }
+    .passed small { order:-1; text-transform:capitalize; }
+    .time { text-align:center; }
+    .total { text-align:right; }
+    .actions a { padding:8px 10px; font-size:12px; }
+    table,tbody,th,td { display:block; }
+    thead { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+    tr { display:grid; grid-template-columns:auto auto 1fr auto; gap:8px; align-items:center; border-top:1px solid var(--line); padding:12px 0; }
+    th,td { padding:0; border:0; font-size:12px; }
+    th:first-child { grid-column:1/-1; width:auto; font-size:13px; }
+    td:nth-child(3)::after { content:" checks"; }
+    td span { font-size:11px; padding:4px 6px; }
+  }
+  @media(max-width:385px) {
+    td:nth-child(3)::after { content:none; }
+    tr { gap:6px; }
+    td { font-size:11px; }
+  }
+</style>

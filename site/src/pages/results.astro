@@ -5,6 +5,8 @@ import Reps from "@/components/Reps.astro";
 import Figure from "@/components/Figure.astro";
 import DotChart from "@/components/DotChart.astro";
 import WorkloadComparison from "@/components/WorkloadComparison.astro";
+import { pilotDate, pilotRows, pilotTasks } from "@/lib/direct-pilot";
+import { frontierRows, frontierDate } from "@/lib/frontier";
 import { ARMS, SUMMARY_BY_ID, CATEGORIES, CATEGORY_LABEL, deskTasks, attempts, matrix, provenance, prices, scorer, scorerDelta, intervals, deskComparison, deskCampaign, deskCampaignLabels, fmt, REPO } from "@/lib/data";
 const desk = deskTasks(), led = attempts(), m = matrix(), prov = provenance(), price = prices(), sc = scorer();
 const reps = prov.repetitions as number, total = ARMS.length * reps;
@@ -30,23 +32,26 @@ const catRate = (arm: string, c: string) => { const b = SUMMARY_BY_ID[arm].by_ca
 const pctx = (x: number, d = 1) => `${(x * 100).toFixed(d)}%`;
 const catSizes = CATEGORIES.map((c) => desk.filter((t) => t.category === c.id).length).sort((a, b) => a - b);
 const later = deskCampaignLabels().map(deskCampaign);
-const desc = "Compare Proto and Codex across 187 business tasks and 1,122 attempts. Inspect pass rates, per-task results, resource use and the frozen scoring protocol.";
+const desc = "Explore December model completion results and the historical September agent comparisons, with task-level records, pass rates, resource use and scoring rules.";
 ---
-<Base title="AI Agent Benchmark Results: September 16, 2026" description={desc} path="/results">
-  <p class="meta">File tasks<span class="sep">·</span>results from 16 September 2026</p>
-  <h1>Results, 16 September 2026</h1>
-  <p class="lede">Two AI agent setups each did all {desk.length} file tasks {reps} times, and every answer was checked with the same rules. Proto (built by ERP.AI) used DeepSeek V4.1 Flash; Codex (OpenAI) used GPT-5.6 sol. Because the models differ, this compares complete setups, not the agents alone.</p>
+<Base title="Business Task Results by Study" description={desc} path="/results">
+  <p class="meta"><a href="/research">Research</a><span class="sep">·</span>File tasks</p>
+  <h1>Business task results by study</h1>
+  <p class="lede">The December tests used one response per task without tools. The historical September campaigns allowed agents to work with files over repeated attempts. <a href="/models">Check model coverage</a> before comparing scores.</p>
+  <ul>
+    {frontierRows.length > 0 && <li><a href="/completion">OpenRouter API, {frontierDate}</a>. The study records one response to each of {pilotTasks.length} tasks for {frontierRows.length} models. Compare passes, elapsed time and reported charges in the <a href="/frontier.csv">API data</a> or <a href="/frontier.png">download the chart</a>.</li>}
+    <li><a href="/completion#cli">Codex CLI, {pilotDate}</a>. The <a href="/completion.csv">subscription pilot</a> covers {pilotRows.length} requested models and {pilotTasks.length} tasks. Per-task charges were unavailable.</li>
+    {later.map(c => <li><a href={`/results/${c.label}`}>{c.title}</a>. Each setup ran every file task {c.repetitions === 1 ? "once" : c.repetitions + " times"}. Pass counts were {[...c.arms].sort((a, b) => c.summary[b.id].passed - c.summary[a.id].passed).map(a => `${a.system} ${c.summary[a.id].passed} of ${c.summary[a.id].attempts}`).join(", ")}.</li>)}
+  </ul>
 
-  <nav slot="contents" class="toc" aria-label="On this page"><span class="toc-h">On this page</span>{sections.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}</nav>
+  <h2 id="historical">Agent results, 16 September 2026</h2>
+  <p class="lede">Each setup attempted all {desk.length} file tasks {reps} times. The study paired DeepSeek V4.1 Flash with Proto and GPT-5.6 sol with Codex. The same checks applied to both setups.</p>
+
+  <nav slot="contents" class="toc" aria-label="On this page"><span class="toc-h">On this page</span><a href="#historical">16 September release</a>{sections.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}</nav>
   <div class="callout">
     <span class="t">Keep in mind</span>
     <p>The two setups differ in model, agent and run dates, so this does not show which part made the difference. The final grading rules were fixed after the answers existed, by ERP.AI, which builds Proto; the original grades are kept alongside, and the <a href="#scorer">grading changes</a> section lists every answer whose verdict changed.</p>
   </div>
-
-  {later.length > 0 && <div class="callout">
-    <span class="t">Newer results</span>
-    <p>{later.map((c, i) => <><a href={`/results/${c.label}`}>{c.title}</a>: Proto and Codex on the same model, plus Proto on DeepSeek, each doing every task {c.repetitions === 1 ? "once" : "three times"} ({[...c.arms].sort((a, b) => c.summary[b.id].passed - c.summary[a.id].passed).map((a) => `${a.system} ${c.summary[a.id].passed} of ${c.summary[a.id].attempts}`).join(", ")}){i < later.length - 1 ? "; " : "."}</>)}</p>
-  </div>}
 
   <h2 id="headline">Frozen and raw scores</h2>
   <div class="tbl-wrap"><table class="tbl">

@@ -1,0 +1,181 @@
+{
+  "schema": "direct-routes-v1",
+  "client": "OpenRouter",
+  "cells": [
+    "mimo"
+  ],
+  "prompts": {
+    "job-posting-from-notes": "e9bec7fd15545cc39b4b8509d98465bc5303a3e9caec083e20024a4cb8206272",
+    "chargeback-tracker": "a5e76d87e24b346d9dbe43f7432a9e903972d1c7e8f2c3bf47d086bacf706954",
+    "cash-drawer-variance": "4ecc60eca280e85d5993d583f9eb1e340d5a725dd8c931c6051a3f932695bfdb",
+    "sku-crosswalk-migration": "94d09272f427baabec4a412ca6163c2a239e879ac4462e9970635d9b4935f78c",
+    "ynab-transactions-import": "6deb7a4e54690afa2405f12c02d1aecd3f8b6fc0264c3df98bc45f7660624276",
+    "staff-directory-merge": "09187cceadec6fe1747d239d21bd45df8f1101a2ec568a59174e37fbb0aee0f3",
+    "refund-reconciliation": "17cbeea82f5e4df7ab8ad6a6d07f52dcd515c94f74d4aa9bf14edfd3168b8855",
+    "customer-value-summary": "28d6cc686b6db4b34c79d9f51a823f3ea97acc889089ff1f91d89575198630df"
+  },
+  "scorer_manifest_sha256": "b4720db00f2a55461ca70767a4baf8dd2d25aa9d301e8fe22ea13d21ccca358f",
+  "attempts": [
+    {
+      "model": "xiaomi/mimo-v2.6-pro",
+      "task": "job-posting-from-notes",
+      "provider": "Xiaomi",
+      "started": "2026-12-11T22:44:22+00:00",
+      "seconds": 7.996,
+      "reported_usd": 0.00084912,
+      "usage": {
+        "requests": 1,
+        "input": 1014,
+        "output": 469,
+        "cached_input": 0,
+        "reasoning": 181
+      },
+      "response_sha256": "65d8b0ac62f3a80c7dc9102e8d2d322c413d8acf92468556f970747f43534182",
+      "passed": true,
+      "required": 8,
+      "met": 8,
+      "finish": "stop"
+    },
+    {
+      "model": "xiaomi/mimo-v2.6-pro",
+      "task": "chargeback-tracker",
+      "provider": "Xiaomi",
+      "started": "2026-12-11T22:44:30+00:00",
+      "seconds": 123.048,
+      "reported_usd": 0.008391585,
+      "usage": {
+        "requests": 1,
+        "input": 3163,
+        "output": 8064,
+        "cached_input": 0,
+        "reasoning": 7465
+      },
+      "response_sha256": "3b8cf32bf147b9c5b35e3b02180388e8616dc54367af764e5b8fb0fb592b7bd9",
+      "passed": false,
+      "required": 7,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "xiaomi/mimo-v2.6-pro",
+      "task": "cash-drawer-variance",
+      "provider": "Xiaomi",
+      "started": "2026-12-11T22:46:34+00:00",
+      "seconds": 106.645,
+      "reported_usd": 0.010117665,
+      "usage": {
+        "requests": 1,
+        "input": 6875,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 8192
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "xiaomi/mimo-v2.6-pro",
+      "task": "sku-crosswalk-migration",
+      "provider": "Xiaomi",
+      "started": "2026-12-11T22:48:26+00:00",
+      "seconds": 79.136,
+      "reported_usd": 0.00824151,
+      "usage": {
+        "requests": 1,
+        "input": 8536,
+        "output": 5205,
+        "cached_input": 0,
+        "reasoning": 4150
+      },
+      "response_sha256": "dc5954f2566f66ad91e67062b6faf589651fb6242d5848f4dccdcec8589bee7a",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "xiaomi/mimo-v2.6-pro",
+      "task": "ynab-transactions-import",
+      "provider": "Xiaomi",
+      "started": "2026-12-11T22:48:26+00:00",
+      "seconds": 89.256,
+      "reported_usd": 0.00699306,
+      "usage": {
+        "requests": 1,
+        "input": 4422,
+        "output": 5827,
+        "cached_input": 0,
+        "reasoning": 4992
+      },
+      "response_sha256": "37725a75cae49972df2049866f923811599ba785bbe6e381a3711c9ef0c18f92",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "xiaomi/mimo-v2.6-pro",
+      "task": "staff-directory-merge",
+      "provider": "Xiaomi",
+      "started": "2026-12-11T22:48:26+00:00",
+      "seconds": 76.025,
+      "reported_usd": 0.00640059,
+      "usage": {
+        "requests": 1,
+        "input": 4666,
+        "output": 5024,
+        "cached_input": 0,
+        "reasoning": 3984
+      },
+      "response_sha256": "5cf58ade64cb0a2fec2fb0ffad2b4637d743cab823fd9631766717ec43447f22",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "xiaomi/mimo-v2.6-pro",
+      "task": "refund-reconciliation",
+      "provider": "Xiaomi",
+      "started": "2026-12-11T22:48:26+00:00",
+      "seconds": 99.914,
+      "reported_usd": 0.01082106,
+      "usage": {
+        "requests": 1,
+        "input": 8492,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": null
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "xiaomi/mimo-v2.6-pro",
+      "task": "customer-value-summary",
+      "provider": "Xiaomi",
+      "started": "2026-12-11T22:48:26+00:00",
+      "seconds": 124.681,
+      "reported_usd": 0.021119685,
+      "usage": {
+        "requests": 1,
+        "input": 32167,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 8192
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    }
+  ],
+  "sha256": "44e16c6ab97d130827a83e2cb0dc7dd975abd993300e5f3d44525ffbd6ce566a"
+}

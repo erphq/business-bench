@@ -1,5 +1,7 @@
 ---
 import Base from "@/layouts/Base.astro";
+import { pilotDate, pilotTasks } from "@/lib/direct-pilot";
+import { frontierRows, frontierDate } from "@/lib/frontier";
 import { ARMS, REPS, SUMMARY_BY_ID, deskTasks, buildTasks, attempts, provenance, scorer, scorerDelta, deskCampaign, DESK_CAMPAIGN, REPO } from "@/lib/data";
 const desk = deskTasks(), build = buildTasks(), led = attempts(), prov = provenance(), sc = scorer();
 const term = ARMS.map((a) => {
@@ -20,25 +22,29 @@ const desc = "Review Business Bench evidence, scoring limits, task exposure and 
 ---
 <Base title="Benchmark Evidence, Limitations and Self-Audit" description={desc} path="/audit">
   <nav slot="contents" class="toc" aria-label="On this page"><span class="toc-h">On this page</span>{sections.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}</nav>
-  <p class="meta">Author self-assessment<span class="sep">·</span>desk release <code>{prov.campaign}</code></p>
+  <p class="meta"><a href="/research">Research</a><span class="sep">·</span>Author self-assessment</p>
   <h1>Self-audit</h1>
-  <p class="lede">The public record supports checking score accounting and inspecting the evaluation rules. It does not supply the private historical outputs or independent acceptance judgments needed to validate every verdict. This is the authors' evidence assessment, not an external certification.</p>
+  <p class="lede">Readers can check the study records and scoring rules. Reviewing individual verdicts requires private outputs and independent judgments. This page presents the authors’ assessment.</p>
   <div class="callout warn">
-    <p><strong>Conflict of interest and evaluator chronology.</strong> ERP.AI publishes the benchmark and develops Proto. The same organization constructed the primary frozen scorer after outputs existed. On those outputs, the observed lead changes from {rawGap} accepted attempts under the original evaluator to {frozenGap} under the frozen evaluator, a shift of {gapShift.toFixed(2)} percentage points. That is measurable evaluator sensitivity; its direction alone does not establish whether the revisions improve validity or introduce bias.</p>
+    <p><strong>Conflict of interest.</strong> ERP.AI publishes the benchmark and develops Proto. It constructed the frozen scorer after collecting outputs for the 16 September 2026 release (<code>{prov.campaign}</code>). On those outputs, the observed lead changes from {rawGap} accepted attempts under the original evaluator to {frozenGap} under the frozen evaluator, a shift of {gapShift.toFixed(2)} percentage points. Independent review would help identify which verdicts were correct.</p>
   </div>
 
   <h2 id="reviewability">1. Public evidence and what it establishes</h2>
   <div class="tbl-wrap"><table class="tbl">
     <thead><tr><th>Evidence</th><th>What a reader can check</th><th>What remains outside it</th></tr></thead>
     <tbody>
+      {frontierRows.length > 0 && <tr><td><a href="/completion">OpenRouter API · {frontierDate}</a> · <a href="/frontier.json">JSON ledgers</a> · <a href="/frontier.csv">CSV</a></td><td>All {pilotTasks.length} tasks for each of {frontierRows.length} models, required checks, pass counts and reported charges including failures.</td><td>Models with incomplete records fall outside the <a href="/completion#api-method">ranking</a>. A single reply cannot establish repeatability.</td></tr>}
+      <tr><td><a href="/completion#cli">Codex CLI · {pilotDate}</a> · <a href="/completion.json">JSON ledger</a> · <a href="/completion.csv">CSV</a></td><td>One observation per requested model and task, prompt and scorer fingerprints, required checks, verdict arithmetic, timing records and token counts.</td><td>Private responses and event logs, independent confirmation of the model served and elapsed time, and per-attempt charges.</td></tr>
       <tr><td><a href={`${REPO}/blob/main/results/latest/attempts.jsonl`} rel="noopener">Attempt ledger</a>, <a href={`${REPO}/blob/main/results/latest/summary.json`} rel="noopener">summary</a>, <a href={`${REPO}/blob/main/results/latest/provenance.json`} rel="noopener">provenance</a></td><td>Matrix completeness, verdict totals, per-check records, resource accounting, and the recorded cohort definitions.</td><td>Whether a historical output deserved its recorded verdict; hashes cannot reconstruct the output.</td></tr>
-      <tr><td><a href={`/results/${dc.label}`}>{dc.title}</a>: <a href={`${REPO}/blob/main/results/desk/${dc.label}/attempts.jsonl`} rel="noopener">ledger</a>, <a href={`${REPO}/blob/main/results/desk/${dc.label}/provenance.json`} rel="noopener">provenance</a></td><td>The same checks for a separate {dc.arms.length}-system campaign, including its declared paired bootstrap.</td><td>The same limits: one repetition, private artifacts, and a development-exposed task set.</td></tr>
+      <tr><td><a href={`/results/${dc.label}`}>{dc.title}</a> · <a href={`${REPO}/blob/main/results/desk/${dc.label}/attempts.jsonl`} rel="noopener">ledger</a>, <a href={`${REPO}/blob/main/results/desk/${dc.label}/provenance.json`} rel="noopener">provenance</a></td><td>The same checks for a separate {dc.arms.length}-system campaign, including its declared paired bootstrap.</td><td>The {dc.repetitions} repetitions reuse public inputs. The original files remain private.</td></tr>
       <tr><td><a href={`${REPO}/tree/main/${sc.dir}`} rel="noopener">Frozen scorer</a> and <a href={`${REPO}/blob/main/${sc.dir}/manifest.json`} rel="noopener">manifest</a></td><td>The exact {sc.fileCount}-file package, copied task definitions, and equivalence rules for {sc.equivalenceTasks.length} tasks.</td><td>Whether the declared tests cover the right business properties or were selected independently of observed outputs.</td></tr>
       <tr><td><a href={`${REPO}/tree/main/tasks`} rel="noopener">Task packs</a></td><td>{desk.length} desk tasks and {build.length} build tasks: supplied inputs, requests, checks/checklists, generators, and references.</td><td>Representative business demand, independent practitioner agreement, or human completion times.</td></tr>
       <tr><td><a href={`${REPO}/tree/main/harnesses`} rel="noopener">Adapters</a> and <a href={`${REPO}/blob/main/results/latest/provenance.json`} rel="noopener">recorded configurations</a></td><td>Disclosed model routes, runtime identifiers, sampling settings where available, and current integration behavior.</td><td>A complete historical environment: private runtime binaries, image digests, authenticated skills, raw traces, and output workspaces are not fully distributed.</td></tr>
     </tbody>
   </table></div>
   <p><a href="/reproduce#public-accounting">Run the public accounting checks</a> without calling a model. The <a href={`${REPO}/blob/main/bench/frozen_release.py`} rel="noopener">desk verifier</a> and the <a href={`${REPO}/blob/main/bench/export_desk_campaign.py`} rel="noopener">verifier for later desk campaigns</a> check the ledger hash, recomputed summary, scorer fingerprint, and scorer identities. Original-result and receipt identities were checked against private source files during export, according to provenance; a fresh public clone cannot repeat that private-file comparison.</p>
+
+  <p>For the <a href="/completion#method">Codex CLI pilot</a>, the scorer already existed before the runs. The private export checks event logs for a single final response without tools and regrades the saved bytes. The <a href="/reproduce#direct-pilot">public verifier</a> checks the exported record. The remaining sections examine September’s historical evidence.</p>
 
   <h2 id="task-correctness">2. Task validity</h2>
   <div class="tbl-wrap"><table class="tbl">
@@ -63,7 +69,7 @@ const desc = "Review Business Bench evidence, scoring limits, task exposure and 
   </details>
 
   <h2 id="consistency">4. Version and cohort limits</h2>
-  <p>The two current cells share the reported task set and primary frozen scorer. Their models, harnesses, sampling controls, and cohort dates differ. Earlier snapshots and later development experiments are excluded in <a href={`${REPO}/blob/main/results/latest/provenance.json`} rel="noopener">provenance</a>; they should not be pooled into a single ranking or treated as controlled before-and-after changes. The separate <a href={`/results/${dc.label}`}>{dc.date} desk comparison</a> ran Proto and Codex on the same model, account and host. That narrows the differences for that pair; it uses the same exposed tasks, and its repetitions ran under different loads.</p>
+  <p>The 16 September setups share the task set and frozen scorer. Their models, harnesses, sampling controls and run dates differ. The <a href={`${REPO}/blob/main/results/latest/provenance.json`} rel="noopener">campaign record</a> lists excluded runs. The separate <a href={`/results/${dc.label}`}>{dc.date} desk comparison</a> ran Proto and Codex on the same model, account and host. That narrows the differences for that pair. The tasks remained public and machine load varied.</p>
   <details><summary>Recorded source cohorts</summary>
     <ul>{ARMS.map((a) => <li><strong>{a.short}:</strong> {(prov.source_cohorts[a.id] as string[]).join("; ")}</li>)}</ul>
     <p>See <a href="/methods#cells">the configuration table</a>. Repetition labels are not common random seeds; the comparison did not randomize concurrent executions of otherwise identical systems.</p>

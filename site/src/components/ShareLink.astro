@@ -11,8 +11,9 @@ import Icon from "./Icon.astro";
     button.onclick = async () => {
       const url = new URL(location.href);
       for (const key of [...url.searchParams.keys()]) {
-        if (!["group", "volume", "metric"].includes(key)) url.searchParams.delete(key);
+        if (!["group", "volume", "metric", "study", "by"].includes(key)) url.searchParams.delete(key);
       }
+      if (button.closest("#completion")) url.hash="completion";
       try {
         await navigator.clipboard.writeText(url.href);
         const label = button.querySelector("span")!;

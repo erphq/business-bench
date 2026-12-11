@@ -2,6 +2,8 @@
 import Base from "@/layouts/Base.astro";
 import { ARMS, REPS, SUMMARY_BY_ID, deskTasks, buildTasks, provenance, readRepoFile, scorer, REPO } from "@/lib/data";
 import { renderMarkdown } from "@/lib/markdown";
+import { pilotDate, pilotRows, pilotTasks, singlePilot } from "@/lib/direct-pilot";
+import { frontierRows, frontierDate } from "@/lib/frontier";
 const desk = deskTasks(), build = buildTasks(), prov = provenance(), sc = scorer();
 const checkCounts: Record<string, number> = {};
 for (const t of desk) for (const c of t.checks) checkCounts[c.type] = (checkCounts[c.type] ?? 0) + 1;
@@ -10,17 +12,27 @@ const tableMd = fmtDoc.slice(fmtDoc.indexOf("| type |"), fmtDoc.indexOf("Paths a
 const checkTable = renderMarkdown(tableMd).html;
 const baselineMd = readRepoFile("docs/build-baseline.md");
 const baselineItems = renderMarkdown(baselineMd.slice(baselineMd.indexOf("\n1. "), baselineMd.lastIndexOf("---"))).html;
-const sections = [["unit", "What is compared"], ["boundary", "Execution boundary"], ["desk", "Desk protocol"], ["grading", "Acceptance and scoring"], ["metrics", "Metrics and uncertainty"], ["validation", "Task validation"], ["cells", "Recorded configurations"], ["build", "Build acceptance"], ["process", "Process track"]];
+const sections = [["direct", "Single-response studies"], ["unit", "September comparison"], ["boundary", "Execution boundary"], ["desk", "Desk protocol"], ["grading", "Acceptance and scoring"], ["metrics", "Metrics and uncertainty"], ["validation", "Task validation"], ["cells", "Recorded configurations"], ["build", "Build acceptance"], ["process", "Process track"]];
 const desc = "Learn how Business Bench evaluates AI agents: task acceptance checks, repeated runs, frozen scoring, comparison methods and limits of the evidence.";
 ---
 <Base title="AI Agent Evaluation Methods and Scoring" description={desc} path="/methods">
   <nav slot="contents" class="toc" aria-label="On this page"><span class="toc-h">On this page</span>{sections.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}</nav>
-  <p class="meta">Methods<span class="sep">·</span>desk release <code>{prov.campaign}</code></p>
+  <p class="meta"><a href="/research">Research</a><span class="sep">·</span>Evaluation methods</p>
   <h1>Methods</h1>
-  <p class="lede">A pass means that an output satisfies the required tests in a declared evaluation contract. Repetition, execution status, resource use, and the validity of those tests answer separate questions.</p>
-  <p>The <a href="/paper">paper</a> develops the measurement argument. The <a href={`${REPO}/blob/main/results/latest/provenance.json`} rel="noopener">campaign provenance</a> records what was compared; the <a href={`${REPO}/tree/main/${sc.dir}`} rel="noopener">frozen scorer</a> defines the primary historical verdict. Current runner code describes how to launch a new experiment.</p>
+  <p class="lede">We count a task as complete when its output passes every required check. We report each study separately because the available tools, task sets and number of attempts differ.</p>
+  <h2 id="direct">Single-response task completion</h2>
+  <p>Each model receives {pilotTasks.length} public tasks, with the input files supplied as text. The frozen scorer checks one reply per task without tools. Only models with a complete set of responses enter the rankings. Equal pass counts share a rank regardless of time or cost.</p>
+  {frontierRows.length > 0 && <>
+    <h3>OpenRouter API · {frontierDate}</h3>
+    <p>The <a href="/completion">cross-provider ranking</a> covers {frontierRows.length} models. We requested medium reasoning and a limit of 8,192 tokens. Providers account for reasoning differently. We ran requests concurrently. A <a href="/completion#limits">separate follow-up</a> requested 32,768 tokens on seven models using the same eight tasks.</p>
+    <p>Cost per pass divides the sum of all reported charges, including failed tasks, by the number of passes. The ratio is undefined with zero passes. See the <a href="/completion#api-method">API protocol</a> and <a href="/frontier.json">study records</a>.</p>
+  </>}
+  <h3>Codex CLI subscription · {pilotDate}</h3>
+  <p>The <a href="/completion#cli">CLI pilot</a> requested {new Intl.ListFormat("en").format(pilotRows.map(r => r.name))} through <code>{singlePilot.client}</code>. Each request used a fresh session and medium reasoning effort. Median CLI time includes failed responses and excludes grading. The subscription supplied token counts without per-task charges.</p>
+  <p>The <a href="/completion#method">CLI protocol</a> and <a href="/completion.json">public records</a> document {singlePilot.attempts.length} observations. See <a href="/models">coverage by model</a> to identify the study behind each score.</p>
 
-  <h2 id="unit">What is compared</h2>
+  <h2 id="unit">Historical agent comparison · 16 September 2026</h2>
+  <p>The <a href="/paper">September paper</a> covers desk release <code>{prov.campaign}</code>. The <a href={`${REPO}/blob/main/results/latest/provenance.json`} rel="noopener">campaign record</a> identifies the systems, and the <a href={`${REPO}/tree/main/${sc.dir}`} rel="noopener">frozen scorer</a> defines the primary historical verdict.</p>
   <div class="tbl-wrap"><table class="tbl">
     <thead><tr><th>Unit</th><th>Meaning in this release</th><th>Interpretation boundary</th></tr></thead>
     <tbody>

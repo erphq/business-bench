@@ -38,11 +38,16 @@ import Icon from "@/components/Icon.astro";
     if (!entries) return;
     const query = normal(input.value);
     const terms = query.split(" ");
+    const compactQuery = query.replaceAll(" ", "");
+    function relevance(entry: Entry) {
+      const label = normal(entry[1]).replaceAll(" ", "");
+      return label === compactQuery ? 3 : label.startsWith(compactQuery) ? 2 : label.includes(compactQuery) ? 1 : 0;
+    }
     const matches = query ? entries.filter(entry => {
       const text = normal(entry.join(" "));
       const compact = text.replaceAll(" ", "");
       return terms.every(term => text.includes(term) || compact.includes(term));
-    }).sort((a,b) => Number(normal(b[1]).startsWith(query)) - Number(normal(a[1]).startsWith(query))) : entries.slice(0, 7);
+    }).sort((a,b) => relevance(b) - relevance(a)) : entries.slice(0, 7);
     status.textContent = !query ? "Suggested" : !matches.length ? "No matches. Try a shorter search." :
       matches.length === 1 ? "1 result" : matches.length + " results";
     input.removeAttribute("aria-activedescendant");

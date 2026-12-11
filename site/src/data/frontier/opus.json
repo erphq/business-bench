@@ -1,0 +1,181 @@
+{
+  "schema": "direct-routes-v1",
+  "client": "OpenRouter",
+  "cells": [
+    "opus"
+  ],
+  "prompts": {
+    "job-posting-from-notes": "e9bec7fd15545cc39b4b8509d98465bc5303a3e9caec083e20024a4cb8206272",
+    "chargeback-tracker": "a5e76d87e24b346d9dbe43f7432a9e903972d1c7e8f2c3bf47d086bacf706954",
+    "cash-drawer-variance": "4ecc60eca280e85d5993d583f9eb1e340d5a725dd8c931c6051a3f932695bfdb",
+    "sku-crosswalk-migration": "94d09272f427baabec4a412ca6163c2a239e879ac4462e9970635d9b4935f78c",
+    "ynab-transactions-import": "6deb7a4e54690afa2405f12c02d1aecd3f8b6fc0264c3df98bc45f7660624276",
+    "staff-directory-merge": "09187cceadec6fe1747d239d21bd45df8f1101a2ec568a59174e37fbb0aee0f3",
+    "refund-reconciliation": "17cbeea82f5e4df7ab8ad6a6d07f52dcd515c94f74d4aa9bf14edfd3168b8855",
+    "customer-value-summary": "28d6cc686b6db4b34c79d9f51a823f3ea97acc889089ff1f91d89575198630df"
+  },
+  "scorer_manifest_sha256": "b4720db00f2a55461ca70767a4baf8dd2d25aa9d301e8fe22ea13d21ccca358f",
+  "attempts": [
+    {
+      "model": "anthropic/claude-opus-5.5",
+      "task": "job-posting-from-notes",
+      "provider": "Anthropic",
+      "started": "2026-12-11T22:41:22+00:00",
+      "seconds": 6.48,
+      "reported_usd": 0.02118,
+      "usage": {
+        "requests": 1,
+        "input": 1565,
+        "output": 746,
+        "cached_input": 0,
+        "reasoning": 267
+      },
+      "response_sha256": "c4f93dfd0b0356d65ba6ebd8c1b3121ed23673ace1d1b12c7769c9cc221eb275",
+      "passed": true,
+      "required": 8,
+      "met": 8,
+      "finish": "stop"
+    },
+    {
+      "model": "anthropic/claude-opus-5.5",
+      "task": "chargeback-tracker",
+      "provider": "Anthropic",
+      "started": "2026-12-11T22:41:29+00:00",
+      "seconds": 16.646,
+      "reported_usd": 0.055624,
+      "usage": {
+        "requests": 1,
+        "input": 3596,
+        "output": 2062,
+        "cached_input": 0,
+        "reasoning": 1576
+      },
+      "response_sha256": "6e7dbe59a9b17da4575428ce60e2a981005ab1b0d8bca4a382baa2f4de1612db",
+      "passed": true,
+      "required": 7,
+      "met": 7,
+      "finish": "stop"
+    },
+    {
+      "model": "anthropic/claude-opus-5.5",
+      "task": "cash-drawer-variance",
+      "provider": "Anthropic",
+      "started": "2026-12-11T22:41:46+00:00",
+      "seconds": 21.516,
+      "reported_usd": 0.085204,
+      "usage": {
+        "requests": 1,
+        "input": 6701,
+        "output": 2920,
+        "cached_input": 0,
+        "reasoning": 1946
+      },
+      "response_sha256": "ce5d918b5f06428dc61047e5cdec13fbd18691a57945273bdc1d00cf2c827390",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "anthropic/claude-opus-5.5",
+      "task": "sku-crosswalk-migration",
+      "provider": "Anthropic",
+      "started": "2026-12-11T22:42:07+00:00",
+      "seconds": 19.004,
+      "reported_usd": 0.09872,
+      "usage": {
+        "requests": 1,
+        "input": 10740,
+        "output": 2788,
+        "cached_input": 0,
+        "reasoning": 1601
+      },
+      "response_sha256": "066d4d5386b3909646a07ac33d58c1064ba78cac5067832cc691af228e0c9cf6",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "anthropic/claude-opus-5.5",
+      "task": "ynab-transactions-import",
+      "provider": "Anthropic",
+      "started": "2026-12-11T22:42:27+00:00",
+      "seconds": 17.054,
+      "reported_usd": 0.064628,
+      "usage": {
+        "requests": 1,
+        "input": 5127,
+        "output": 2206,
+        "cached_input": 0,
+        "reasoning": 1587
+      },
+      "response_sha256": "37725a75cae49972df2049866f923811599ba785bbe6e381a3711c9ef0c18f92",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "anthropic/claude-opus-5.5",
+      "task": "staff-directory-merge",
+      "provider": "Anthropic",
+      "started": "2026-12-11T22:42:44+00:00",
+      "seconds": 23.262,
+      "reported_usd": 0.094448,
+      "usage": {
+        "requests": 1,
+        "input": 6507,
+        "output": 3421,
+        "cached_input": 0,
+        "reasoning": 1744
+      },
+      "response_sha256": "5cf58ade64cb0a2fec2fb0ffad2b4637d743cab823fd9631766717ec43447f22",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "anthropic/claude-opus-5.5",
+      "task": "refund-reconciliation",
+      "provider": "Anthropic",
+      "started": "2026-12-11T22:43:08+00:00",
+      "seconds": 13.149,
+      "reported_usd": 0.065552,
+      "usage": {
+        "requests": 1,
+        "input": 8723,
+        "output": 1533,
+        "cached_input": 0,
+        "reasoning": 914
+      },
+      "response_sha256": "543b0f4f1e16dd5bd12483ab1451fe904933bfadc63849b1bf06668ea6d8c23f",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "anthropic/claude-opus-5.5",
+      "task": "customer-value-summary",
+      "provider": "Anthropic",
+      "started": "2026-12-11T22:43:21+00:00",
+      "seconds": 53.733,
+      "reported_usd": 0.280944,
+      "usage": {
+        "requests": 1,
+        "input": 29276,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 8192
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    }
+  ],
+  "sha256": "a05a91b6cd8436d98b3c14d915063ee5d41875913a5be9b35f738c821c2aa4f5"
+}

@@ -158,14 +158,18 @@ def main():
             for target in (f'/charts/{slug}.png', f'/charts/{group}.csv'):
                 if target not in page.links:
                     failures.append(f'missing comparison download {target}')
-        if url in ('/', '/pricing'):
+        if url in ('/', '/models', '/completion', '/research'):
+            image = SITE + ('/limits-preview.png' if url == '/research' else '/frontier-preview.png')
+            for target in ('/frontier.csv', '/frontier.png'):
+                if target not in page.links:
+                    failures.append(f'missing task completion download {target}')
+        if url == '/pricing':
             image = SITE + '/process-preview.png'
             if '/process-costs.png' not in page.links:
                 failures.append('missing process chart')
-            if url == '/pricing':
-                for link in ('/process-costs.csv', '/prices.csv', '/prices.png'):
-                    if link not in page.links:
-                        failures.append(f'missing pricing file {link}')
+            for link in ('/process-costs.csv', '/prices.csv', '/prices.png'):
+                if link not in page.links:
+                    failures.append(f'missing pricing file {link}')
         if image != SITE + '/og.png':
             preview = DIST / image.removeprefix(SITE + '/')
             if not preview.is_file() or preview.read_bytes()[16:24] != struct.pack('>II', 1200, 630):
@@ -192,6 +196,20 @@ def main():
                 failures.append(f'missing local target {link}')
         errors.extend(f'{url}: {f}' for f in failures)
     errors.extend(f'{url}: no incoming related-task links' for url in sorted(task_routes) if not incoming_related[url])
+    direct = json.loads((DIST / 'completion.json').read_text())
+    if direct != json.loads((DIST.parent / 'src/data/direct-pilot.json').read_text()):
+        errors.append('Public task completion ledger differs from source')
+    for study in ('frontier', 'extended'):
+        ledgers = json.loads((DIST / (study+'.json')).read_text())
+        sources = sorted((DIST.parent / 'src/data' / study).glob('*.json'))
+        if not ledgers or ledgers != [json.loads(p.read_text()) for p in sources]:
+            errors.append(f'Mismatched {study} API records')
+        names = [study+'.png']
+        if study == 'frontier':
+            names.extend(f'frontier/{l["cells"][0]}.png' for l in ledgers)
+        for name in names:
+            if not (DIST / name).is_file() or (DIST / name).read_bytes()[16:20] != struct.pack('>I', 2400):
+                errors.append(f'Invalid full-size chart {name}')
     search = json.loads((DIST / 'search-index.json').read_text())
     search_urls = [entry[0] for entry in search]
     if len(set(search_urls)) != len(search_urls) or set(search_urls) - pages.keys():

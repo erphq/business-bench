@@ -1,0 +1,181 @@
+{
+  "schema": "direct-routes-v1",
+  "client": "OpenRouter",
+  "cells": [
+    "muse"
+  ],
+  "prompts": {
+    "job-posting-from-notes": "e9bec7fd15545cc39b4b8509d98465bc5303a3e9caec083e20024a4cb8206272",
+    "chargeback-tracker": "a5e76d87e24b346d9dbe43f7432a9e903972d1c7e8f2c3bf47d086bacf706954",
+    "cash-drawer-variance": "4ecc60eca280e85d5993d583f9eb1e340d5a725dd8c931c6051a3f932695bfdb",
+    "sku-crosswalk-migration": "94d09272f427baabec4a412ca6163c2a239e879ac4462e9970635d9b4935f78c",
+    "ynab-transactions-import": "6deb7a4e54690afa2405f12c02d1aecd3f8b6fc0264c3df98bc45f7660624276",
+    "staff-directory-merge": "09187cceadec6fe1747d239d21bd45df8f1101a2ec568a59174e37fbb0aee0f3",
+    "refund-reconciliation": "17cbeea82f5e4df7ab8ad6a6d07f52dcd515c94f74d4aa9bf14edfd3168b8855",
+    "customer-value-summary": "28d6cc686b6db4b34c79d9f51a823f3ea97acc889089ff1f91d89575198630df"
+  },
+  "scorer_manifest_sha256": "b4720db00f2a55461ca70767a4baf8dd2d25aa9d301e8fe22ea13d21ccca358f",
+  "attempts": [
+    {
+      "model": "meta/muse-spark-open",
+      "task": "job-posting-from-notes",
+      "provider": "Together",
+      "started": "2026-12-11T22:42:49+00:00",
+      "seconds": 5.827,
+      "reported_usd": 0.0069122,
+      "usage": {
+        "requests": 1,
+        "input": 1083,
+        "output": 1341,
+        "cached_input": 128,
+        "reasoning": 1062
+      },
+      "response_sha256": "a48bcfba8e3e084fb0df4b989f9513bfdabfc2a8b53e26b98c6fae8e5716f456",
+      "passed": true,
+      "required": 8,
+      "met": 8,
+      "finish": "stop"
+    },
+    {
+      "model": "meta/muse-spark-open",
+      "task": "chargeback-tracker",
+      "provider": "Together",
+      "started": "2026-12-11T22:42:56+00:00",
+      "seconds": 17.725,
+      "reported_usd": 0.0187292,
+      "usage": {
+        "requests": 1,
+        "input": 2499,
+        "output": 3705,
+        "cached_input": 128,
+        "reasoning": 3241
+      },
+      "response_sha256": "ddfc8446f909e11f02625434e2ec54450586956be11b540dd95417cc6e6349a3",
+      "passed": true,
+      "required": 7,
+      "met": 7,
+      "finish": "stop"
+    },
+    {
+      "model": "meta/muse-spark-open",
+      "task": "cash-drawer-variance",
+      "provider": "Together",
+      "started": "2026-12-11T22:43:14+00:00",
+      "seconds": 21.037,
+      "reported_usd": 0.02708945,
+      "usage": {
+        "requests": 1,
+        "input": 5012,
+        "output": 4933,
+        "cached_input": 128,
+        "reasoning": 4341
+      },
+      "response_sha256": "3665be97a034b9f52d36c2119708814cc70084749a3e08104a836c312baadaa1",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "meta/muse-spark-open",
+      "task": "sku-crosswalk-migration",
+      "provider": "Together",
+      "started": "2026-12-11T22:43:35+00:00",
+      "seconds": 14.87,
+      "reported_usd": 0.03097835,
+      "usage": {
+        "requests": 1,
+        "input": 7039,
+        "output": 5256,
+        "cached_input": 144,
+        "reasoning": 4421
+      },
+      "response_sha256": "6b778a211ee1db03f8c9b7a6f9ad134ba1c164c194a758311866912c32c6bc5b",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "meta/muse-spark-open",
+      "task": "ynab-transactions-import",
+      "provider": "Together",
+      "started": "2026-12-11T22:43:50+00:00",
+      "seconds": 21.661,
+      "reported_usd": 0.02797735,
+      "usage": {
+        "requests": 1,
+        "input": 3438,
+        "output": 5609,
+        "cached_input": 144,
+        "reasoning": 5101
+      },
+      "response_sha256": "9f4d87499db0465bb90d9020a05b756eeb942df6c2113c222339bc0d7436be05",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "meta/muse-spark-open",
+      "task": "staff-directory-merge",
+      "provider": "Together",
+      "started": "2026-12-11T22:44:12+00:00",
+      "seconds": 25.765,
+      "reported_usd": 0.03125685,
+      "usage": {
+        "requests": 1,
+        "input": 4042,
+        "output": 6203,
+        "cached_input": 144,
+        "reasoning": 5276
+      },
+      "response_sha256": "82ab719e7d04e8b6190b9e7a8fe9fb857f0966e1e64e101d2e6921b8127d611d",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "meta/muse-spark-open",
+      "task": "refund-reconciliation",
+      "provider": "Together",
+      "started": "2026-12-11T22:44:39+00:00",
+      "seconds": 13.85,
+      "reported_usd": 0.0223386,
+      "usage": {
+        "requests": 1,
+        "input": 6509,
+        "output": 3379,
+        "cached_input": 144,
+        "reasoning": 2838
+      },
+      "response_sha256": "331abc254827a6112b75378e5280b74c4f38c5b9fd9e55a0c41fc03990c4f640",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "meta/muse-spark-open",
+      "task": "customer-value-summary",
+      "provider": "Together",
+      "started": "2026-12-11T22:44:53+00:00",
+      "seconds": 34.532,
+      "reported_usd": 0.06335385,
+      "usage": {
+        "requests": 1,
+        "input": 22957,
+        "output": 8192,
+        "cached_input": 144,
+        "reasoning": 7297
+      },
+      "response_sha256": "1c5bb55c75aa4900362be9947868960aa4f92c4970447f9ecfcf025d143dbded",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    }
+  ],
+  "sha256": "0837a0cf6e73b33e57ea0722f3206a1f052dc288b985193aafb80e1e5873d61a"
+}

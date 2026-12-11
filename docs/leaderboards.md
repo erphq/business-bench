@@ -9,6 +9,16 @@ For a business process, which model and agent pass the most tasks, how long does
 - The seven file categories group tasks by deliverable. The seven business processes group them by the operation requested. Review the [explicit membership list](../site/src/lib/process-rankings.ts) when adding a task. Assign at most one process. Leave ambiguous tasks in the file views.
 - The provisional ERP view covers only the workflows in the pilot ledger. Show a small-sample notice on comparisons with fewer than ten tasks. This is an editorial cue, not a significance test.
 
+## Frontier models · 11 December 2026
+
+Use `/completion` and the homepage for the cross-provider task study. The unit is a complete file. Require all eight observations per model, identical input hashes, a fixed provider, recorded charges and the frozen scorer. Include length cutoffs as failed deliverables. Rank by completed tasks, preserve ties and calculate cost per pass from all charges including failures. Use elapsed request time for the median. The four filters cover four accounting tasks, two HR tasks, one inventory task and one sales task. State each denominator.
+
+The 8,192-token ranking uses the [primary ledgers](../site/src/data/frontier). The 32,768-token follow-up uses fresh responses in [independent ledgers](../site/src/data/extended). Keep the cohorts separate. Link the [two-limit chart](https://businessbench.org/limits.png) to [research](https://businessbench.org/research). Provide downloadable charts for each model, scoped CSV and PNG downloads, share links, the scorer and the [study protocol](direct-routes.md).
+
+## Codex CLI pilot · 11 December 2026
+
+The [Codex CLI ranking](https://businessbench.org/completion#cli) uses the [24-attempt ledger](../site/src/data/direct-pilot.json). Rank requested models by tasks passing every required check. GPT-6.3 Astra and GPT-6.2 Sol tied at 8/8. GPT-6 Luna passed 1/8. Show the median of all eight elapsed times per model and leave subscription charges blank. Keep this one-response, no-tool pilot separate from September campaigns and from [cross-provider evaluations](direct-routes.md). Follow the [study note](completion-study.md) for verification.
+
 ## Ranking and cost
 
 | Measure | Definition | Default order |
@@ -24,7 +34,7 @@ Compare the measured setups descriptively. Task exposure, provider, sampling and
 ## Discovery
 
 - Lead with current model names such as GPT-6.3 Astra and practical questions about work such as reconciling bank statements or processing invoices. Link the price chart to the underlying rates. Link historical scores to dated campaigns.
-- Use `/models` for the three tested models and `/vs/<pair>` for each of the three historical comparisons. Show each setup separately, including repeatability, agent, date and available costs. Let people search `/tasks` by workflow, deliverable or role and inspect the checks.
+- Use `/models` for pilot results, dated API rates and historical profiles. Keep the three September comparisons under `/vs/<pair>`. Show each setup separately, including repeatability, agent, date and available costs. Let people search `/tasks` by workflow, deliverable or role and inspect the checks.
 - In `/cost-calculator`, scale the two published historical cost estimates by attempt volume. For cost per pass, divide estimated spending across all observed attempts, including failures, by observed passes. Leave it unavailable for zero passes or missing costs.
 - Where Search Console is connected, track impressions and clicks from queries that omit the Business Bench name. Group them by model, workflow and landing page to guide the next comparisons.
 

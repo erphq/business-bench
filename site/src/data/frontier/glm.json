@@ -1,0 +1,181 @@
+{
+  "schema": "direct-routes-v1",
+  "client": "OpenRouter",
+  "cells": [
+    "glm"
+  ],
+  "prompts": {
+    "job-posting-from-notes": "e9bec7fd15545cc39b4b8509d98465bc5303a3e9caec083e20024a4cb8206272",
+    "chargeback-tracker": "a5e76d87e24b346d9dbe43f7432a9e903972d1c7e8f2c3bf47d086bacf706954",
+    "cash-drawer-variance": "4ecc60eca280e85d5993d583f9eb1e340d5a725dd8c931c6051a3f932695bfdb",
+    "sku-crosswalk-migration": "94d09272f427baabec4a412ca6163c2a239e879ac4462e9970635d9b4935f78c",
+    "ynab-transactions-import": "6deb7a4e54690afa2405f12c02d1aecd3f8b6fc0264c3df98bc45f7660624276",
+    "staff-directory-merge": "09187cceadec6fe1747d239d21bd45df8f1101a2ec568a59174e37fbb0aee0f3",
+    "refund-reconciliation": "17cbeea82f5e4df7ab8ad6a6d07f52dcd515c94f74d4aa9bf14edfd3168b8855",
+    "customer-value-summary": "28d6cc686b6db4b34c79d9f51a823f3ea97acc889089ff1f91d89575198630df"
+  },
+  "scorer_manifest_sha256": "b4720db00f2a55461ca70767a4baf8dd2d25aa9d301e8fe22ea13d21ccca358f",
+  "attempts": [
+    {
+      "model": "z-ai/glm-5.4",
+      "task": "job-posting-from-notes",
+      "provider": "Z.AI",
+      "started": "2026-12-11T22:41:22+00:00",
+      "seconds": 2.882,
+      "reported_usd": 0.0027014,
+      "usage": {
+        "requests": 1,
+        "input": 971,
+        "output": 305,
+        "cached_input": 0,
+        "reasoning": 0
+      },
+      "response_sha256": "14ee4c1b2f48e271c592e6674e672c9b723f136aef71517dd84f0cf1d19f19ab",
+      "passed": true,
+      "required": 8,
+      "met": 8,
+      "finish": "stop"
+    },
+    {
+      "model": "z-ai/glm-5.4",
+      "task": "chargeback-tracker",
+      "provider": "Z.AI",
+      "started": "2026-12-11T22:41:25+00:00",
+      "seconds": 9.328,
+      "reported_usd": 0.0096904,
+      "usage": {
+        "requests": 1,
+        "input": 2550,
+        "output": 1391,
+        "cached_input": 0,
+        "reasoning": 899
+      },
+      "response_sha256": "aa6d6fd704e9eb5f38c4d7a3a8941ab2654b20694014e2e512a07e7a334a07c5",
+      "passed": false,
+      "required": 7,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "z-ai/glm-5.4",
+      "task": "cash-drawer-variance",
+      "provider": "Z.AI",
+      "started": "2026-12-11T22:41:35+00:00",
+      "seconds": 19.069,
+      "reported_usd": 0.0201918,
+      "usage": {
+        "requests": 1,
+        "input": 5167,
+        "output": 2945,
+        "cached_input": 0,
+        "reasoning": 2074
+      },
+      "response_sha256": "2e43b2437f46f70b0de4da3b32fa4a282c4ee5577222640f7c6a9f0d2d9f0206",
+      "passed": false,
+      "required": 6,
+      "met": 3,
+      "finish": "stop"
+    },
+    {
+      "model": "z-ai/glm-5.4",
+      "task": "sku-crosswalk-migration",
+      "provider": "Z.AI",
+      "started": "2026-12-11T22:41:54+00:00",
+      "seconds": 10.866,
+      "reported_usd": 0.017461,
+      "usage": {
+        "requests": 1,
+        "input": 7079,
+        "output": 1716,
+        "cached_input": 0,
+        "reasoning": 858
+      },
+      "response_sha256": "066d4d5386b3909646a07ac33d58c1064ba78cac5067832cc691af228e0c9cf6",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "z-ai/glm-5.4",
+      "task": "ynab-transactions-import",
+      "provider": "Z.AI",
+      "started": "2026-12-11T22:42:06+00:00",
+      "seconds": 13.053,
+      "reported_usd": 0.0134218,
+      "usage": {
+        "requests": 1,
+        "input": 3515,
+        "output": 1932,
+        "cached_input": 0,
+        "reasoning": 1376
+      },
+      "response_sha256": "37725a75cae49972df2049866f923811599ba785bbe6e381a3711c9ef0c18f92",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "z-ai/glm-5.4",
+      "task": "staff-directory-merge",
+      "provider": "Z.AI",
+      "started": "2026-12-11T22:42:19+00:00",
+      "seconds": 9.444,
+      "reported_usd": 0.01228,
+      "usage": {
+        "requests": 1,
+        "input": 4120,
+        "output": 1480,
+        "cached_input": 0,
+        "reasoning": 496
+      },
+      "response_sha256": "a1f8170e0e039ed1020121eea8c819366002ca74cbb3a026e0046dd887f6af84",
+      "passed": false,
+      "required": 6,
+      "met": 5,
+      "finish": "stop"
+    },
+    {
+      "model": "z-ai/glm-5.4",
+      "task": "refund-reconciliation",
+      "provider": "Z.AI",
+      "started": "2026-12-11T22:42:29+00:00",
+      "seconds": 6.997,
+      "reported_usd": 0.0137414,
+      "usage": {
+        "requests": 1,
+        "input": 6795,
+        "output": 961,
+        "cached_input": 0,
+        "reasoning": 411
+      },
+      "response_sha256": "46bada4e3c4eca7a416b9afe369cf97816bb3eca1fb331328b2425f2bcb95eb3",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "z-ai/glm-5.4",
+      "task": "customer-value-summary",
+      "provider": "Z.AI",
+      "started": "2026-12-11T22:42:36+00:00",
+      "seconds": 42.073,
+      "reported_usd": 0.0660678,
+      "usage": {
+        "requests": 1,
+        "input": 24459,
+        "output": 7233,
+        "cached_input": 0,
+        "reasoning": 5731
+      },
+      "response_sha256": "424b9374cad444dccbaaaa04c53891249a19f10f22d94226a0fdaf6919f13d4c",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    }
+  ],
+  "sha256": "695ba1948d3e82983e24a2331422c0fe46480fd674f4b34322e492ad50390403"
+}

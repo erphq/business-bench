@@ -2,6 +2,7 @@
 import { chartOptions, comparison, comparisonPath, focusSummary, dateLabel, percent, modelColor } from "@/lib/model-comparison";
 import { processGroups, processGroup } from "@/lib/process-rankings";
 import { CATEGORIES } from "@/lib/data";
+import { costPerPass, dollars } from "@/lib/volume";
 import MetricChart from "./MetricChart.astro";
 import EmbedChart from "./EmbedChart.astro";
 import Icon from "./Icon.astro";
@@ -9,6 +10,14 @@ import Icon from "./Icon.astro";
 interface Props { group?: string; focus?: string }
 const { group = "all", focus = "" } = Astro.props;
 const { rows, tasks, label, href } = comparison(group);
+const campaignDates = [...new Set(rows.map(r => r.date))].sort();
+const months = [...new Set(campaignDates.map(date => new Date(date).toLocaleDateString("en-GB", {
+  month: "long", year: "numeric", timeZone: "UTC",
+})))].join(" and ");
+const perPass = rows.map(r => {
+  const cost = costPerPass(r);
+  return cost === null ? "—" : dollars(cost, 4);
+});
 const options = chartOptions(rows, group);
 const selected = options.find(o => o.model === focus)!;
 const src = "/charts/" + selected.slug + ".png";
@@ -22,7 +31,7 @@ const home = group === "all" && !focus;
 const title = home ? "Benchmark results" : pilot ? "ERP pilot" : group === "all" ? "AI models for business" : label + " leaderboard";
 const summary = pilot ? "Agents completed workflows in a simulated ERP. This local pilot is provisional and awaits practitioner review." :
   process?.description ?? (category ? `Compare agents by pass rate, time and cost on ${category.label.toLowerCase()} tasks.` :
-  "September 2026 · Compare recorded pass rates, time and estimated cost for five setups.");
+  "Compare how often each model and agent passed every required check, then review time and cost.");
 const groupLink = (id: string) => comparisonPath(id, pilot ? "" : focus);
 const current = (id: string) => group === id ? "page" : undefined;
 ---
@@ -30,7 +39,7 @@ const current = (id: string) => group === id ? "page" : undefined;
   <div class="intro">
     <div>
       {home ? <h2 class="archive">{title}</h2> : <h1>{title}</h1>}
-      <p>{summary}</p>
+      <p><strong>{months}</strong> · {summary}</p>
     </div>
     <dl>
       <div><dt>Tasks</dt><dd><a href={href}>{tasks}</a></dd></div>
@@ -78,7 +87,9 @@ const current = (id: string) => group === id ? "page" : undefined;
   <div id="copy-fallback" hidden><label>Comparison link <input type="url" readonly /></label></div>
 
   <div class="heading">
-    <h2>Model rankings</h2>
+    <h2>{pilot ? "ERP pilot rankings" : "Task completion rankings"}
+      <span class="coverage">{label} · Historical results from {campaignDates.map(dateLabel).join(" and ")}</span>
+    </h2>
     <a class="csv" href={`/charts/${group}.csv`} download={`business-bench-${group}.csv`}><Icon name="download" size={15}/>Export CSV</a>
   </div>
   <div class="scores">
@@ -89,11 +100,12 @@ const current = (id: string) => group === id ? "page" : undefined;
         <th scope="col" class="full">Agent</th><th scope="col" class="full">Campaign</th>
         {metrics.map((m,i) => <th scope="col" aria-sort={i===0 ? "descending" : "none"}>
           <button data-sort={m} disabled>
-            <span class="full">{["Pass rate", "Median time", "Mean cost"][i]}</span>
+            <span class="full">{["Pass rate", "Median time", "Cost per attempt"][i]}</span>
             <span class="mobile">{["Pass", "Time", "Cost"][i]}</span>
             <span class="arrow" aria-hidden="true">{i===0 ? "↓" : "↕"}</span>
           </button>
         </th>)}
+        <th scope="col" class="full">Cost per pass</th>
       </tr></thead>
       <tbody>{rows.map((r,i) => (
         <tr data-rate={r.rate} data-seconds={r.seconds} data-cost={r.cost} data-index={i} class:list={{ focused: focus === r.model }}>
@@ -104,16 +116,18 @@ const current = (id: string) => group === id ? "page" : undefined;
           </th>
           <td class="full">{r.agent}</td>
           <td class="full"><a href={r.href}>{dateLabel(r.date)}</a></td>
-          <td><strong>{percent(r.rate)}</strong> <span class="counts">{r.passed}/{r.attempts}</span></td>
+          <td class="completion"><strong>{percent(r.rate)}</strong> <span class="counts">{r.passed}/{r.attempts} <span class="full">passed</span></span></td>
           <td>{r.seconds === null ? "—" : r.seconds.toFixed(1) + " s"}</td>
           <td>{r.cost === null ? <span class="na" aria-label="Cost unavailable">—</span> : "$" + r.cost.toFixed(4)}</td>
+          <td class="full">{perPass[i]}</td>
         </tr>
       ))}</tbody>
     </table>
   </div>
   <p class="notes">Each setup pairs a model and agent in one campaign. A pass requires every mandatory check.
-    Time and cost are per attempt. Machine load varied. Costs use recorded token counts and API list prices.
-    {rows.some(r => r.cost === null) && " A dash means no cost was published."}
+    Time and mean cost are per attempt. Machine load varied. Estimates use recorded token counts and historical API prices.
+    Cost per pass divides total estimated spending, including failed attempts, by the number of passes.
+    {rows.some(r => r.cost === null || !r.passed) && " A dash means the cost is unavailable."}
     {" "}<a href={pilot ? "/process#campaign" : "/methods"}>How we measure</a>
   </p>
   {!pilot && <div class="go-deeper">
@@ -274,7 +288,8 @@ const current = (id: string) => group === id ? "page" : undefined;
   .action[hidden], .mobile, .switcher { display:none; }
   .heading { margin:0 0 15px; }
   h2 { margin:0; border:0; padding:0; font:500 32px/1.2 var(--serif); letter-spacing:-.04em; }
-  .csv { padding:6px 11px; }
+  .coverage { display:block; font:500 14px/1.5 var(--sans); letter-spacing:normal; color:var(--ink-2); margin-top:5px; }
+  .csv { padding:6px 11px; flex:none; }
   .scores { border:1px solid var(--line); border-radius:10px; overflow:hidden; }
   table { width:100%; border-collapse:collapse; }
   th, td { text-align:left; font-size:14px; padding:14px 12px; font-weight:400; }
@@ -289,7 +304,9 @@ const current = (id: string) => group === id ? "page" : undefined;
   .rank { width:6%; text-align:center; color:#687183; }
   .model { gap:9px; font-weight:600; color:var(--ink); line-height:1.4; }
   .full a { color:#495369; }
-  .counts, .na { color:#626d80; font-size:12px; padding-left:5px; }
+  .completion strong { font-size:1.12em; font-weight:650; }
+  .counts { display:block; font-size:13px; color:#36445c; font-weight:550; white-space:nowrap; }
+  .na { color:#626d80; font-size:12px; }
   .notes { font-size:13px; line-height:1.65; color:var(--ink-2); margin:14px 0 20px; max-width:1000px; }
   .go-deeper { display:flex; align-items:center; flex-wrap:wrap; gap:8px 25px; }
   .go-deeper a { display:inline-flex; align-items:center; gap:5px; font-size:14px; font-weight:500; }
@@ -327,7 +344,7 @@ const current = (id: string) => group === id ? "page" : undefined;
     .actions { gap:10px; }
     th,td { padding-inline:7px; font-size:13px; }
     .key { gap:6px; }
-    .counts { display:block; padding:0; }
+    .counts { font-size:12px; }
   }
   @media(max-width:760px) {
     .full { display:none; }
@@ -347,7 +364,8 @@ const current = (id: string) => group === id ? "page" : undefined;
     .intro p { font-size:14px; margin-top:8px; }
     .scope summary { padding:9px 11px; font-size:13px; }
     h2 { font-size:25px; }
-    .heading { margin-bottom:12px; }
+    .heading { margin-bottom:12px; align-items:start; gap:10px; }
+    .coverage { font-size:13px; }
     .csv { font-size:12px; padding:6px 9px; }
     .rank { width:7%; }
     .notes { font-size:12px; }
@@ -358,7 +376,6 @@ const current = (id: string) => group === id ? "page" : undefined;
     th, td { padding-inline:4px; }
     td { white-space:nowrap; }
     th:nth-child(2) { width:34%; }
-    .counts { font-size:11px; }
     .arrow { font-size:10px; margin-left:1px; }
     .key { gap:4px; }
     .key a { font-size:11px; letter-spacing:-.02em; }

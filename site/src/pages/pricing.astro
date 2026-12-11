@@ -32,7 +32,7 @@ const maxima = columns.map(j=>Math.max(...base.costs.map(row=>row[j])));
         <a class="primary" href="/process-costs.png" download="business-bench-process-costs.png"><Icon name="download"/> PNG</a>
       </div>
     </div>
-    <p>Estimate spending on GPT-6.3 Astra, Claude Fable 5.2, Gemini 4 Neon and {processRates.length-3} other models using the same token counts from {basket.n.toLocaleString("en-US")} historical attempts. <a href="/#compare">See measured benchmark results</a> for pass rates and time.</p>
+    <p>Estimate spending on GPT-6.3 Astra, Claude Fable 5.2, Gemini 4 Neon and {processRates.length-3} other models using the same token counts from {basket.n.toLocaleString("en-US")} historical attempts. <a href="/completion">See measured task completion</a> for pass rates, actual charges and time.</p>
     <form data-workloads={JSON.stringify(scenarios)} onsubmit="return false">
       <label>Business process
         <select name="group">{workloads.map(g=><option value={g.id}>{g.label}</option>)}</select>

@@ -1,0 +1,97 @@
+---
+import { frontierRows, extendedRows, money } from "@/lib/frontier";
+import Icon from "./Icon.astro";
+
+const pairs = extendedRows.map(high => {
+  const base = frontierRows.find(row => row.cell === high.cell && row.model === high.model);
+  if (!base || base.cells.length !== high.cells.length) throw new Error("Unmatched token limit study for " + high.cell);
+  return { base, high };
+});
+const tasks = pairs[0]?.base.cells.length;
+const astra=pairs.find(p=>p.high.cell==="astra");
+const cached=(r:typeof frontierRows[number])=>r.cells.reduce((sum,c)=>sum+c.usage.cached_input,0);
+const inputs=(r:typeof frontierRows[number])=>r.cells.reduce((sum,c)=>sum+c.usage.input,0);
+const improved = pairs.filter(({base, high}) => high.passed > base.passed).length;
+const cutoffs = (limit: "base" | "high") => pairs.reduce((sum, pair) => sum + pair[limit].cutoff, 0);
+---
+{pairs.length > 0 && <section id="limits" class="nums" aria-labelledby="limit-title">
+  <h2 id="limit-title">Task completion at two token limits</h2>
+  <p>We requested one fresh response per task at each limit. At 32,768 tokens, <strong>{improved} of {pairs.length} models</strong> passed more tasks than at 8,192. Providers reported {cutoffs("base")} cutoffs at the lower limit and {cutoffs("high")} at the higher limit.</p>
+  <div class="frame">
+    <table>
+      <caption class="sr">Passes, length cutoffs and total charges for all {tasks} attempts per model at each requested token limit.</caption>
+      <thead><tr>
+        <th scope="col">Model</th><th scope="col">Token limit</th><th scope="col">Passed</th>
+        <th scope="col">Cutoffs</th><th scope="col">Total USD</th>
+      </tr></thead>
+      {pairs.map(({base, high}) => <tbody>
+        {[base, high].map((row, i) => <tr>
+          {i === 0 && <th scope="rowgroup" rowspan="2"><a href={"/completion#api-" + row.cell}>{row.name}</a></th>}
+          <th scope="row">{i === 0 ? "8,192" : "32,768"}</th>
+          <td>
+            <div class="passes">
+              <div class="bar" aria-hidden="true"><i style={`width:${100 * row.passed / row.cells.length}%`}></i></div>
+              <strong>{row.passed}/{row.cells.length}</strong>
+            </div>
+          </td>
+          <td>{row.cutoff}</td><td>{money(row.totalUsd)}</td>
+        </tr>)}
+      </tbody>)}
+    </table>
+  </div>
+  {astra && <p class="note">Cache use varied between runs. For Astra, OpenRouter reported {cached(astra.base).toLocaleString("en-US")} cached input tokens in the first run and {cached(astra.high).toLocaleString("en-US")} of {inputs(astra.high).toLocaleString("en-US")} in the follow-up. This helps explain why its second run cost less.</p>}
+  <p class="note">Cutoffs count as failures. Each total includes charges for all {tasks} attempts. Model sampling can change the answer on a repeat run, so these differences cannot be attributed to the token limit alone.</p>
+  <nav aria-label="Download results at 32,768 tokens">
+    <a href="/limits.png" download="business-bench-two-limits.png"><Icon name="download" size={14}/>Both limits in one chart</a>
+    <span>32,768-token results</span>
+    {["CSV", "JSON", "PNG"].map(format => <a href={"/extended." + format.toLowerCase()} download><Icon name="download" size={14}/>{format}</a>)}
+  </nav>
+</section>}
+<style>
+  #limits { margin:34px 0; }
+  h2 { border:0; margin:0; padding:0; font:500 clamp(25px,3vw,32px)/1.2 var(--serif); letter-spacing:-.035em; }
+  p { max-width:850px; margin:12px 0 18px; font:400 15px/1.55 var(--sans); color:var(--ink-2); }
+  p strong { color:var(--ink); font-weight:600; }
+  .frame { border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  table { border-collapse:collapse; width:100%; table-layout:fixed; font:400 14px/1.35 var(--sans); }
+  th,td { padding:5px 16px; text-align:right; }
+  th { font-weight:550; }
+  thead th { background:#f3f5f9; padding-block:12px; font-size:13px; color:var(--ink-2); }
+  thead th:first-child,th[scope=rowgroup] { text-align:left; width:26%; overflow-wrap:anywhere; }
+  thead th:nth-child(2) { width:16%; }
+  thead th:nth-child(3) { width:27%; }
+  thead th:nth-child(4) { width:13%; }
+  tbody { border-top:1px solid var(--line); }
+  tbody:hover { background:#f8f9fd; }
+  th a { color:var(--ink); }
+  tr:first-child > :not([rowspan]) { padding-top:10px; }
+  tbody tr:last-child > * { padding-bottom:10px; }
+  tr:last-child th[scope=row], tr:last-child strong { color:#5b38b8; }
+  .passes { display:flex; align-items:center; justify-content:end; gap:10px; }
+  .bar { flex:1; background:#eef0f5; height:9px; border-radius:2px; overflow:hidden; }
+  .bar i { display:block; background:#869ab9; height:100%; }
+  tr:last-child .bar i { background:#6745c9; }
+  .passes strong { font-weight:600; }
+  .note { font-size:13px; margin:12px 0; }
+  nav,nav a { display:flex; align-items:center; gap:6px; font-size:13px; font-weight:550; }
+  nav { flex-wrap:wrap; gap:4px 18px; }
+  nav a { padding:7px 0; }
+  @media(max-width:760px) {
+    table,thead th { font-size:12px; }
+    th,td { padding-inline:7px; }
+    thead th:nth-child(2) { width:19%; }
+    thead th:nth-child(3) { width:19%; }
+    thead th:nth-child(4) { width:15%; }
+    p { font-size:14px; }
+  }
+  @media(max-width:500px) {
+    .bar { display:none; }
+    th,td { padding-inline:3px; }
+    th:first-child[scope=rowgroup], thead th:first-child { padding-left:8px; width:27%; }
+    thead th:nth-child(2) { width:17%; }
+    thead th:nth-child(3),thead th:nth-child(4) { width:16%; }
+    td:last-child,thead th:last-child { padding-right:8px; }
+    nav span { flex-basis:100%; }
+  }
+  @media(max-width:360px) { table,thead th { font-size:11px; } }
+</style>

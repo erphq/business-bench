@@ -6,6 +6,14 @@ A benchmark of configured AI systems delivering business work. Desk and process 
 
 [Leaderboard specification](docs/leaderboards.md) · [Evaluation workflow](docs/desk-matrix.md) · [Progress and coverage](STATUS.md#leaderboard-progress)
 
+**11 December 2026 · [Frontier model task completion](https://businessbench.org/completion)**
+
+We measured task completion, median time and cost per successful file for 23 models on eight public tasks. GPT-6.3 Astra, Claude Sonnet 5.5 and Grok 4.7 each completed 8/8 at the primary limit. The [research](https://businessbench.org/research) compares two token limits. The [protocol](docs/direct-routes.md) documents provider checks, unfinished answers, charges and reproduction. Download the [rankings](https://businessbench.org/frontier.png), [attempt data](https://businessbench.org/frontier.csv) or [two-limit chart](https://businessbench.org/limits.png).
+
+**Separate [Codex CLI pilot](https://businessbench.org/completion#cli)**
+
+GPT-6.3 Astra and GPT-6.2 Sol each completed 8 of 8 selected tasks. GPT-6 Luna completed 1 of 8. Each model had one attempt per task without tools. The subscription did not itemize task costs. [Study and verification](docs/completion-study.md) · [Business Bench research](https://businessbench.org/research)
+
 **Three tracks**
 
 - **Desk**, 187 tasks. The agent turns a folder of business files and a short request into deliverables, graded on identifier sets, keyed values, recalculated workbooks and sentence-level text rules. *Complete two-system comparison, 1,122 attempts, and a later three-system comparison, 1,683 attempts, three repetitions each.*
@@ -85,6 +93,7 @@ python -m unittest discover -s tests -v
 python bench/export_campaign.py --verify
 python bench/export_desk_campaign.py --verify
 python bench/export_process_campaign.py --verify
+python bench/export_direct_pilot.py --verify site/src/data/direct-pilot.json
 python bench/validate_build.py
 bash docker/build.sh
 export BENCH_RECALC_DOCKER_IMAGE=bench-recalc:release

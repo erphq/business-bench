@@ -1,5 +1,6 @@
 ---
 import Base from "@/layouts/Base.astro";
+import { frontierRows } from "@/lib/frontier";
 import { readRepoFile, REPO, SITE, ORG, AUTHORS } from "@/lib/data";
 import { renderMarkdown } from "@/lib/markdown";
 import PaperFigure from "@/components/PaperFigure.astro";
@@ -15,10 +16,10 @@ const desc = "Read the Business Bench research paper on evaluating AI agents: bu
   datePublished: "2026-09", dateModified: "2026-09-27", url: SITE + "/paper", isAccessibleForFree: true, license: `${REPO}/blob/main/LICENSE`,
   about: ["AI agents", "benchmarks", "evaluation", "business work"],
 }]}>
-  <p class="meta">Paper<span class="sep">·</span>Revised 27 September 2026</p>
+  <p class="meta"><a href="/research">Research</a><span class="sep">·</span>Historical paper revised 27 September 2026</p>
   <h1>Business Bench: Evaluating Agents on Business Deliverables</h1>
   <p class="muted" style="margin-top:8px">Somesh Misra, Somnath Misra, Shashank Dixit · ERP AI Research · September 2026</p>
-  <p class="lede">The full manuscript: the measurement framework, benchmark construction, evaluation protocol, results, and limits of the evidence. Figures and result tables describe the released desk comparison; the appendices document execution and audit procedures.</p>
+  <p class="lede">December’s {frontierRows.length > 0 && <><a href="/completion">OpenRouter study</a> and </>}<a href="/completion#cli">Codex CLI pilot</a> used single responses without tools. The manuscript predates this work. Its figures and tables describe the <a href="/results#historical">16 September 2026 agent comparison</a>.</p>
   <div class="article-links">
     <a href={`${REPO}/blob/main/docs/business-harness-bench-spec.pdf`} rel="noopener">PDF</a>
     <a href={`${REPO}/blob/main/SPEC.md`} rel="noopener">Markdown source</a>

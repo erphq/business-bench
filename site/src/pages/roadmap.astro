@@ -2,6 +2,10 @@
 import Base from "@/layouts/Base.astro";
 import { readRepoFile, REPO } from "@/lib/data";
 import { renderMarkdown } from "@/lib/markdown";
+import { pilotDate, pilotRows, pilotTasks } from "@/lib/direct-pilot";
+import { frontierRows, frontierDate } from "@/lib/frontier";
+import { processGroups } from "@/lib/process-rankings";
+const untested = processGroups.filter(g => !pilotTasks.some(t => t.group === g.id));
 const base = `${REPO}/blob/main/docs/v2/`;
 // The three v2 documents render on one page; cross-links between them become anchors.
 const rewire = (md: string) => md.replace(/\]\(tasks\.md\)/g, "](#the-100-tasks)").replace(/\]\(human-baseline\.md\)/g, "](#human-baseline-protocol)").replace(/\]\(README\.md\)/g, "](#specification)");
@@ -16,9 +20,12 @@ const toc = [
 const desc = "Explore planned Business Bench research: harder business tasks, independent evaluator review, held-out tests and human baselines. Proposals are labeled.";
 ---
 <Base title="Business Task Benchmark Research Roadmap" description={desc} path="/roadmap">
-  <p class="meta">Roadmap<span class="sep">·</span>desk track v2 research plan<span class="sep">·</span>proposals are not evaluation results<span class="sep">·</span>process track: <a href="/process#next">its own plan</a></p>
-  <h1>Roadmap: Business Bench v2</h1>
-  <p class="lede">A design programme for testing where current evaluation stops: unseen work, difficult decisions, evaluator validity and human completability. The 100-task catalogue and human-baseline protocol below are proposals; neither is a completed benchmark campaign. Rendered from <a href={base} rel="noopener">docs/v2</a> in the repository; disputes and suggestions are GitHub issues.</p>
+  <p class="meta"><a href="/research">Research</a><span class="sep">·</span>Proposed studies</p>
+  <h1>Business Bench research roadmap</h1>
+  <p class="lede">{frontierRows.length > 0 && <>The <a href="/completion">{frontierDate} OpenRouter study</a> reports measured charges and outcomes for {frontierRows.length} models. </>}The <a href="/completion#cli">{pilotDate} Codex CLI pilot</a> covers {pilotRows.length} requested models under a subscription. The December tests use one response per task without tools. The <a href="/results#historical">September agent study</a> repeated a broader set of tasks with tools.</p>
+  <h2 id="coverage">Where to expand coverage</h2>
+  <p>The {pilotTasks.length} December tasks leave out {new Intl.ListFormat("en").format(untested.map(g => g.label.toLowerCase()))}. A follow-up could sample each business process, repeat the same inputs with and without tools, and reserve new task templates for a separate test of generalization.</p>
+  <p>The <a href="/models">model directory</a> shows available evidence. For additional models, a useful comparison would publish completion counts and timing under the same protocol, with measured costs wherever billing records allow. The <a href={base} rel="noopener">v2 proposal</a> below describes 100 candidate tasks and a human baseline.</p>
   <h2 id="research-gates">What the next release must establish</h2>
   <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Open question</th><th>Needed evidence</th><th>Decision it enables</th></tr></thead><tbody>
     <tr><td>Do the tests accept valid work and reject plausible mistakes?</td><td>Blinded review of accepted and rejected artifacts, adjudication of disagreements, targeted invalid outputs.</td><td>Estimate evaluator error; revise the contract before confirmatory runs.</td></tr>
@@ -27,7 +34,7 @@ const desc = "Explore planned Business Bench research: harder business tasks, in
     <tr><td>Is harder work both realistic and completable?</td><td>Practitioner specification review, human completion records and measured difficulty bands.</td><td>Distinguish substantive difficulty from ambiguity or volume alone.</td></tr>
   </tbody></table></div>
   <p>Implementation state and completed validation are tracked in <a href={`${REPO}/blob/main/STATUS.md`} rel="noopener">STATUS.md</a>; evidence requirements and planned work in <a href={`${REPO}/blob/main/GOALS.md`} rel="noopener">GOALS.md</a>. The <a href="/process#next">process track</a> has a separate sequence because its runner and outcome measures differ.</p>
-  <nav slot="contents" class="toc" aria-label="On this page"><span class="toc-h">On this page</span><a href="#research-gates">Research gates</a>{toc.map((t) => <a href={`#${t.id}`} class={`d${t.depth}`}>{t.text}</a>)}</nav>
+  <nav slot="contents" class="toc" aria-label="On this page"><span class="toc-h">On this page</span><a href="#coverage">Coverage</a><a href="#research-gates">Research gates</a>{toc.map((t) => <a href={`#${t.id}`} class={`d${t.depth}`}>{t.text}</a>)}</nav>
   <article class="prose"><h2 id="specification">Specification</h2><div set:html={spec.html} /></article>
   <article class="prose" style="max-width:none"><h2 id="the-100-tasks">The 100 tasks</h2><div set:html={tasks.html} /></article>
   <article class="prose"><h2 id="human-baseline-protocol">Human baseline protocol</h2><div set:html={human.html} /></article>

@@ -1,0 +1,181 @@
+{
+  "schema": "direct-routes-v1",
+  "client": "OpenRouter",
+  "cells": [
+    "nemotron"
+  ],
+  "prompts": {
+    "job-posting-from-notes": "e9bec7fd15545cc39b4b8509d98465bc5303a3e9caec083e20024a4cb8206272",
+    "chargeback-tracker": "a5e76d87e24b346d9dbe43f7432a9e903972d1c7e8f2c3bf47d086bacf706954",
+    "cash-drawer-variance": "4ecc60eca280e85d5993d583f9eb1e340d5a725dd8c931c6051a3f932695bfdb",
+    "sku-crosswalk-migration": "94d09272f427baabec4a412ca6163c2a239e879ac4462e9970635d9b4935f78c",
+    "ynab-transactions-import": "6deb7a4e54690afa2405f12c02d1aecd3f8b6fc0264c3df98bc45f7660624276",
+    "staff-directory-merge": "09187cceadec6fe1747d239d21bd45df8f1101a2ec568a59174e37fbb0aee0f3",
+    "refund-reconciliation": "17cbeea82f5e4df7ab8ad6a6d07f52dcd515c94f74d4aa9bf14edfd3168b8855",
+    "customer-value-summary": "28d6cc686b6db4b34c79d9f51a823f3ea97acc889089ff1f91d89575198630df"
+  },
+  "scorer_manifest_sha256": "b4720db00f2a55461ca70767a4baf8dd2d25aa9d301e8fe22ea13d21ccca358f",
+  "attempts": [
+    {
+      "model": "nvidia/nemotron-3.5-super-vl",
+      "task": "job-posting-from-notes",
+      "provider": "Together",
+      "started": "2026-12-11T22:44:16+00:00",
+      "seconds": 9.836,
+      "reported_usd": 0.0010073,
+      "usage": {
+        "requests": 1,
+        "input": 1042,
+        "output": 1702,
+        "cached_input": 0,
+        "reasoning": 1380
+      },
+      "response_sha256": "79edd00280f3425e7b79c5665f5660e121031b9bcfdd76451b8bc42c939472db",
+      "passed": true,
+      "required": 8,
+      "met": 8,
+      "finish": "stop"
+    },
+    {
+      "model": "nvidia/nemotron-3.5-super-vl",
+      "task": "chargeback-tracker",
+      "provider": "Together",
+      "started": "2026-12-11T22:44:26+00:00",
+      "seconds": 18.854,
+      "reported_usd": 0.00458395,
+      "usage": {
+        "requests": 1,
+        "input": 3253,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 8192
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 7,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "nvidia/nemotron-3.5-super-vl",
+      "task": "cash-drawer-variance",
+      "provider": "Together",
+      "started": "2026-12-11T22:45:16+00:00",
+      "seconds": 16.147,
+      "reported_usd": 0.00517375,
+      "usage": {
+        "requests": 1,
+        "input": 7185,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 8192
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "nvidia/nemotron-3.5-super-vl",
+      "task": "sku-crosswalk-migration",
+      "provider": "Together",
+      "started": "2026-12-11T22:45:32+00:00",
+      "seconds": 29.006,
+      "reported_usd": 0.00543895,
+      "usage": {
+        "requests": 1,
+        "input": 8953,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 8192
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "nvidia/nemotron-3.5-super-vl",
+      "task": "ynab-transactions-import",
+      "provider": "Together",
+      "started": "2026-12-11T22:46:01+00:00",
+      "seconds": 36.95,
+      "reported_usd": 0.00480025,
+      "usage": {
+        "requests": 1,
+        "input": 4695,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 8192
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "nvidia/nemotron-3.5-super-vl",
+      "task": "staff-directory-merge",
+      "provider": "Together",
+      "started": "2026-12-11T22:46:38+00:00",
+      "seconds": 48.544,
+      "reported_usd": 0.00481825,
+      "usage": {
+        "requests": 1,
+        "input": 4815,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 8192
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "nvidia/nemotron-3.5-super-vl",
+      "task": "refund-reconciliation",
+      "provider": "Together",
+      "started": "2026-12-11T22:47:27+00:00",
+      "seconds": 35.278,
+      "reported_usd": 0.0053983,
+      "usage": {
+        "requests": 1,
+        "input": 8682,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 8192
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "nvidia/nemotron-3.5-super-vl",
+      "task": "customer-value-summary",
+      "provider": "Together",
+      "started": "2026-12-11T22:48:02+00:00",
+      "seconds": 21.667,
+      "reported_usd": 0.008998,
+      "usage": {
+        "requests": 1,
+        "input": 32680,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 8192
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    }
+  ],
+  "sha256": "f41ca41ef6de2297c068546f7f1178ae3dc84886f5ea1348d79dd94e3f2f8f4a"
+}

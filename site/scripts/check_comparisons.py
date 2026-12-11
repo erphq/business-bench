@@ -30,6 +30,62 @@ def check(browser, site, width):
             f".scores tbody tr td:nth-child({column})").all_inner_texts()]
 
     visit("/")
+    assert page.inner_text('h1') == "Business Bench"
+    assert 'tests AI agents on everyday business work' in page.inner_text('.introduction .lede')
+    board = page.locator('#completion')
+    count = board.locator('tbody tr').count()
+    assert count >= 3
+    passed = [int(v.split('/')[0]) for v in board.locator('tbody tr td:nth-child(4)').all_text_contents()]
+    assert passed == sorted(passed, reverse=True)
+    assert board.locator('tbody tr td:first-child').all_inner_texts() == [str(passed.index(v)+1) for v in passed]
+    for name in ['GPT-6.3 Astra','Gemini 4 Neon','Claude Fable 5.2','Kimi K3.1 Pro']:
+        assert name in board.inner_text()
+    assert board.locator('.segments').first.evaluate(
+        "el => el.getBoundingClientRect().right <= el.closest('td').getBoundingClientRect().right")
+    board.locator('button[data-order=cost]').click()
+    priced = [float(t[1:]) for t in board.locator('tbody tr td:last-child').all_inner_texts() if t.startswith('$')]
+    assert priced == sorted(priced)
+    board.locator('button[data-group="1"]').click()
+    assert all(t.endswith('/4') for t in board.locator('tbody tr td:nth-child(4)').all_text_contents())
+    board.locator('input[data-open]').check()
+    assert 0 < board.locator('tbody tr:visible').count() < count
+    assert board.locator('a.primary').get_attribute('href').endswith('/studies/accounting-open.png')
+    assert board.locator('a[download]').first.get_attribute('href').endswith('/studies/accounting-open.csv')
+    board.locator('[data-embed-chart]').click()
+    assert '/studies/accounting-open.png' in page.evaluate('navigator.clipboard.readText()')
+    board.locator('[data-copy-page]').click()
+    link = page.evaluate('navigator.clipboard.readText()')
+    assert parse_qs(urlparse(link).query) == {'study':['accounting-open'], 'by':['cost']}, link
+    page.goto(link)
+    assert board.locator('input[data-open]').is_checked()
+    assert board.locator('button[aria-pressed=true]').inner_text().startswith('Accounting')
+    assert board.locator('[aria-sort=ascending] button').get_attribute('data-order')=='cost'
+    board.locator('input[data-open]').uncheck()
+    board.locator('button[data-group="0"]').click()
+    board.locator('a[href="/completion#api-astra"]').click()
+    page.wait_for_url('**/completion#api-astra')
+    page.locator('#api-astra[open]').wait_for()
+    page.locator('#api-astra [data-share-model]').click()
+    assert page.evaluate('navigator.clipboard.readText()').endswith('/completion#api-astra')
+    assert page.locator('#api-astra a[download]').get_attribute('href')=='/frontier/astra.png'
+    assert page.locator('#api-astra tbody tr').count() == 8
+    assert page.locator('#api-evidence details').count() == count
+    assert page.locator('#limits tbody').count() > 0
+    assert page.locator('#cli tbody tr td:first-child').all_inner_texts() == ["1","1","3"]
+    assert page.locator('.breakdown tbody tr').count() == 8
+    assert page.locator('.breakdown td strong.passed').count() == 17
+    for link,n,priced in [('frontier',count,True),('completion',3,False)]:
+        with page.expect_download() as event:
+            page.locator('a[href="/'+link+'.csv"]').first.click()
+        attempts = list(csv.DictReader(io.StringIO(event.value.path().read_text())))
+        assert len(attempts) == n*8
+        if priced:
+            assert all(float(row['reported_usd']) >= 0 for row in attempts)
+        else:
+            assert all(row['cost_usd'] == '' for row in attempts)
+    visit('/research')
+    assert page.locator('.evidence .row').count() == 3 and page.locator('.difficulty a').count() == 8
+    visit("/")
     assert page.locator(".scores tbody tr").count() == 5
     assert page.locator("[data-metric=cost] .column").count() == 2
     if mobile:
@@ -151,6 +207,11 @@ if __name__ == "__main__":
         for width in (1440, 390):
             check(browser, site, width)
         page = browser.new_page(java_script_enabled=False, viewport={"width": 390, "height": 890})
+        page.goto(site + "/completion")
+        assert page.locator('#completion tbody tr').count() >= 3
+        assert page.locator('#completion .controls').is_hidden()
+        page.locator('#api-neon summary').click()
+        assert page.locator('#api-neon table').is_visible()
         page.goto(site + "/compare/inventory")
         assert page.locator(".metric:visible").count() == 3
         assert page.get_attribute("#download-chart", "href") == "/charts/inventory-all.png"

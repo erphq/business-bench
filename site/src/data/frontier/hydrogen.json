@@ -1,0 +1,181 @@
+{
+  "schema": "direct-routes-v1",
+  "client": "OpenRouter",
+  "cells": [
+    "hydrogen"
+  ],
+  "prompts": {
+    "job-posting-from-notes": "e9bec7fd15545cc39b4b8509d98465bc5303a3e9caec083e20024a4cb8206272",
+    "chargeback-tracker": "a5e76d87e24b346d9dbe43f7432a9e903972d1c7e8f2c3bf47d086bacf706954",
+    "cash-drawer-variance": "4ecc60eca280e85d5993d583f9eb1e340d5a725dd8c931c6051a3f932695bfdb",
+    "sku-crosswalk-migration": "94d09272f427baabec4a412ca6163c2a239e879ac4462e9970635d9b4935f78c",
+    "ynab-transactions-import": "6deb7a4e54690afa2405f12c02d1aecd3f8b6fc0264c3df98bc45f7660624276",
+    "staff-directory-merge": "09187cceadec6fe1747d239d21bd45df8f1101a2ec568a59174e37fbb0aee0f3",
+    "refund-reconciliation": "17cbeea82f5e4df7ab8ad6a6d07f52dcd515c94f74d4aa9bf14edfd3168b8855",
+    "customer-value-summary": "28d6cc686b6db4b34c79d9f51a823f3ea97acc889089ff1f91d89575198630df"
+  },
+  "scorer_manifest_sha256": "b4720db00f2a55461ca70767a4baf8dd2d25aa9d301e8fe22ea13d21ccca358f",
+  "attempts": [
+    {
+      "model": "google/gemini-4-hydrogen",
+      "task": "job-posting-from-notes",
+      "provider": "Google AI Studio",
+      "started": "2026-12-11T22:41:22+00:00",
+      "seconds": 5.804,
+      "reported_usd": 0.012654,
+      "usage": {
+        "requests": 1,
+        "input": 1101,
+        "output": 1467,
+        "cached_input": 0,
+        "reasoning": 1131
+      },
+      "response_sha256": "1da17ed3b7d2b93b306e3c81e870eec1db6c55cb3d9b5da92e1f679e08f39599",
+      "passed": true,
+      "required": 8,
+      "met": 8,
+      "finish": "stop"
+    },
+    {
+      "model": "google/gemini-4-hydrogen",
+      "task": "chargeback-tracker",
+      "provider": "Google AI Studio",
+      "started": "2026-12-11T22:41:28+00:00",
+      "seconds": 24.142,
+      "reported_usd": 0.0662895,
+      "usage": {
+        "requests": 1,
+        "input": 3233,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 7496
+      },
+      "response_sha256": "d6340f9cad18af6b1dee8377c8cf6ec1b2c7ffc45d8baa29dd34c65a97ffa172",
+      "passed": false,
+      "required": 7,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "google/gemini-4-hydrogen",
+      "task": "cash-drawer-variance",
+      "provider": "Google AI Studio",
+      "started": "2026-12-11T22:43:44+00:00",
+      "seconds": 25.703,
+      "reported_usd": 0.0717885,
+      "usage": {
+        "requests": 1,
+        "input": 6899,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 7998
+      },
+      "response_sha256": "25027c658d0e6eb77a6088b8b64dfbcf62f0ce44aec3a3222124087c33b40ac7",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "google/gemini-4-hydrogen",
+      "task": "sku-crosswalk-migration",
+      "provider": "Google AI Studio",
+      "started": "2026-12-11T22:44:10+00:00",
+      "seconds": 26.665,
+      "reported_usd": 0.074676,
+      "usage": {
+        "requests": 1,
+        "input": 8824,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 8192
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "google/gemini-4-hydrogen",
+      "task": "ynab-transactions-import",
+      "provider": "Google AI Studio",
+      "started": "2026-12-11T22:44:37+00:00",
+      "seconds": 24.895,
+      "reported_usd": 0.0680685,
+      "usage": {
+        "requests": 1,
+        "input": 4419,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 8192
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "google/gemini-4-hydrogen",
+      "task": "staff-directory-merge",
+      "provider": "Google AI Studio",
+      "started": "2026-12-11T22:45:01+00:00",
+      "seconds": 24.602,
+      "reported_usd": 0.0683505,
+      "usage": {
+        "requests": 1,
+        "input": 4607,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 8192
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "google/gemini-4-hydrogen",
+      "task": "refund-reconciliation",
+      "provider": "Google AI Studio",
+      "started": "2026-12-11T22:45:26+00:00",
+      "seconds": 25.002,
+      "reported_usd": 0.074085,
+      "usage": {
+        "requests": 1,
+        "input": 8430,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 8192
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "google/gemini-4-hydrogen",
+      "task": "customer-value-summary",
+      "provider": "Google AI Studio",
+      "started": "2026-12-11T22:45:51+00:00",
+      "seconds": 25.432,
+      "reported_usd": 0.1105035,
+      "usage": {
+        "requests": 1,
+        "input": 32709,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 8192
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    }
+  ],
+  "sha256": "6a6c36a0832cc0f5c01ec6f9cc7fd6551d96cb3634f8c1925c5fcf0072e1494b"
+}

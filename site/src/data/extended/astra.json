@@ -1,0 +1,182 @@
+{
+  "max_tokens": 32768,
+  "schema": "direct-routes-v1",
+  "client": "OpenRouter",
+  "cells": [
+    "astra"
+  ],
+  "prompts": {
+    "job-posting-from-notes": "e9bec7fd15545cc39b4b8509d98465bc5303a3e9caec083e20024a4cb8206272",
+    "chargeback-tracker": "a5e76d87e24b346d9dbe43f7432a9e903972d1c7e8f2c3bf47d086bacf706954",
+    "cash-drawer-variance": "4ecc60eca280e85d5993d583f9eb1e340d5a725dd8c931c6051a3f932695bfdb",
+    "sku-crosswalk-migration": "94d09272f427baabec4a412ca6163c2a239e879ac4462e9970635d9b4935f78c",
+    "ynab-transactions-import": "6deb7a4e54690afa2405f12c02d1aecd3f8b6fc0264c3df98bc45f7660624276",
+    "staff-directory-merge": "09187cceadec6fe1747d239d21bd45df8f1101a2ec568a59174e37fbb0aee0f3",
+    "refund-reconciliation": "17cbeea82f5e4df7ab8ad6a6d07f52dcd515c94f74d4aa9bf14edfd3168b8855",
+    "customer-value-summary": "28d6cc686b6db4b34c79d9f51a823f3ea97acc889089ff1f91d89575198630df"
+  },
+  "scorer_manifest_sha256": "b4720db00f2a55461ca70767a4baf8dd2d25aa9d301e8fe22ea13d21ccca358f",
+  "attempts": [
+    {
+      "model": "openai/gpt-6.3-astra",
+      "task": "job-posting-from-notes",
+      "provider": "OpenAI",
+      "started": "2026-12-11T22:52:31+00:00",
+      "seconds": 4.975,
+      "reported_usd": 0.021248,
+      "usage": {
+        "requests": 1,
+        "input": 941,
+        "output": 343,
+        "cached_input": 0,
+        "reasoning": 0
+      },
+      "response_sha256": "005f0683f43ea3c0a0555a090910bf8b3c38b557abefff59fb53541d8ad26414",
+      "passed": true,
+      "required": 8,
+      "met": 8,
+      "finish": "stop"
+    },
+    {
+      "model": "openai/gpt-6.3-astra",
+      "task": "chargeback-tracker",
+      "provider": "OpenAI",
+      "started": "2026-12-11T22:52:07+00:00",
+      "seconds": 7.452,
+      "reported_usd": 0.0240472,
+      "usage": {
+        "requests": 1,
+        "input": 2361,
+        "output": 577,
+        "cached_input": 2358,
+        "reasoning": 121
+      },
+      "response_sha256": "6e7dbe59a9b17da4575428ce60e2a981005ab1b0d8bca4a382baa2f4de1612db",
+      "passed": true,
+      "required": 7,
+      "met": 7,
+      "finish": "stop"
+    },
+    {
+      "model": "openai/gpt-6.3-astra",
+      "task": "cash-drawer-variance",
+      "provider": "OpenAI",
+      "started": "2026-12-11T22:51:47+00:00",
+      "seconds": 8.37,
+      "reported_usd": 0.028252,
+      "usage": {
+        "requests": 1,
+        "input": 4873,
+        "output": 657,
+        "cached_input": 4870,
+        "reasoning": 75
+      },
+      "response_sha256": "b4eaa0611b3c369e08a1c2eaf809e862b8f8671732cca4a7ed740e0d0e323e26",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "openai/gpt-6.3-astra",
+      "task": "sku-crosswalk-migration",
+      "provider": "OpenAI",
+      "started": "2026-12-11T22:51:18+00:00",
+      "seconds": 10.48,
+      "reported_usd": 0.0358008,
+      "usage": {
+        "requests": 1,
+        "input": 6945,
+        "output": 825,
+        "cached_input": 6942,
+        "reasoning": 0
+      },
+      "response_sha256": "066d4d5386b3909646a07ac33d58c1064ba78cac5067832cc691af228e0c9cf6",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "openai/gpt-6.3-astra",
+      "task": "ynab-transactions-import",
+      "provider": "OpenAI",
+      "started": "2026-12-11T22:51:00+00:00",
+      "seconds": 7.586,
+      "reported_usd": 0.0213708,
+      "usage": {
+        "requests": 1,
+        "input": 3270,
+        "output": 501,
+        "cached_input": 3267,
+        "reasoning": 0
+      },
+      "response_sha256": "37725a75cae49972df2049866f923811599ba785bbe6e381a3711c9ef0c18f92",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "openai/gpt-6.3-astra",
+      "task": "staff-directory-merge",
+      "provider": "OpenAI",
+      "started": "2026-12-11T22:50:45+00:00",
+      "seconds": 11.241,
+      "reported_usd": 0.0382208,
+      "usage": {
+        "requests": 1,
+        "input": 3895,
+        "output": 916,
+        "cached_input": 3892,
+        "reasoning": 8
+      },
+      "response_sha256": "c202fe0ccd64e27b75c1278dd2b324163a4643d9bf6b0217691bfa3f63fe71ae",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "openai/gpt-6.3-astra",
+      "task": "refund-reconciliation",
+      "provider": "OpenAI",
+      "started": "2026-12-11T22:50:02+00:00",
+      "seconds": 6.983,
+      "reported_usd": 0.0239724,
+      "usage": {
+        "requests": 1,
+        "input": 6374,
+        "output": 535,
+        "cached_input": 6371,
+        "reasoning": 0
+      },
+      "response_sha256": "543b0f4f1e16dd5bd12483ab1451fe904933bfadc63849b1bf06668ea6d8c23f",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "openai/gpt-6.3-astra",
+      "task": "customer-value-summary",
+      "provider": "OpenAI",
+      "started": "2026-12-11T22:49:49+00:00",
+      "seconds": 21.557,
+      "reported_usd": 0.0828524,
+      "usage": {
+        "requests": 1,
+        "input": 22774,
+        "output": 1843,
+        "cached_input": 22771,
+        "reasoning": 500
+      },
+      "response_sha256": "8a86a5b39c92eed1433e4b3cf81f543e99b65c48837a5688972b92c9cb0ff7a1",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    }
+  ],
+  "sha256": "63e5d87f5525aef03e5c5c74d56229283eb6bbcff68e5c11c2737ac6dd262db0"
+}

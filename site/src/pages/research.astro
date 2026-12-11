@@ -1,0 +1,148 @@
+---
+import {extendedRows,frontierRows,frontierAttempts,frontierDate, money} from "@/lib/frontier";
+import LimitStudy from "@/components/LimitStudy.astro";
+import Base from "@/layouts/Base.astro";
+import ShareLink from "@/components/ShareLink.astro";
+import Icon from "@/components/Icon.astro";
+import { pilotDate, pilotRows, pilotTasks, singlePilot } from "@/lib/direct-pilot";
+import { REPO, SITE } from "@/lib/data";
+
+const neon=frontierRows.find(r=>r.cell==="neon")!;
+const neonHigh=extendedRows.find(r=>r.cell==="neon");
+const leaders=frontierRows.filter(r=>r.rank===1);
+const cheapest=leaders.slice().sort((a,b)=>a.costPerPass!-b.costPerPass!)[0];
+const fastest=leaders.slice().sort((a,b)=>a.median-b.median)[0];
+const openModel=frontierRows.find(r=>r.open)!;
+const list=new Intl.ListFormat("en");
+const difficulty=pilotTasks.map((task,i)=>({...task,passed:frontierRows.filter(r=>r.cells[i].passed).length,cutoffs:frontierRows.filter(r=>r.cells[i].finish==="length").length})).sort((a,b)=>a.passed-b.passed);
+const hardest=difficulty[0];
+const title = "Which AI models finished the work, and at what cost?";
+const description = "A study of AI models completing business tasks in one response. Review mandatory checks, per-task outcomes, model coverage, study design and earlier agent experiments.";
+const note = REPO+"/blob/codex/model-comparison/docs/";
+const jsonld = [{"@context":"https://schema.org","@type":"Article",headline:title,description,url:SITE+"/research",datePublished:"2026-12-11",author:{"@type":"Organization",name:"Business Bench"}}];
+const stats = pilotRows.map(row=>{
+  const met=row.cells.reduce((sum,c)=>sum+c.met,0), total=row.cells.reduce((sum,c)=>sum+c.required,0);
+  return {...row,met,total};
+});
+const all = pilotTasks.filter((_,i)=>pilotRows.every(r=>r.cells[i].passed)).length;
+const chargeback = pilotTasks.findIndex(t=>t.id==="chargeback-tracker");
+---
+<Base {title} {description} path="/research" {jsonld} previewPath="/limits-preview.png" ogType="article">
+  <article class="study nums">
+    <div class="top">
+      <div>
+        <div class="date">Business Bench research · {frontierDate}</div>
+        <h1>Which AI models finished the work, and at what cost?</h1>
+      </div>
+      <ShareLink/>
+    </div>
+    <p class="lead">We gave {frontierRows.length} models seven CSV tasks and one writing assignment. Each had to return a usable file in a single response without tools. We requested a limit of 8,192 tokens per task.</p>
+    <section class="body">
+      <h2>Which models completed every task?</h2>
+      <p>{list.format(leaders.map(r=>r.name))} passed all eight tasks. Among the tied leaders, <strong>{cheapest.name}</strong> cost the least per pass at {money(cheapest.costPerPass)}. <strong>{fastest.name}</strong> had the shortest median time at {fastest.median.toFixed(1)} seconds. These comparisons cover just eight attempts per model.</p>
+      <p>Among open-weight models, {list.format(frontierRows.filter(r=>r.open && r.passed===openModel.passed).map(r=>r.name))} completed {openModel.passed} of eight tasks. <a href="/completion">Compare all models and costs →</a></p>
+      {neonHigh && <>
+        <h2>How sensitive was Gemini 4 Neon to the limit?</h2>
+        <p>Gemini 4 Neon completed {neon.passed}/8 tasks at 8,192 tokens. The other {neon.cutoff} responses stopped at the token limit. With 32,768 tokens available, Neon completed {neonHigh.passed}/8. The total bill went from {money(neon.totalUsd)} to {money(neonHigh.totalUsd)}. <a href="#limits">Compare both runs for seven models ↓</a></p>
+        <a class="graphic" href="/limits.png" download><img src="/limits.png" width="2400" height="1260" alt="Completion counts and total charges at two token limits. Full data in the table below."/></a>
+      </>}
+      <h2>Where did models struggle?</h2>
+      <p>Only {hardest.passed} of {frontierRows.length} models completed the <a href={"/tasks/"+hardest.id}>{hardest.title}</a> task. {hardest.cutoffs} responses reached the token limit. We counted every cutoff as a failure and included the full charge.</p>
+      <div class="difficulty">
+        <div class="line"><span>Task</span><span>Passed</span><span>Cut off</span></div>
+        {difficulty.map(t=><div class="line"><a href={"/tasks/"+t.id}>{t.title}</a><span>{t.passed}/{frontierRows.length}</span><span>{t.cutoffs}</span></div>)}
+      </div>
+      <p>Across the {frontierAttempts.length} attempts, {frontierAttempts.filter(c=>c.passed).length} files passed and {frontierAttempts.filter(c=>c.finish==="length").length} responses stopped at the output limit. The other files missed one or more mandatory checks. A task can fail even when most individual checks pass.</p>
+      <p><a href="/frontier.csv" download>Download task results</a> · <a href="/frontier.png" download>Download rankings</a> · <a href="/completion#api-method">Read the protocol</a></p>
+    </section>
+    <LimitStudy/>
+    <section class="evidence">
+      <h2>Separate Codex CLI pilot · {pilotDate}</h2>
+      <p>We also ran the same tasks through the Codex CLI subscription. Client settings differ, so these results have their own ranks. Compare the number of checks passed with the number of whole files accepted.</p>
+      <div class="legend"><span><i></i>Required checks passed</span><span><i></i>Tasks completed</span></div>
+      {stats.map(row=><div class="row">
+        <a href={`/completion#${row.model}`}>{row.name}</a>
+        <div>
+          <div class="measure"><b style={`width:${100*row.met/row.total}%`}></b><span>{row.met}/{row.total} checks</span></div>
+          <div class="measure"><b style={`width:${100*row.rate}%`}></b><span>{row.passed}/{pilotTasks.length} tasks</span></div>
+        </div>
+      </div>)}
+      <nav><a href="/completion#cli">Inspect all {singlePilot.attempts.length} attempts →</a><a href="/completion.csv" download><Icon name="download"/> CSV</a></nav>
+    </section>
+    <section class="body">
+      <h2>Two models tied in the CLI pilot</h2>
+      <p>GPT-6.3 Astra and GPT-6.2 Sol completed all eight tasks. Their median times were {stats[0].median.toFixed(1)} and {stats[1].median.toFixed(1)} seconds. These are local timings including startup. We ran up to three requests at once, so timing differences can reflect load.</p>
+      <p>All three models passed {all} task, the <a href="/tasks/job-posting-from-notes">job posting</a>. GPT-6 Luna missed at least one requirement on each of the seven CSV files. One writing task gives little evidence about writing ability more broadly.</p>
+      <h2>Where partial success breaks down</h2>
+      <p>Consider the <a href="/tasks/chargeback-tracker">chargeback tracker</a>. A business needs to know when to submit evidence for a dispute. The file has to include the right cases and get their deadlines right.</p>
+      <div class="example">
+        {stats.map(r=><div><span>{r.name}</span><strong>{r.cells[chargeback].met}/{r.cells[chargeback].required} checks</strong><span class:list={{miss:!r.cells[chargeback].passed}}>{r.cells[chargeback].passed?"Complete":"Incomplete"}</span></div>)}
+      </div>
+      <p>GPT-6 Luna missed the evidence deadline check. Reporting only its fraction of successful checks would hide the consequence of that error. Our rankings count complete files.</p>
+      <h2>What this pilot measures</h2>
+      <p>We selected eight public tasks that fit in a text prompt and require a single file. The <a href="/completion#method">pilot protocol</a> uses the same inputs and frozen grader for each model. A single task changes a score by 12.5 percentage points. With both leading models at the ceiling, this study cannot separate them on completion.</p>
+      <p>We measured accounting, inventory, sales and HR tasks. Procurement, manufacturing and finance need further trials. The larger <a href="/#compare">September studies</a> used tools and repeated attempts. Their scores stay separate. Our subscription provided no per-task charge.</p>
+      <h2 id="coverage">Model coverage</h2>
+      <p>We ran {frontierRows.length} models through OpenRouter, plus {pilotRows.length} through the Codex CLI. GPT-6.3 Astra appears in both studies. Read the <a href={note+"direct-routes.md"}>cross-provider evaluation protocol</a> for the task selection and cost controls.</p>
+      <div class="plan">
+        <h3>OpenRouter · {frontierRows.length}</h3>
+        <ul>{frontierRows.map(r=><li><a href={"/completion#api-"+r.cell}>{r.name}</a></li>)}</ul>
+        <h3>Codex CLI · {pilotRows.length}</h3>
+        <ul>{pilotRows.map(r=><li><a href={"/completion#"+r.model}>{r.name}</a></li>)}</ul>
+      </div>
+      <h2>Study materials</h2>
+      <ul>
+        <li><a href={note+"completion-study.md"}>Codex CLI research note</a> and <a href="/completion.json" download>public attempt ledger</a></li>
+        <li><a href="/reproduce#direct-pilot">Verification instructions</a> and <a href="/audit">evidence audit</a></li>
+        <li><a href="/paper">September paper</a> and <a href="/analysis">repeatability findings</a></li>
+        <li><a href="/roadmap">Research roadmap</a></li>
+      </ul>
+    </section>
+  </article>
+</Base>
+<style>
+  .top>div:first-child { flex:1 1 74%; }
+  .study { max-width:1000px; margin:auto; padding:38px 0 0; }
+  .date { color:#5b37b7; font-size:13px; font-weight:600; }
+  h1,h2 { border:0; padding:0; margin:0; font-weight:500; letter-spacing:-.04em; }
+  h1 { margin:8px 0 0; font-size:clamp(36px,4.5vw,56px); line-height:1.12; }
+  h2 { font:500 clamp(24px,3vw,31px)/1.2 var(--serif); }
+  .top,nav,.legend,.legend span,nav a { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .top,nav { justify-content:space-between; gap:15px; }
+  .lead { font-size:18px; color:var(--ink-2); margin:14px 0 26px; max-width:840px; }
+  .graphic img { display:block; width:100%; height:auto; border-radius:10px; border:1px solid var(--line); }
+  .difficulty { margin-block:18px; font-size:14px; }
+  .line { display:grid; grid-template-columns:1fr 64px 64px; column-gap:12px; padding:10px 0; border-bottom:1px solid var(--line); }
+  .line:first-child { font-weight:600; color:var(--ink-2); }
+  .line span:not(:first-child) { text-align:right; }
+  .evidence { margin-top:34px; padding:26px; border:1px solid var(--line); border-radius:12px; }
+  .evidence p { font-size:14px; color:var(--ink-2); margin:8px 0 14px; }
+  .legend { gap:5px 20px; color:var(--ink-2); font-size:13px; margin-bottom:14px; }
+  i { width:12px; height:12px; border-radius:2px; }
+  i,b { background:#899bb7; }
+  span+span i,.measure+.measure b { background:#6341c9; }
+  .row { display:grid; align-items:center; grid-template-columns:166px 1fr; border-top:1px solid var(--line); padding:14px 0; }
+  .row a { color:inherit; font-weight:600; }
+  .measure { position:relative; padding-right:110px; font-size:13px; display:flex; align-items:center; }
+  .measure+.measure { margin-top:5px; }
+  .measure span { position:absolute; right:0; }
+  b { height:20px; border-radius:3px; }
+  nav { font-size:14px; font-weight:550; margin-top:12px; }
+  .body { max-width:880px; margin:0 auto; font-size:17px; line-height:1.7; }
+  .body h2 { margin:34px 0 12px; }
+  .example { display:flex; flex-wrap:wrap; gap:10px; }
+  .example div { padding:14px; flex:1 1 154px; border:1px solid var(--line); border-radius:9px; display:grid; gap:4px; font-size:13px; color:var(--ink-2); }
+  .example strong { color:var(--ink); font-size:17px; }
+  .example span:last-child { color:#08705a; }
+  .example .miss:last-child { color:#a13e24; }
+  .plan { padding:18px; background:#f5f7fb; border-radius:10px; }
+  .plan h3 { font:600 15px var(--sans); margin:0; }
+  .plan ul { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); list-style:none; gap:3px 12px; font-size:14px; padding:0; }
+  @media(max-width:630px) {
+    .study { padding-top:22px; }
+    .lead,.body { font-size:15px; }
+    .evidence { padding:15px; }
+    .row { grid-template-columns:1fr; gap:8px; }
+    .measure { padding-right:90px; font-size:12px; }
+  }
+</style>

@@ -1,0 +1,4 @@
+[
+  {"cell":"gemma-free","model":"google/gemma-4-31b-it:free","revision":"google/gemma-4-31b-it-20260402","provider":"google-ai-studio","open_weight":true},
+  {"cell":"nemotron-free","model":"nvidia/nemotron-3.5-super-vl:free","revision":"nvidia/nemotron-3.5-super-vl-20261015","provider":"nvidia","open_weight":true}
+]

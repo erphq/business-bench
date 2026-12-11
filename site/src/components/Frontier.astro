@@ -1,0 +1,213 @@
+---
+import Icon from "./Icon.astro";
+import ShareLink from "./ShareLink.astro";
+import EmbedChart from "./EmbedChart.astro";
+import {frontierRows, frontierDate, money, awaiting, processViews} from "@/lib/frontier";
+import {pilotTasks} from "@/lib/direct-pilot";
+import {percent} from "@/lib/model-comparison";
+interface Props { page?:boolean }
+const {page=false}=Astro.props;
+const Heading = page ? "h1" : "h2";
+const metrics = processViews.map(({id,label,rows})=>({id,label,rows:rows.map(row=>({
+  cell:row.cell, cost:row.costPerPass, median:row.median, passed:row.passed, rank:row.rank,
+  n:row.cells.length, display:money(row.costPerPass), percent:percent(row.rate),
+}))}));
+---
+<section id="completion" class="nums" aria-label="Frontier model task rankings" data-views={JSON.stringify(metrics)}>
+  <div class="title">
+    <div>
+      <div class="date">Business Bench study <span>·</span> {frontierDate}</div>
+      <Heading>AI task completion rankings</Heading>
+    </div>
+    <div class="actions">
+      <ShareLink/>
+      <EmbedChart path="/completion" src="/frontier.png" alt="Business Bench model rankings by completed tasks with cost per pass and median time"/>
+      <a href="/frontier.csv" download="business-bench-frontier.csv"><Icon name="download"/> CSV</a>
+      <a class="primary" href="/frontier.png" download="business-bench-frontier.png"><Icon name="download"/> <span class="wide">Download chart</span><span class="small">PNG</span></a>
+    </div>
+  </div>
+  <p class="intro">We gave {frontierRows.length} models the same eight business tasks. Each got one response per task, no tools and an 8,192-token limit. <a href="/completion#limits">See what changed at 32,768 tokens →</a></p>
+  <div class="controls" hidden>
+    <div role="group" aria-label="Filter by business process">
+      {metrics.map(({label,rows},i)=><button type="button" data-group={i} aria-pressed={i===0}>{label} <span>{rows[0].n}</span></button>)}
+    </div>
+    <label><input type="checkbox" data-open/> Open weights only</label>
+  </div>
+  <div class="results">
+    <table>
+      <caption class="sr">Ranks reflect completed tasks. Equal counts share a rank. Time includes failures.</caption>
+      <thead><tr><th scope="col">#</th><th scope="col">Model</th>
+        <th scope="col" aria-sort="descending"><button data-order="passed">Completion <span>↓</span></button></th>
+        <th scope="col">Passed</th>
+        <th scope="col"><button data-order="median"><span class="wide">Median time</span><span class="small">Time</span> <span>↕</span></button></th>
+        <th scope="col"><button data-order="cost">Cost<span class="wide"> per pass</span><span class="small">/pass</span> <span>↕</span></button></th>
+      </tr></thead>
+      <tbody>{frontierRows.map(r=><tr data-cell={r.cell} data-open-weight={String(r.open)} class:list={{first:r.rank===1}}>
+        <td>{r.rank}</td>
+        <th scope="row"><a href={"/completion#api-"+r.cell}>{r.name}</a></th>
+        <td><div class="rate"><div class="segments" aria-hidden="true">{r.cells.map((_,i)=><i class:list={{pass:i<r.passed}}></i>)}</div><strong>{percent(r.rate)}</strong></div></td>
+        <td>{r.passed}/{r.cells.length}</td>
+        <td>{r.median.toFixed(1)} s</td>
+        <td>{money(r.costPerPass)}</td>
+      </tr>)}</tbody>
+    </table>
+    {awaiting.length>0 && <p class="pending">No complete run yet for {new Intl.ListFormat("en").format(awaiting)}. These models have no rank.</p>}
+  </div>
+  <div class="foot">
+    <p>OpenRouter · Requested limit of 8,192 tokens. Cutoffs count as failures. Cost per pass divides all charges, including failures, by completed tasks. Time is the median across attempts. Ties share a rank.</p>
+    <a href={page?"#api-evidence":"/completion"}>Inspect all {frontierRows.length*pilotTasks.length} attempts →</a>
+  </div>
+  <p aria-live="polite" class="scope"></p>
+</section>
+<script>
+const board = document.querySelector<HTMLElement>("#completion[data-views]");
+if(board){
+  const views:{id:string,label:string,rows:{cell:string,passed:number,rank:number,cost:number|null,median:number,n:number,display:string,percent:string}[]}[]=JSON.parse(board.dataset.views!);
+  const table=board.querySelector("table")!, tbody=table.tBodies[0];
+  const rows=new Map(Array.from(tbody.rows,r=>[r.dataset.cell!,r]));
+  const tabs=board.querySelectorAll<HTMLButtonElement>("button[data-group]");
+  const open=board.querySelector<HTMLInputElement>("[data-open]")!;
+  const sorts=board.querySelectorAll<HTMLButtonElement>("[data-order]");
+  const scope=board.querySelector<HTMLElement>(".scope")!;
+  board.querySelector<HTMLElement>(".controls")!.hidden=false;
+  let view=0, order:"passed"|"median"|"cost"="passed", asc=false;
+  const params=new URL(location.href).searchParams;
+  const initial=params.get("study")??"all";
+  view=Math.max(0,views.findIndex(v=>v.id===initial.replace(/-open$/,"")));
+  open.checked=views.some(v=>initial===v.id+"-open");
+  const sort=params.get("by")??"-passed";
+  if(/^(-?)(cost|median|passed)$/.test(sort)){
+    order=sort.replace(/^-/,"") as typeof order;
+    asc=!sort.startsWith("-");
+  }
+  function render(){
+    const active=views[view];
+    for(const t of tabs)t.setAttribute("aria-pressed",String(Number(t.dataset.group)===view));
+    for(const b of sorts){
+      const sorted=b.dataset.order===order;
+      b.closest("th")!.setAttribute("aria-sort",sorted?(asc?"ascending":"descending"):"none");
+      b.lastElementChild!.textContent=sorted?(asc?"↑":"↓"):"↕";
+    }
+    for(const r of [...active.rows].sort((a,b)=>{
+      const x=a[order],y=b[order];
+      if(x===null||y===null)return Number(x===null)-Number(y===null);
+      return (x-y)*(asc?1:-1) || a.rank-b.rank;
+    })){
+      const tr=rows.get(r.cell)!;
+      tr.hidden=open.checked && tr.dataset.openWeight!=="true";
+      tr.classList.toggle("first",r.rank===1);
+      tr.cells[0].textContent=String(r.rank);
+      tr.querySelector("strong")!.textContent=r.percent;
+      tr.querySelectorAll(".segments i").forEach((s,i)=>{s.toggleAttribute("hidden",i>=r.n);s.classList.toggle("pass",i<r.passed);});
+      tr.cells[3].textContent=r.passed+"/"+r.n;
+      tr.cells[4].textContent=r.median.toFixed(1)+" s";
+      tr.cells[5].textContent=r.display;
+      tbody.append(tr);
+    }
+    const name=active.id+(open.checked?"-open":"");
+    const url=new URL(location.href);
+    if(name!=="all")url.searchParams.set("study",name);else url.searchParams.delete("study");
+    if(order!=="passed"||asc)url.searchParams.set("by",(asc?"":"-")+order);else url.searchParams.delete("by");
+    history.replaceState(null,"",url.href);
+    const src=name==="all"?"/frontier":"/studies/"+name;
+    for(const link of board!.querySelectorAll<HTMLAnchorElement>("a[download]")){
+      const ext=link.classList.contains("primary")?".png":".csv";
+      link.href=src+ext;
+      link.download="business-bench-"+(name==="all"?"frontier":name)+ext;
+    }
+    const embed=board!.querySelector<HTMLTextAreaElement>("[data-embed-code]")!;
+    const query=name==="all"?"":"?study="+name;
+    embed.value=embed.value.replace(/\/completion[^"]*"/,'/completion'+query+'"').replace(/\/(frontier|studies\/[a-z0-9-]+)\.png/,src+".png");
+    scope.textContent=view||open.checked||order!=="passed"||asc ? "Ranks reflect all models in "+active.label.toLowerCase()+". Downloads use the selected tasks and models in completion order." : "";
+  }
+  render();
+  for(const tab of tabs)tab.onclick=()=>{view=Number(tab.dataset.group);render();};
+  for(const btn of sorts)btn.onclick=()=>{const key=btn.dataset.order as typeof order;asc=key===order?!asc:key!=="passed";order=key;render();};
+  open.onchange=render;
+}
+</script>
+<style>
+  #completion { padding:34px 0 26px; border-bottom:1px solid var(--line); }
+  [hidden],.small { display:none!important; }
+  .title,.actions,.actions a,.rate,.foot,.segments,.controls,.controls div,.controls label { display:flex; align-items:center; gap:8px; }
+  .title,.foot,.controls { justify-content:space-between; flex-wrap:wrap; gap:14px; }
+  .date { font-size:13px; font-weight:600; color:#6040b9; }
+  h1,h2 { font:500 clamp(32px,4vw,48px)/1.1 var(--serif); letter-spacing:-.043em; padding:0; margin:8px 0 0; border:none; }
+  h2 { font-size:clamp(26px,3vw,38px); }
+  .intro { font-size:16px; margin:14px 0 18px; max-width:880px; color:var(--ink-2); }
+  .actions { flex-wrap:wrap; }
+  .actions a { padding:9px 13px; font:550 13px/1.55 var(--sans); color:var(--ink); border:1px solid var(--line); border-radius:8px; }
+  .actions a:hover { background:#edf1f7; text-decoration:none; }
+  .actions .primary { background:#191f2b; border-color:#191f2b; color:white; }
+  .actions .primary:hover { background:#35425a; }
+  .controls { margin-bottom:14px; }
+  button { font:inherit; background:transparent; color:inherit; padding:0; border:0; cursor:pointer; }
+  .controls div { flex-wrap:wrap; gap:4px; }
+  .controls button,.controls label { color:var(--ink-2); font-size:13px; font-weight:550; cursor:pointer; }
+  .controls button { padding:6px 10px; border-radius:6px; }
+  .controls button span { font-size:11px; margin-left:3px; }
+  .controls button:hover { background:#f3f4f6; }
+  .controls button[aria-pressed=true] { color:#5836b9; background:#eee9ff; }
+  .controls input { accent-color:#5d39bd; width:15px; height:15px; margin:0; }
+  .results { border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  table { width:100%; border-collapse:collapse; table-layout:fixed; }
+  th,td { padding:13px 12px; text-align:left; font-size:16px; font-weight:500; }
+  th:first-child { width:5%; }
+  th:nth-child(2) { width:25%; }
+  th:nth-child(3) { width:32%; }
+  th:nth-child(4) { width:10%; }
+  th:nth-child(5) { width:13%; }
+  th:nth-child(6) { width:15%; }
+  tr>:first-child,tr>:nth-child(4) { text-align:center; }
+  tr>:nth-last-child(-n+2) { text-align:right; }
+  tr>:last-child { padding-right:20px; }
+  thead th { padding-block:12px; background:#f6f7fa; font-size:13px; font-weight:550; color:var(--ink-2); }
+  thead th[aria-sort=ascending],thead th[aria-sort=descending],thead button:hover { color:#5d39bd; }
+  tbody tr { border-top:1px solid var(--line); }
+  .first { background:#f6f4ff; color:#5d39bd; }
+  tbody tr:hover { background:#f1f4fb; }
+  tbody th a { font-weight:600; color:inherit; letter-spacing:-.02em; }
+  .rate { gap:12px; }
+  .segments { flex:1; gap:3px; }
+  .segments i { flex:1; height:20px; background:#e8edf5; border-radius:3px; }
+  .segments .pass { background:#8599b9; }
+  .first .segments .pass { background:#6945cd; }
+  strong { min-width:68px; text-align:right; font-weight:650; }
+  .foot,.scope,.pending { color:var(--ink-2); font-size:13px; margin:12px 0 0; }
+  .foot p { max-width:850px; margin:0; flex:1 1 460px; }
+  .foot a { font-weight:550; font-size:14px; }
+  .pending { margin:0; padding:12px; background:#f9faff; border-top:1px solid var(--line); }
+  .scope:empty { display:none; }
+  @media(max-width:950px) {
+    th,td { font-size:14px; padding:12px 7px; }
+    tr>:last-child { padding-right:10px; }
+    .rate { gap:5px; }
+    .controls { gap:6px; }
+  }
+  @media(max-width:720px) {
+    #completion { padding:24px 0; }
+    .intro { font-size:14px; margin:14px 0; }
+    .actions { gap:6px; }
+    .wide, tr>:nth-child(4) { display:none; }
+    .small { display:inline!important; }
+    .actions a { font-size:12px; padding:9px 10px; }
+    .controls div { gap:2px; }
+    .controls button,.controls label { font-size:12px; padding:6px; }
+    .controls button span { display:none; }
+    th,td { padding:12px 4px; font-size:13px; line-height:1.4; }
+    thead th { font-size:11px; }
+    th:first-child { width:7%; }
+    th:nth-child(2) { width:29%; }
+    th:nth-child(3) { width:23%; }
+    th:nth-child(5) { width:18%; }
+    th:nth-child(6) { width:23%; }
+    tr>:last-child { padding-right:7px; }
+    .rate { align-items:stretch; flex-direction:column-reverse; }
+    strong { min-width:0; text-align:left; }
+    .segments { gap:2px; }
+    .segments i { height:9px; border-radius:1px; }
+    .foot { font-size:12px; gap:8px; }
+  }
+  @media(max-width:400px) { th,td { font-size:12px; padding-inline:3px; } thead th { font-size:10px; } }
+  @media(max-width:365px) { .actions a :global(svg) { display:none; } th,td { font-size:11px; } .actions a { padding-inline:8px; } }
+</style>

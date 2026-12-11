@@ -1,74 +1,129 @@
 ---
 import Base from "@/layouts/Base.astro";
+import Frontier from "@/components/Frontier.astro";
+import { frontierRows } from "@/lib/frontier";
 import ModelComparisons from "@/components/ModelComparisons.astro";
 import Icon from "@/components/Icon.astro";
 import ShareLink from "@/components/ShareLink.astro";
 import { comparison, comparisonPath, modelColor, modelSlug, percent, dateLabel } from "@/lib/model-comparison";
+import { checked, rates, usd } from "@/lib/pricing";
+import { pilotRows, pilotTasks } from "@/lib/direct-pilot";
 import { SITE } from "@/lib/data";
 
 const { rows, tasks } = comparison("all");
-const pilotModels = new Set(comparison("erp").rows.map(r => r.model));
+const erpModels = new Set(comparison("erp").rows.map(r => r.model));
 const models = Array.from(new Set(rows.map(row => row.model))).sort((a,b) => a.localeCompare(b, "en", { numeric:true }));
-const description = `Explore AI model benchmarks for ${tasks} business file tasks. Compare published pass rates, execution times and costs by model, agent and business process.`;
+// A quoted API rate and a pilot result are independent pieces of evidence.
+// Join exact provider and version IDs, including models absent from the price snapshot.
+const current = [
+  ...rates.map(rate=>{
+    const api = frontierRows.find(r=>r.model===rate.model);
+    return {name:rate.name, rate, pilot:api && {model:"api-"+api.cell,passed:api.passed}};
+  }),
+  ...pilotRows.filter(r=>!rates.some(m=>m.model==="openai/"+r.model))
+    .map(p=>({name:p.name,rate:undefined,pilot:{model:p.model,passed:p.passed}})),
+];
+const split = Math.ceil(current.length / 2);
+const description = `Compare GPT-6.3 Astra and other AI models on ${pilotTasks.length} business tasks. Explore API prices for ${rates.length} models and earlier results on ${tasks} file tasks.`;
 const jsonld = [{
-  "@context": "https://schema.org", "@type": "ItemList", name: "AI model benchmarks",
-  itemListElement: models.map((model, i) => ({ "@type":"ListItem", position:i + 1, name:model, url:SITE + "/models/" + modelSlug(model) })),
+  "@context": "https://schema.org", "@type": "ItemList", name: "AI models with task results or API prices",
+  itemListElement: current.map(({name,pilot,rate}, i) => ({
+    "@type":"ListItem", position:i + 1, name, url:pilot ? SITE + "/completion#" + pilot.model : rate?.source,
+  })),
 }];
 ---
-<Base title="AI model benchmarks for business tasks" description={description} path="/models" preview="all" jsonld={jsonld}>
+<Base title="AI model benchmarks for business tasks" description={description} path="/models" previewPath="/frontier-preview.png" jsonld={jsonld}>
   <section class="directory nums">
     <div class="intro">
       <div>
         <h1>AI model benchmarks</h1>
-        <p>September 2026 results on {tasks} file tasks. <a href="/pricing">Compare GPT-6.3 Astra and current API costs →</a></p>
+        <p>See which models completed business tasks, compare <a href="#coverage">API prices</a> or explore <a href="/research">our research</a>. Only models we tested have a Business Bench score.</p>
       </div>
-      <div class="tools"><ShareLink/><a href="/charts/all.png" download="business-bench-all.png"><Icon name="download"/>Download PNG</a></div>
+      <ShareLink/>
     </div>
-    <div class="models">
-      {models.map(model => {
-        const slug = modelSlug(model);
-        const setups = rows.filter(r => r.model === model).sort((a,b) => a.agent.localeCompare(b.agent) || a.date.localeCompare(b.date));
-        return <article style={`--model:${modelColor(model)}`}>
-          <h2><a href={`/models/${slug}`}><i></i>{model}<span aria-hidden="true">→</span></a></h2>
-          <div class="label"><span>Agent · campaign</span><span>Pass rate</span></div>
-          {setups.map(row => <div class="setup">
-            <div><span>{row.agent} · <time datetime={row.date}>{dateLabel(row.date)}</time></span><strong>{percent(row.rate)}</strong></div>
-            <div class="track" aria-hidden="true"><b style={`width:${row.rate * 100}%`}></b></div>
-            <div class="detail">{row.passed}/{row.attempts} passed{row.seconds !== null && ` · ${row.seconds.toFixed(1)} s median`}</div>
-          </div>)}
-          {pilotModels.has(model) && <a class="pilot" href={comparisonPath("erp", model)}>Also tested in the ERP pilot →</a>}
-          <nav aria-label={model}>
-            <a href={`/models/${slug}`}>View profile</a>
-            <a href={comparisonPath("all", model)}>Leaderboard</a>
-            <a href={`/charts/${slug}.png`} download={`business-bench-${slug}.png`} aria-label={`Download ${model} chart`}><Icon name="download" size={14}/>PNG</a>
-          </nav>
-        </article>;
-      })}
-    </div>
-    <p class="notes">Each row shows a separate agent and campaign. A pass requires every mandatory check. Machine load and model settings varied across runs. <a href="/methods">How we measure</a></p>
-    <ModelComparisons/>
-    <div class="more"><a href="/">All file task results →</a><a href="/charts/all.csv" download="business-bench-all.csv"><Icon name="download" size={15}/>Export CSV</a></div>
+    <Frontier/>
+    <section id="coverage">
+      <h2>Model coverage and API prices</h2>
+      <p>We tested {frontierRows.length} models through OpenRouter. GPT-6.2 Sol and GPT-6 Luna were tested separately in the <a href="/completion#cli">Codex CLI pilot</a>. We collected <a href="/pricing#rates">published rates for {rates.length} models</a> on {dateLabel(checked)}. Prices are in USD per million uncached input or output tokens. A dash means the result or rate is unavailable.</p>
+      <div class="coverage">
+        {[current.slice(0,split),current.slice(split)].map((part,index)=><div>
+          <table>
+            <caption class="sr">Eight-task results and API prices per million tokens, part {index+1}</caption>
+            <thead><tr><th scope="col">Model</th><th scope="col">Passed</th><th scope="col">Input</th><th scope="col">Output</th></tr></thead>
+            <tbody>{part.map(({name,pilot,rate})=><tr>
+              <th scope="row">{rate ? <a href={rate.source} aria-label={name+" price source"}>{name}{rate.offPeak?"*":rate.discount?"†":""}</a> : name}</th>
+              <td>{pilot ? <a href={"/completion#"+pilot.model} aria-label={name+" results, "+pilot.passed+" of "+pilotTasks.length+" tasks passed"}>{pilot.passed}/{pilotTasks.length}</a> : "—"}</td>
+              <td>{rate ? usd(rate.input) : "—"}</td>
+              <td>{rate ? usd(rate.output) : "—"}</td>
+            </tr>)}</tbody>
+          </table>
+        </div>)}
+      </div>
+      <p class="notes">* Weekend rate. † Includes the published provider discount. Model names link to price sources where available. <a href="/pricing">Estimate costs by business process →</a></p>
+    </section>
+    <section id="historical">
+      <h2>File task benchmarks · September 2026</h2>
+      <p>In two earlier studies, agents attempted {tasks} file tasks three times each. The larger task set and access to tools limit comparisons with the single-response pilot.</p>
+      <div class="models">
+        {models.map(model => {
+          const slug = modelSlug(model);
+          const setups = rows.filter(r => r.model === model).sort((a,b) => a.agent.localeCompare(b.agent) || a.date.localeCompare(b.date));
+          return <article style={`--model:${modelColor(model)}`}>
+            <h3><a href={`/models/${slug}`}><i></i>{model}<span aria-hidden="true">→</span></a></h3>
+            <div class="label"><span>Agent · campaign</span><span>Pass rate</span></div>
+            {setups.map(row => <div class="setup">
+              <div><span>{row.agent} · <time datetime={row.date}>{dateLabel(row.date)}</time></span><strong>{percent(row.rate)}</strong></div>
+              <div class="track" aria-hidden="true"><b style={`width:${row.rate * 100}%`}></b></div>
+              <div class="detail">{row.passed}/{row.attempts} passed{row.seconds !== null && ` · ${row.seconds.toFixed(1)} s median`}</div>
+            </div>)}
+            {erpModels.has(model) && <a class="pilot" href={comparisonPath("erp", model)}>Also tested in the ERP pilot →</a>}
+            <nav aria-label={model}>
+              <a href={`/models/${slug}`}>View profile</a>
+              <a href={comparisonPath("all", model)}>Leaderboard</a>
+              <a href={`/charts/${slug}.png`} download={`business-bench-${slug}.png`} aria-label={`Download ${model} chart`}><Icon name="download" size={14}/>PNG</a>
+            </nav>
+          </article>;
+        })}
+      </div>
+      <p class="notes">Each row shows a separate agent and campaign. A pass requires every mandatory check. The comparisons below cover 16 and 28 September 2026. Machine load and model settings varied across runs. <a href="/methods">How we measure</a></p>
+      <ModelComparisons/>
+      <div class="more"><a href="/#compare">September leaderboard →</a><a href="/charts/all.png" download="business-bench-all.png"><Icon name="download" size={15}/>Download chart</a><a href="/charts/all.csv" download="business-bench-all.csv"><Icon name="download" size={15}/>Export CSV</a></div>
+    </section>
   </section>
 </Base>
 <style>
-  .intro, .tools, .tools a, h2 a, .label, .setup>div, nav, nav a, .more, .more a { display:flex; align-items:center; gap:8px; }
+  .intro, h3 a, .label, .setup>div, nav, nav a, .more, .more a { display:flex; align-items:center; gap:8px; }
   .intro, .label, .setup>div, .more { justify-content:space-between; }
-  .intro { padding:40px 0 30px; flex-wrap:wrap; gap:16px; }
+  .intro { padding:40px 0 24px; border-bottom:1px solid var(--line); flex-wrap:wrap; gap:16px; }
   h1 { font:500 clamp(36px,4.1vw,60px)/1.08 var(--serif); margin:0; padding:0; border:0; letter-spacing:-.045em; }
-  .intro p { color:var(--ink-2); font-size:16px; margin:12px 0 0; }
-  .tools a { color:white; background:#1b2331; font-size:13px; font-weight:550; padding:9px 14px; border:1px solid #1b2331; border-radius:8px; line-height:1.55; }
-  .tools a:hover { background:#35425a; text-decoration:none; }
+  .intro>div:first-child { flex:1 1 540px; }
+  .intro p, #coverage>p:first-of-type, #historical>p:first-of-type { color:var(--ink-2); font-size:16px; max-width:890px; line-height:1.6; }
+  .intro p { margin:12px 0 0; }
+  h2 { margin:36px 0 14px; padding:0; border:0; font:500 clamp(28px,3.25vw,34px)/1.14 var(--serif); letter-spacing:-.045em; }
+  #coverage { padding-bottom:12px; border-bottom:1px solid var(--line); }
+  .coverage { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; align-items:start; }
+  .coverage>div { border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  table { border-collapse:collapse; width:100%; }
+  th,td { text-align:right; padding:10px 13px; font-size:14px; line-height:1.4; font-weight:450; }
+  th:first-child { text-align:left; overflow-wrap:anywhere; }
+  thead th { font-size:13px; font-weight:550; color:var(--ink-2); background:#f6f7fa; }
+  tbody th,td { border-top:1px solid var(--line); }
+  tbody th { font-weight:550; }
+  th a { color:inherit; }
+  td a { font-weight:600; }
+  tbody tr:hover { background:#f6f9ff; }
+  @media(max-width:1040px) { .coverage { grid-template-columns:1fr; gap:12px; } }
   .models { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:16px; }
   article { border-radius:12px; border:1px solid var(--line); padding:20px; display:flex; flex-direction:column; min-width:0; }
-  h2 { padding:0; border:0; margin:0 0 20px; font:600 21px/1.25 var(--sans); letter-spacing:-.035em; }
-  h2 a { color:inherit; gap:10px; overflow-wrap:anywhere; }
-  h2 span { margin-left:auto; font-weight:400; }
+  h3 { padding:0; border:0; margin:0 0 20px; font:600 21px/1.25 var(--sans); letter-spacing:-.035em; }
+  h3 a { color:inherit; gap:10px; overflow-wrap:anywhere; }
+  h3 span { margin-left:auto; font-weight:400; }
   i { background:var(--model); width:13px; height:13px; border-radius:4px; flex:none; }
   .label, .detail { color:var(--ink-2); font-size:12px; }
   .setup { margin-bottom:18px; font-size:14px; }
   strong { color:var(--model); font-size:20px; font-weight:600; letter-spacing:-.04em; }
   .track { background:#eef1f6; border-radius:4px; height:8px; margin:4px 0 6px; }
-  b { background:var(--model); border-radius:inherit; height:100%; }
+  b { display:block; background:var(--model); border-radius:inherit; height:100%; }
   .pilot { padding:10px 0 14px; font-size:13px; color:var(--ink-2); }
   nav { margin-top:auto; border-top:1px solid var(--line); padding-top:14px; gap:16px; font-size:13px; font-weight:550; }
   nav a:last-child { margin-left:auto; gap:4px; }
@@ -76,9 +131,13 @@ const jsonld = [{
   .more { margin-top:28px; font-size:14px; font-weight:500; flex-wrap:wrap; }
   @media(max-width:650px) {
     .intro { padding:26px 0 20px; }
-    .intro p { font-size:14px; }
+    .intro p, #coverage>p:first-of-type, #historical>p:first-of-type { font-size:14px; }
+    th,td,thead th { padding:9px 6px; font-size:12px; }
+    h2 { margin-top:26px; }
     article { padding:16px; }
     nav { gap:10px; font-size:12px; }
     .models { gap:12px; }
+    .intro :global(.share-box input) { left:0; right:auto; }
   }
+  @media(max-width:365px) { th,td,thead th { padding-inline:4px; font-size:11px; } }
 </style>

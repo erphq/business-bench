@@ -1,0 +1,181 @@
+{
+  "schema": "direct-routes-v1",
+  "client": "OpenRouter",
+  "cells": [
+    "hy"
+  ],
+  "prompts": {
+    "job-posting-from-notes": "e9bec7fd15545cc39b4b8509d98465bc5303a3e9caec083e20024a4cb8206272",
+    "chargeback-tracker": "a5e76d87e24b346d9dbe43f7432a9e903972d1c7e8f2c3bf47d086bacf706954",
+    "cash-drawer-variance": "4ecc60eca280e85d5993d583f9eb1e340d5a725dd8c931c6051a3f932695bfdb",
+    "sku-crosswalk-migration": "94d09272f427baabec4a412ca6163c2a239e879ac4462e9970635d9b4935f78c",
+    "ynab-transactions-import": "6deb7a4e54690afa2405f12c02d1aecd3f8b6fc0264c3df98bc45f7660624276",
+    "staff-directory-merge": "09187cceadec6fe1747d239d21bd45df8f1101a2ec568a59174e37fbb0aee0f3",
+    "refund-reconciliation": "17cbeea82f5e4df7ab8ad6a6d07f52dcd515c94f74d4aa9bf14edfd3168b8855",
+    "customer-value-summary": "28d6cc686b6db4b34c79d9f51a823f3ea97acc889089ff1f91d89575198630df"
+  },
+  "scorer_manifest_sha256": "b4720db00f2a55461ca70767a4baf8dd2d25aa9d301e8fe22ea13d21ccca358f",
+  "attempts": [
+    {
+      "model": "tencent/hy4",
+      "task": "job-posting-from-notes",
+      "provider": "Tencent",
+      "started": "2026-12-11T22:43:19+00:00",
+      "seconds": 152.625,
+      "reported_usd": 0.010655258,
+      "usage": {
+        "requests": 1,
+        "input": 986,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 7983
+      },
+      "response_sha256": "4f5dda72c93d06a8eb7657102bcf86f842e5841b92753f538c1d5bcb7f33deb0",
+      "passed": false,
+      "required": 8,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "tencent/hy4",
+      "task": "chargeback-tracker",
+      "provider": "Tencent",
+      "started": "2026-12-11T22:47:24+00:00",
+      "seconds": 114.477,
+      "reported_usd": 0.011281175,
+      "usage": {
+        "requests": 1,
+        "input": 2487,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 8192
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 7,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "tencent/hy4",
+      "task": "cash-drawer-variance",
+      "provider": "Tencent",
+      "started": "2026-12-11T22:47:24+00:00",
+      "seconds": 118.21,
+      "reported_usd": 0.012373298,
+      "usage": {
+        "requests": 1,
+        "input": 5106,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 8192
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "tencent/hy4",
+      "task": "sku-crosswalk-migration",
+      "provider": "Tencent",
+      "started": "2026-12-11T22:47:24+00:00",
+      "seconds": 138.83,
+      "reported_usd": 0.013256504,
+      "usage": {
+        "requests": 1,
+        "input": 7224,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 8192
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "tencent/hy4",
+      "task": "ynab-transactions-import",
+      "provider": "Tencent",
+      "started": "2026-12-11T22:47:24+00:00",
+      "seconds": 122.102,
+      "reported_usd": 0.011688584,
+      "usage": {
+        "requests": 1,
+        "input": 3464,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 8192
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "tencent/hy4",
+      "task": "staff-directory-merge",
+      "provider": "Tencent",
+      "started": "2026-12-11T22:47:24+00:00",
+      "seconds": 118.715,
+      "reported_usd": 0.011977982,
+      "usage": {
+        "requests": 1,
+        "input": 4158,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 8192
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "tencent/hy4",
+      "task": "refund-reconciliation",
+      "provider": "Tencent",
+      "started": "2026-12-11T22:47:24+00:00",
+      "seconds": 119.42,
+      "reported_usd": 0.013004219,
+      "usage": {
+        "requests": 1,
+        "input": 6619,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 8192
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "tencent/hy4",
+      "task": "customer-value-summary",
+      "provider": "Tencent",
+      "started": "2026-12-11T22:47:24+00:00",
+      "seconds": 112.842,
+      "reported_usd": 0.019973123,
+      "usage": {
+        "requests": 1,
+        "input": 23331,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 8192
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    }
+  ],
+  "sha256": "07a4fd1d06808497e2c45cf0a44d215deb9003658c0b7dea804c531da0f24f0b"
+}

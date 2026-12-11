@@ -1,5 +1,6 @@
 ---
 import Base from "@/layouts/Base.astro";
+import { pilotTasks } from "@/lib/direct-pilot";
 import Reps from "@/components/Reps.astro";
 import RelatedTasks from "@/components/RelatedTasks.astro";
 import { taskNeighbors } from "@/lib/task-navigation";
@@ -28,6 +29,7 @@ const area = processGroups.find(group => group.taskIds.includes(task.id));
   <p class="meta mono" style="margin-top:12px;font-size:12.5px">{task.id}<span class="sep">·</span>time budget {task.timeout_s} s<span class="sep">·</span><a href={`${REPO}/tree/main/tasks/desk/${task.id}`} rel="noopener">source</a></p>
   <nav class="task-rankings" aria-label="Rankings that include this task">
     <span>Model rankings</span>
+    {pilotTasks.some(t=>t.id===task.id) && <a href="/completion#api-evidence">Frontier model results →</a>}
     {area && <a href={groupHref(area.id)}>{area.label} →</a>}
     <a href={groupHref(task.category)}>{CATEGORY_LABEL[task.category]} →</a>
   </nav>

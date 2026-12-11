@@ -1,0 +1,181 @@
+{
+  "schema": "direct-routes-v1",
+  "client": "OpenRouter",
+  "cells": [
+    "qwen-35b"
+  ],
+  "prompts": {
+    "job-posting-from-notes": "e9bec7fd15545cc39b4b8509d98465bc5303a3e9caec083e20024a4cb8206272",
+    "chargeback-tracker": "a5e76d87e24b346d9dbe43f7432a9e903972d1c7e8f2c3bf47d086bacf706954",
+    "cash-drawer-variance": "4ecc60eca280e85d5993d583f9eb1e340d5a725dd8c931c6051a3f932695bfdb",
+    "sku-crosswalk-migration": "94d09272f427baabec4a412ca6163c2a239e879ac4462e9970635d9b4935f78c",
+    "ynab-transactions-import": "6deb7a4e54690afa2405f12c02d1aecd3f8b6fc0264c3df98bc45f7660624276",
+    "staff-directory-merge": "09187cceadec6fe1747d239d21bd45df8f1101a2ec568a59174e37fbb0aee0f3",
+    "refund-reconciliation": "17cbeea82f5e4df7ab8ad6a6d07f52dcd515c94f74d4aa9bf14edfd3168b8855",
+    "customer-value-summary": "28d6cc686b6db4b34c79d9f51a823f3ea97acc889089ff1f91d89575198630df"
+  },
+  "scorer_manifest_sha256": "b4720db00f2a55461ca70767a4baf8dd2d25aa9d301e8fe22ea13d21ccca358f",
+  "attempts": [
+    {
+      "model": "qwen/qwen4-35b-a3b",
+      "task": "job-posting-from-notes",
+      "provider": "Alibaba",
+      "started": "2026-12-11T22:41:22+00:00",
+      "seconds": 4.094,
+      "reported_usd": 0.00023982,
+      "usage": {
+        "requests": 1,
+        "input": 1027,
+        "output": 495,
+        "cached_input": 0,
+        "reasoning": 201
+      },
+      "response_sha256": "dceb793ccfe5ef957a5d43028c66dfa6471ce3dccd7cf7a328ff39773dd6c6c7",
+      "passed": true,
+      "required": 8,
+      "met": 8,
+      "finish": "stop"
+    },
+    {
+      "model": "qwen/qwen4-35b-a3b",
+      "task": "chargeback-tracker",
+      "provider": "Alibaba",
+      "started": "2026-12-11T22:41:26+00:00",
+      "seconds": 34.483,
+      "reported_usd": 0.00213492,
+      "usage": {
+        "requests": 1,
+        "input": 3182,
+        "output": 5400,
+        "cached_input": 0,
+        "reasoning": 4701
+      },
+      "response_sha256": "f34438d503040c5fc2dcc396a3eb966a515a5059b6dbcf67d94a4baa8f00e763",
+      "passed": false,
+      "required": 7,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "qwen/qwen4-35b-a3b",
+      "task": "cash-drawer-variance",
+      "provider": "Alibaba",
+      "started": "2026-12-11T22:42:01+00:00",
+      "seconds": 48.026,
+      "reported_usd": 0.00336108,
+      "usage": {
+        "requests": 1,
+        "input": 6866,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 8192
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "qwen/qwen4-35b-a3b",
+      "task": "sku-crosswalk-migration",
+      "provider": "Alibaba",
+      "started": "2026-12-11T22:43:44+00:00",
+      "seconds": 20.015,
+      "reported_usd": 0.00161442,
+      "usage": {
+        "requests": 1,
+        "input": 8505,
+        "output": 3067,
+        "cached_input": 0,
+        "reasoning": 2015
+      },
+      "response_sha256": "3f05ef53fa704cba57bfa5d588cad49839df19f1e970508fd78e3b532d453901",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "qwen/qwen4-35b-a3b",
+      "task": "ynab-transactions-import",
+      "provider": "Alibaba",
+      "started": "2026-12-11T22:44:05+00:00",
+      "seconds": 22.819,
+      "reported_usd": 0.00149346,
+      "usage": {
+        "requests": 1,
+        "input": 4425,
+        "output": 3411,
+        "cached_input": 0,
+        "reasoning": 2557
+      },
+      "response_sha256": "37725a75cae49972df2049866f923811599ba785bbe6e381a3711c9ef0c18f92",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "qwen/qwen4-35b-a3b",
+      "task": "staff-directory-merge",
+      "provider": "Alibaba",
+      "started": "2026-12-11T22:44:28+00:00",
+      "seconds": 24.127,
+      "reported_usd": 0.0016779,
+      "usage": {
+        "requests": 1,
+        "input": 4655,
+        "output": 3885,
+        "cached_input": 0,
+        "reasoning": 2859
+      },
+      "response_sha256": "c202fe0ccd64e27b75c1278dd2b324163a4643d9bf6b0217691bfa3f63fe71ae",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "qwen/qwen4-35b-a3b",
+      "task": "refund-reconciliation",
+      "provider": "Alibaba",
+      "started": "2026-12-11T22:44:52+00:00",
+      "seconds": 26.731,
+      "reported_usd": 0.00186864,
+      "usage": {
+        "requests": 1,
+        "input": 8506,
+        "output": 3773,
+        "cached_input": 0,
+        "reasoning": 2980
+      },
+      "response_sha256": "543b0f4f1e16dd5bd12483ab1451fe904933bfadc63849b1bf06668ea6d8c23f",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "qwen/qwen4-35b-a3b",
+      "task": "customer-value-summary",
+      "provider": "Alibaba",
+      "started": "2026-12-11T22:45:19+00:00",
+      "seconds": 49.746,
+      "reported_usd": 0.00487638,
+      "usage": {
+        "requests": 1,
+        "input": 32121,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 8192
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    }
+  ],
+  "sha256": "dd585490630e73962e8782d1f8976ceea220fda74932f87d5af954b496c8df04"
+}

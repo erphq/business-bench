@@ -1,0 +1,181 @@
+{
+  "schema": "direct-routes-v1",
+  "client": "OpenRouter",
+  "cells": [
+    "ergo"
+  ],
+  "prompts": {
+    "job-posting-from-notes": "e9bec7fd15545cc39b4b8509d98465bc5303a3e9caec083e20024a4cb8206272",
+    "chargeback-tracker": "a5e76d87e24b346d9dbe43f7432a9e903972d1c7e8f2c3bf47d086bacf706954",
+    "cash-drawer-variance": "4ecc60eca280e85d5993d583f9eb1e340d5a725dd8c931c6051a3f932695bfdb",
+    "sku-crosswalk-migration": "94d09272f427baabec4a412ca6163c2a239e879ac4462e9970635d9b4935f78c",
+    "ynab-transactions-import": "6deb7a4e54690afa2405f12c02d1aecd3f8b6fc0264c3df98bc45f7660624276",
+    "staff-directory-merge": "09187cceadec6fe1747d239d21bd45df8f1101a2ec568a59174e37fbb0aee0f3",
+    "refund-reconciliation": "17cbeea82f5e4df7ab8ad6a6d07f52dcd515c94f74d4aa9bf14edfd3168b8855",
+    "customer-value-summary": "28d6cc686b6db4b34c79d9f51a823f3ea97acc889089ff1f91d89575198630df"
+  },
+  "scorer_manifest_sha256": "b4720db00f2a55461ca70767a4baf8dd2d25aa9d301e8fe22ea13d21ccca358f",
+  "attempts": [
+    {
+      "model": "amazon/ergo-1.0",
+      "task": "job-posting-from-notes",
+      "provider": "Amazon Bedrock",
+      "started": "2026-12-11T22:44:38+00:00",
+      "seconds": 4.805,
+      "reported_usd": 0.006569,
+      "usage": {
+        "requests": 1,
+        "input": 1140,
+        "output": 1715,
+        "cached_input": 0,
+        "reasoning": 1386
+      },
+      "response_sha256": "913c3183b60465dcd207c2f6e66ed3fc6b71a44485ca0b2d3853931394242fe9",
+      "passed": true,
+      "required": 8,
+      "met": 8,
+      "finish": "stop"
+    },
+    {
+      "model": "amazon/ergo-1.0",
+      "task": "chargeback-tracker",
+      "provider": "Amazon Bedrock",
+      "started": "2026-12-11T22:44:43+00:00",
+      "seconds": 20.21,
+      "reported_usd": 0.02866625,
+      "usage": {
+        "requests": 1,
+        "input": 3273,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 8021
+      },
+      "response_sha256": "d3f23b43088e7957947622a5f15a7fd1d5ed87d3b7a8727cead61c1907c5388a",
+      "passed": false,
+      "required": 7,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "amazon/ergo-1.0",
+      "task": "cash-drawer-variance",
+      "provider": "Amazon Bedrock",
+      "started": "2026-12-11T22:45:16+00:00",
+      "seconds": 19.415,
+      "reported_usd": 0.03331875,
+      "usage": {
+        "requests": 1,
+        "input": 6995,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 7442
+      },
+      "response_sha256": "16967452eaa0e1740684dabfebcf6da8f21ae290a87405c4e5c4bb4e325cce15",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "amazon/ergo-1.0",
+      "task": "sku-crosswalk-migration",
+      "provider": "Amazon Bedrock",
+      "started": "2026-12-11T22:45:36+00:00",
+      "seconds": 20.819,
+      "reported_usd": 0.0357625,
+      "usage": {
+        "requests": 1,
+        "input": 8950,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 8192
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "amazon/ergo-1.0",
+      "task": "ynab-transactions-import",
+      "provider": "Amazon Bedrock",
+      "started": "2026-12-11T22:45:56+00:00",
+      "seconds": 19.705,
+      "reported_usd": 0.0302375,
+      "usage": {
+        "requests": 1,
+        "input": 4530,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 7937
+      },
+      "response_sha256": "0bc779eebfc9f56214304148e70c0e31cd1916f0e6d131b2e3fd391cc163b656",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "amazon/ergo-1.0",
+      "task": "staff-directory-merge",
+      "provider": "Amazon Bedrock",
+      "started": "2026-12-11T22:46:16+00:00",
+      "seconds": 17.593,
+      "reported_usd": 0.02804825,
+      "usage": {
+        "requests": 1,
+        "input": 4725,
+        "output": 7381,
+        "cached_input": 0,
+        "reasoning": 6340
+      },
+      "response_sha256": "c202fe0ccd64e27b75c1278dd2b324163a4643d9bf6b0217691bfa3f63fe71ae",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "amazon/ergo-1.0",
+      "task": "refund-reconciliation",
+      "provider": "Amazon Bedrock",
+      "started": "2026-12-11T22:46:34+00:00",
+      "seconds": 19.451,
+      "reported_usd": 0.03510575,
+      "usage": {
+        "requests": 1,
+        "input": 8499,
+        "output": 8161,
+        "cached_input": 0,
+        "reasoning": 7368
+      },
+      "response_sha256": "543b0f4f1e16dd5bd12483ab1451fe904933bfadc63849b1bf06668ea6d8c23f",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "amazon/ergo-1.0",
+      "task": "customer-value-summary",
+      "provider": "Amazon Bedrock",
+      "started": "2026-12-11T22:46:54+00:00",
+      "seconds": 21.91,
+      "reported_usd": 0.0662325,
+      "usage": {
+        "requests": 1,
+        "input": 33326,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 8192
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    }
+  ],
+  "sha256": "6cd384a0e3178df270e663f45440891269fb57cc5e919d19328967d0b615d62e"
+}

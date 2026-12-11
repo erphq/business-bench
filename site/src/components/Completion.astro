@@ -1,0 +1,113 @@
+---
+import Icon from "./Icon.astro";
+
+import EmbedChart from "./EmbedChart.astro";
+import { pilotDate, pilotRows, pilotTasks } from "@/lib/direct-pilot";
+import { percent } from "@/lib/model-comparison";
+interface Props { home?:boolean; compact?:boolean }
+const { home=false, compact=false } = Astro.props;
+const heading = "Codex CLI pilot";
+---
+<section id="cli" class="nums" aria-label={heading}>
+  <div class="title">
+    <div>
+      <div class="date">Separate subscription study <span>·</span> {pilotDate}</div>
+      {(compact || home) ? <h2>{heading}</h2> : <h1>{heading}</h1>}
+    </div>
+    <div class="actions">
+
+      <EmbedChart path="/completion#cli" src="/completion.png" alt="Model rankings by completed business tasks in the eight-task pilot"/>
+      <a href="/completion.csv" download="business-bench-completion.csv"><Icon name="download"/> CSV</a>
+      <a class="primary" href="/completion.png" download="business-bench-completion.png"><Icon name="download"/> <span class="wide">Download chart</span><span class="small">PNG</span></a>
+    </div>
+  </div>
+  <p class="intro">We also used the Codex CLI subscription for the same {pilotTasks.length} tasks, one response per task and no tools. Client defaults and timing differ from the OpenRouter study. We rank these results separately.</p>
+  <div class="results">
+    <table>
+      <caption class="sr">Ranked by business tasks completed, with median elapsed time across all attempts.</caption>
+      <thead><tr><th scope="col">#</th><th scope="col">Model</th><th scope="col">Completion<span> rate</span></th><th scope="col">Passed</th><th scope="col">Median time</th></tr></thead>
+      <tbody>{pilotRows.map(r=><tr class:list={{first:r.rank===1}}>
+        <td>{r.rank}</td>
+        <th scope="row"><a href={`/completion#${r.model}`}>{r.name}</a></th>
+        <td>
+          <div class="rate">
+            <div class="segments" aria-hidden="true">{r.cells.map((_,i)=><i class:list={{pass:i<r.passed}}></i>)}</div>
+            <strong>{percent(r.rate)}</strong>
+          </div>
+        </td>
+        <td>{r.passed}/{pilotTasks.length}</td>
+        <td>{r.median.toFixed(1)} s</td>
+      </tr>)}</tbody>
+    </table>
+  </div>
+  <div class="foot">
+    <span>Small sample · Codex CLI subscription · Per-task charges unavailable</span>
+    {(home || compact) && <a href="/completion">See all {pilotTasks.length*pilotRows.length} results by task <span aria-hidden="true">→</span></a>}
+  </div>
+</section>
+<style>
+  #cli { padding:36px 0 28px; border-bottom:1px solid var(--line); }
+  .title,.actions,.actions a,.rate,.foot,.foot a,.segments { display:flex; align-items:center; gap:8px; }
+  .title,.foot { justify-content:space-between; flex-wrap:wrap; gap:16px; }
+  .date { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; color:#6040b9; }
+  h1,h2 { font:500 clamp(38px,4.3vw,58px)/1.08 var(--serif); letter-spacing:-.046em; padding:0; margin:8px 0 0; border:none; }
+  h2 { font-size:clamp(26px,3vw,38px); }
+  .intro { font-size:16px; margin:14px 0 22px; max-width:850px; color:var(--ink-2); }
+  .actions { flex-wrap:wrap; }
+  .small { display:none; }
+  .actions a { padding:9px 13px; font:550 13px/1.55 var(--sans); color:var(--ink); border:1px solid var(--line); border-radius:8px; }
+  .actions a:hover { background:#edf1f7; text-decoration:none; }
+  .actions .primary { background:#191f2b; border-color:#191f2b; color:white; }
+  .actions .primary:hover { background:#35425a; }
+  .results { border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  table { width:100%; border-collapse:collapse; table-layout:fixed; }
+  th,td { padding:16px; text-align:left; font-size:17px; font-weight:500; }
+  th:first-child { width:6%; }
+  th:nth-child(2) { width:23%; }
+  th:nth-child(3) { width:43%; }
+  th:nth-child(4) { width:12%; }
+  th:nth-child(5) { width:16%; }
+  tr>:first-child,tr>:nth-child(4) { text-align:center; }
+  tr>:last-child { text-align:right; padding-right:24px; }
+  thead th { padding-block:12px; background:#f6f7fa; font-size:13px; font-weight:550; color:var(--ink-2); }
+  tbody tr { border-top:1px solid var(--line); }
+  .first { background:#f6f4ff; color:#5d39bd; }
+  tbody th a { font-weight:600; color:inherit; letter-spacing:-.02em; }
+  .rate { gap:16px; }
+  .segments { flex:1; gap:3px; }
+  .segments i { flex:1; height:22px; background:#e8edf5; border-radius:3px; }
+  .segments .pass { background:#8599b9; }
+  .first .segments .pass { background:#6945cd; }
+  strong { min-width:70px; text-align:right; font-weight:650; }
+  .foot { color:var(--ink-2); font-size:13px; margin:14px 0 0; }
+  .foot a { font-weight:550; font-size:14px; }
+  @media(max-width:900px) {
+    th,td { font-size:15px; padding:12px 8px; }
+    tr>:last-child { padding-right:12px; }
+    .rate { gap:6px; }
+  }
+  @media(max-width:660px) {
+    #cli { padding:24px 0; }
+    h1 { font-size:clamp(32px,8.7vw,42px); }
+    .intro { font-size:14px; margin:14px 0; }
+    .actions { gap:6px; }
+    .actions .wide { display:none; }
+    .actions .small { display:inline; }
+    .actions a { font-size:12px; padding:9px 10px; }
+    th,td { padding:13px 5px; font-size:13px; line-height:1.4; }
+    thead th { font-size:11px; }
+    thead th span { display:none; }
+    th:first-child { width:7%; }
+    th:nth-child(2) { width:28%; }
+    th:nth-child(3) { width:27%; }
+    th:nth-child(4) { width:17%; }
+    th:nth-child(5) { width:21%; }
+    tr>:last-child { padding-right:7px; }
+    .rate { align-items:stretch; flex-direction:column-reverse; }
+    strong { min-width:0; text-align:left; }
+    .segments { gap:2px; }
+    .segments i { height:9px; border-radius:1px; }
+    .foot { font-size:12px; gap:8px; }
+  }
+  @media(max-width:365px) { .actions a :global(svg) { display:none; } thead th { font-size:10px; } .actions a { padding-inline:8px; } }
+</style>

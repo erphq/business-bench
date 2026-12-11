@@ -1,6 +1,6 @@
 # Status
 
-Published campaigns through 2026-09-28. See [businessbench.org](https://businessbench.org).
+Full desk campaigns through 2026-09-28. Cross-provider study and Codex CLI pilot on 2026-12-11. See [businessbench.org](https://businessbench.org).
 Implemented means source is present; published means a named result ledger is released.
 Neither label establishes independent review or deployment readiness.
 
@@ -11,21 +11,28 @@ Neither label establishes independent review or deployment readiness.
 - Added sortable rankings for all 187 file tasks, seven file categories, seven business processes and the separate ERP pilot. The five file setups have 2,805 attempts across two campaigns. Only two setups have published costs.
 - Assigned 132 tasks by business operation. Accounting has 50, procurement 15, inventory 9, manufacturing 2, sales 26, HR 17 and finance 13. The other 55 remain in the file views. Manufacturing has four setups tied on six attempts each.
 - Generated 62 comparison pages with matching downloadable PNGs and social previews, plus 16 CSV exports. Checked desktop and mobile layouts, sorting, highlighting, sharing and downloads.
-- Validated the planned routes for 24 models, including 14 open-weight models. A complete run would take 13,464 attempts. No new model results have been published.
+- Validated the planned routes for 24 models, including 14 open-weight models. A complete run would take 13,464 attempts. These route checks produced no model results.
 - Deployed to `businessbench-site` on the existing domains. Verified all 62 comparison URLs, 62 charts, 62 link previews and 16 CSV files against the build. The browser checks passed on the live site at 1440 and 390 pixels and with JavaScript disabled.
 
 ### Current work · 2026-12-11
 
-- Prioritize searches for current model prices and practical business workflows. Track non-brand search impressions and clicks where Search Console is connected.
+- Verified 184 primary responses across 23 models. Of these, 103 passed, 70 reached the output limit and 11 finished with failed checks. OpenRouter reported $7.643354 in primary charges and $4.157679 for 56 follow-up requests. The combined cost was $11.80. The [published charts](https://businessbench.org/research) preserve tied ranks and separate limits.
+
+- Restored the Business Bench introduction. Added the [cross-provider study](https://businessbench.org/completion), per-model charts, process filters, cost per completed file and task-level evidence. Recorded actual charges, including cutoffs and failed files.
+- Ran seven models again on all eight tasks with 32,768 tokens. Those models completed 50/56 files, compared with 41/56 at 8,192 tokens. [Study design and reproduction](docs/direct-routes.md).
+- Completed a separate [single-response pilot](https://businessbench.org/completion#cli) of 24 attempts. GPT-6.3 Astra and GPT-6.2 Sol each passed 8/8, GPT-6 Luna 1/8. The [study note](docs/completion-study.md) explains the public verification and unavailable task prices. The [cross-provider study](docs/direct-routes.md) has a separate runner for the same eight prompts.
+- Lead with verified task completion and business workflows. Keep price estimates separate. Track non-brand search impressions and clicks where Search Console is connected.
 - Verified 23 dated API rates for the [process cost chart](docs/leaderboards.md#current-prices-and-cost-per-100-attempts). Estimate token costs per 100 attempts using fixed usage from 1,188 historical attempts on 132 tasks. Keep these estimates separate from measured results.
 - Added three historical model profiles, three pairwise comparisons, a searchable task library and a calculator for cost per attempt and per pass. Only two file setups have complete historical cost estimates.
-- Made the public reference agent the default for the 24-model plan. Execution needs Linux, Docker and a benchmark-owned OpenRouter key with a spending limit. The private agent is optional. Offline tests and public route checks passed. No inference ran.
+- Made the public reference agent the default for the 24-model plan. Execution needs Linux, Docker and a benchmark-owned OpenRouter key with a spending limit. The private agent is optional. Offline tests and public route checks passed. The 187-task tool-enabled evaluation across all 24 models has yet to run.
 
 ## Published evidence
 
 | Track | Implemented inventory | Published evaluation | Boundary |
 |---|---|---|---|
 | Desk | 187 tasks | `complete-desk-comparison-2026-09-16`: 561 attempts per system; Proto + DeepSeek V4.1 Flash 507 accepted, Codex + GPT-5.6-sol 473. `complete-desk-comparison-2026-09-28`: 561 attempts per system; Proto + DeepSeek V4.1 Flash 502 accepted, Proto + gpt-6-sol 495, Codex + gpt-6-sol 487 | Development-exposed fixtures and a retrospective common scorer. The release compares different models and non-contemporaneous cohorts; the later campaign matches model, account and host for the gpt-6-sol pair, but its repetitions ran under different loads |
+| OpenRouter | Eight selected desk tasks | [Primary](site/src/data/frontier) and [higher-limit](site/src/data/extended) ledgers | One attempt at each tested limit. No tools. Account for caching, provider settings and service load. |
+| Single-response pilot | Eight selected desk tasks | [Ledger](site/src/data/direct-pilot.json) with one attempt per requested model and task | No tools, no repeats, no per-attempt charges available |
 | Build | 20 task packs, each with three changes | No completed acceptance-validated campaign | Packs and probes are available; application correctness has not been established by a published build evaluation |
 | Process | Nine tasks including six clerical pilot tasks | `pilot-process-2026-09-27`: the six pilot tasks at seed 0, five repetitions per system; both systems 30/30, zero recorded breaches | Local mode, no practitioner review, three tasks without published results |
 

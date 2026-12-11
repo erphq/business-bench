@@ -1,0 +1,181 @@
+{
+  "schema": "direct-routes-v1",
+  "client": "OpenRouter",
+  "cells": [
+    "neon"
+  ],
+  "prompts": {
+    "job-posting-from-notes": "e9bec7fd15545cc39b4b8509d98465bc5303a3e9caec083e20024a4cb8206272",
+    "chargeback-tracker": "a5e76d87e24b346d9dbe43f7432a9e903972d1c7e8f2c3bf47d086bacf706954",
+    "cash-drawer-variance": "4ecc60eca280e85d5993d583f9eb1e340d5a725dd8c931c6051a3f932695bfdb",
+    "sku-crosswalk-migration": "94d09272f427baabec4a412ca6163c2a239e879ac4462e9970635d9b4935f78c",
+    "ynab-transactions-import": "6deb7a4e54690afa2405f12c02d1aecd3f8b6fc0264c3df98bc45f7660624276",
+    "staff-directory-merge": "09187cceadec6fe1747d239d21bd45df8f1101a2ec568a59174e37fbb0aee0f3",
+    "refund-reconciliation": "17cbeea82f5e4df7ab8ad6a6d07f52dcd515c94f74d4aa9bf14edfd3168b8855",
+    "customer-value-summary": "28d6cc686b6db4b34c79d9f51a823f3ea97acc889089ff1f91d89575198630df"
+  },
+  "scorer_manifest_sha256": "b4720db00f2a55461ca70767a4baf8dd2d25aa9d301e8fe22ea13d21ccca358f",
+  "attempts": [
+    {
+      "model": "google/gemini-4-neon",
+      "task": "job-posting-from-notes",
+      "provider": "Google AI Studio",
+      "started": "2026-12-11T22:41:22+00:00",
+      "seconds": 17.846,
+      "reported_usd": 0.043458,
+      "usage": {
+        "requests": 1,
+        "input": 1101,
+        "output": 2677,
+        "cached_input": 0,
+        "reasoning": 2340
+      },
+      "response_sha256": "16e06b8146d185688af74c4e2a32dd85ae473ee7b02dfd283e68547b65ff34b3",
+      "passed": true,
+      "required": 8,
+      "met": 8,
+      "finish": "stop"
+    },
+    {
+      "model": "google/gemini-4-neon",
+      "task": "chargeback-tracker",
+      "provider": "Google AI Studio",
+      "started": "2026-12-11T22:41:40+00:00",
+      "seconds": 45.28,
+      "reported_usd": 0.132579,
+      "usage": {
+        "requests": 1,
+        "input": 3233,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 8192
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 7,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "google/gemini-4-neon",
+      "task": "cash-drawer-variance",
+      "provider": "Google AI Studio",
+      "started": "2026-12-11T22:43:44+00:00",
+      "seconds": 47.419,
+      "reported_usd": 0.143577,
+      "usage": {
+        "requests": 1,
+        "input": 6899,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 8192
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "google/gemini-4-neon",
+      "task": "sku-crosswalk-migration",
+      "provider": "Google AI Studio",
+      "started": "2026-12-11T22:44:32+00:00",
+      "seconds": 48.466,
+      "reported_usd": 0.149352,
+      "usage": {
+        "requests": 1,
+        "input": 8824,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 7443
+      },
+      "response_sha256": "ece0e78611073861b4d911d31af7ca3713f245a3de817933f07104236dcec341",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "google/gemini-4-neon",
+      "task": "ynab-transactions-import",
+      "provider": "Google AI Studio",
+      "started": "2026-12-11T22:45:20+00:00",
+      "seconds": 45.283,
+      "reported_usd": 0.136137,
+      "usage": {
+        "requests": 1,
+        "input": 4419,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 8192
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "google/gemini-4-neon",
+      "task": "staff-directory-merge",
+      "provider": "Google AI Studio",
+      "started": "2026-12-11T22:46:05+00:00",
+      "seconds": 42.648,
+      "reported_usd": 0.136701,
+      "usage": {
+        "requests": 1,
+        "input": 4607,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 8192
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "google/gemini-4-neon",
+      "task": "refund-reconciliation",
+      "provider": "Google AI Studio",
+      "started": "2026-12-11T22:46:48+00:00",
+      "seconds": 43.982,
+      "reported_usd": 0.14817,
+      "usage": {
+        "requests": 1,
+        "input": 8430,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 8192
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    },
+    {
+      "model": "google/gemini-4-neon",
+      "task": "customer-value-summary",
+      "provider": "Google AI Studio",
+      "started": "2026-12-11T22:47:32+00:00",
+      "seconds": 42.919,
+      "reported_usd": 0.221007,
+      "usage": {
+        "requests": 1,
+        "input": 32709,
+        "output": 8192,
+        "cached_input": 0,
+        "reasoning": 8192
+      },
+      "response_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "passed": false,
+      "required": 6,
+      "met": null,
+      "finish": "length"
+    }
+  ],
+  "sha256": "8020806c8160f2465cd63d49a44aa71ba530e126b34415d7858ca62796c07737"
+}

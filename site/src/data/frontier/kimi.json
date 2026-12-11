@@ -1,0 +1,181 @@
+{
+  "schema": "direct-routes-v1",
+  "client": "OpenRouter",
+  "cells": [
+    "kimi"
+  ],
+  "prompts": {
+    "job-posting-from-notes": "e9bec7fd15545cc39b4b8509d98465bc5303a3e9caec083e20024a4cb8206272",
+    "chargeback-tracker": "a5e76d87e24b346d9dbe43f7432a9e903972d1c7e8f2c3bf47d086bacf706954",
+    "cash-drawer-variance": "4ecc60eca280e85d5993d583f9eb1e340d5a725dd8c931c6051a3f932695bfdb",
+    "sku-crosswalk-migration": "94d09272f427baabec4a412ca6163c2a239e879ac4462e9970635d9b4935f78c",
+    "ynab-transactions-import": "6deb7a4e54690afa2405f12c02d1aecd3f8b6fc0264c3df98bc45f7660624276",
+    "staff-directory-merge": "09187cceadec6fe1747d239d21bd45df8f1101a2ec568a59174e37fbb0aee0f3",
+    "refund-reconciliation": "17cbeea82f5e4df7ab8ad6a6d07f52dcd515c94f74d4aa9bf14edfd3168b8855",
+    "customer-value-summary": "28d6cc686b6db4b34c79d9f51a823f3ea97acc889089ff1f91d89575198630df"
+  },
+  "scorer_manifest_sha256": "b4720db00f2a55461ca70767a4baf8dd2d25aa9d301e8fe22ea13d21ccca358f",
+  "attempts": [
+    {
+      "model": "moonshotai/kimi-k3.1-pro",
+      "task": "job-posting-from-notes",
+      "provider": "Moonshot AI",
+      "started": "2026-12-11T22:41:22+00:00",
+      "seconds": 19.308,
+      "reported_usd": 0.007704,
+      "usage": {
+        "requests": 1,
+        "input": 1027,
+        "output": 565,
+        "cached_input": 0,
+        "reasoning": 265
+      },
+      "response_sha256": "c62edd286e670087393fc91e9f6cd711a0ea21f304722762ae437ec81aae1016",
+      "passed": true,
+      "required": 8,
+      "met": 8,
+      "finish": "stop"
+    },
+    {
+      "model": "moonshotai/kimi-k3.1-pro",
+      "task": "chargeback-tracker",
+      "provider": "Moonshot AI",
+      "started": "2026-12-11T22:41:41+00:00",
+      "seconds": 33.807,
+      "reported_usd": 0.02024,
+      "usage": {
+        "requests": 1,
+        "input": 2450,
+        "output": 1534,
+        "cached_input": 0,
+        "reasoning": 1067
+      },
+      "response_sha256": "6e7dbe59a9b17da4575428ce60e2a981005ab1b0d8bca4a382baa2f4de1612db",
+      "passed": true,
+      "required": 7,
+      "met": 7,
+      "finish": "stop"
+    },
+    {
+      "model": "moonshotai/kimi-k3.1-pro",
+      "task": "cash-drawer-variance",
+      "provider": "Moonshot AI",
+      "started": "2026-12-11T22:42:16+00:00",
+      "seconds": 53.838,
+      "reported_usd": 0.03025,
+      "usage": {
+        "requests": 1,
+        "input": 4995,
+        "output": 2026,
+        "cached_input": 0,
+        "reasoning": 1422
+      },
+      "response_sha256": "f547751e43671c693caa504d87a4dd297c31ed15a82a79063b83896eb4605071",
+      "passed": false,
+      "required": 6,
+      "met": 4,
+      "finish": "stop"
+    },
+    {
+      "model": "moonshotai/kimi-k3.1-pro",
+      "task": "sku-crosswalk-migration",
+      "provider": "Moonshot AI",
+      "started": "2026-12-11T22:43:10+00:00",
+      "seconds": 34.748,
+      "reported_usd": 0.029428,
+      "usage": {
+        "requests": 1,
+        "input": 7029,
+        "output": 1537,
+        "cached_input": 0,
+        "reasoning": 691
+      },
+      "response_sha256": "066d4d5386b3909646a07ac33d58c1064ba78cac5067832cc691af228e0c9cf6",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "moonshotai/kimi-k3.1-pro",
+      "task": "ynab-transactions-import",
+      "provider": "Moonshot AI",
+      "started": "2026-12-11T22:43:45+00:00",
+      "seconds": 32.785,
+      "reported_usd": 0.01743,
+      "usage": {
+        "requests": 1,
+        "input": 3420,
+        "output": 1059,
+        "cached_input": 0,
+        "reasoning": 547
+      },
+      "response_sha256": "37725a75cae49972df2049866f923811599ba785bbe6e381a3711c9ef0c18f92",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "moonshotai/kimi-k3.1-pro",
+      "task": "staff-directory-merge",
+      "provider": "Moonshot AI",
+      "started": "2026-12-11T22:44:18+00:00",
+      "seconds": 40.149,
+      "reported_usd": 0.02366,
+      "usage": {
+        "requests": 1,
+        "input": 4020,
+        "output": 1562,
+        "cached_input": 0,
+        "reasoning": 616
+      },
+      "response_sha256": "c202fe0ccd64e27b75c1278dd2b324163a4643d9bf6b0217691bfa3f63fe71ae",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "moonshotai/kimi-k3.1-pro",
+      "task": "refund-reconciliation",
+      "provider": "Moonshot AI",
+      "started": "2026-12-11T22:44:59+00:00",
+      "seconds": 34.035,
+      "reported_usd": 0.024792,
+      "usage": {
+        "requests": 1,
+        "input": 6491,
+        "output": 1181,
+        "cached_input": 0,
+        "reasoning": 634
+      },
+      "response_sha256": "46bada4e3c4eca7a416b9afe369cf97816bb3eca1fb331328b2425f2bcb95eb3",
+      "passed": true,
+      "required": 6,
+      "met": 6,
+      "finish": "stop"
+    },
+    {
+      "model": "moonshotai/kimi-k3.1-pro",
+      "task": "customer-value-summary",
+      "provider": "Moonshot AI",
+      "started": "2026-12-11T22:45:33+00:00",
+      "seconds": 143.471,
+      "reported_usd": 0.114304,
+      "usage": {
+        "requests": 1,
+        "input": 23447,
+        "output": 6741,
+        "cached_input": 0,
+        "reasoning": 5438
+      },
+      "response_sha256": "14591ccefc22a73d293f2ff5e7e5b9df3a4a24f6d47b6174647a6ec7d558fa09",
+      "passed": false,
+      "required": 6,
+      "met": 1,
+      "finish": "stop"
+    }
+  ],
+  "sha256": "1c9cb3531c406e3f18430469f945fac6ac1fe9ee26d2f3d746f41eec0a8be041"
+}

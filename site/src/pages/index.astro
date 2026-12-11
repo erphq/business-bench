@@ -1,12 +1,15 @@
 ---
 import Base from "@/layouts/Base.astro";
 import Leaderboard from "@/components/Leaderboard.astro";
-import CostFeature from "@/components/CostFeature.astro";
+import Frontier from "@/components/Frontier.astro";
+import { frontierRows, extendedRows } from "@/lib/frontier";
 import Figure from "@/components/Figure.astro";
 import DotChart from "@/components/DotChart.astro";
 import { taskExcerpt } from "@/lib/task-navigation";
 import { SUMMARY_BY_ID, deskTasks, buildTasks, processTasks, processCampaign, PROCESS_PILOT, deskCampaign, DESK_CAMPAIGN, REPO, SITE, ORG, AUTHORS, RELEASE, fmt, taskBootstrap } from "@/lib/data";
 const desk = deskTasks(), build = buildTasks(), proc = processTasks(), pilot = processCampaign(PROCESS_PILOT);
+const neon=frontierRows.find(r=>r.cell==="neon");
+const neonHigh=extendedRows.find(r=>r.cell==="neon");
 const examples = [
   ...["supplier-catalog-imperial", "bank-reconciliation", "weekly-kpi-dashboard"].map((id) => {
     const task = desk.find((t) => t.id === id)!;
@@ -16,7 +19,7 @@ const examples = [
   ...proc.filter((t) => t.id === "payment-run").map((t) => ({ title: t.title, path: `/process/${t.id}`, summary: t.summary })),
 ];
 const dc = deskCampaign(DESK_CAMPAIGN), dcRank = [...dc.arms].sort((a, b) => dc.summary[b.id].passed - dc.summary[a.id].passed);
-const desc = `Compare GPT-6.3 Astra, Claude Fable 5.2 and Gemini 4 Neon token costs across seven business processes. See separate AI benchmark results on ${desk.length} file tasks.`;
+const desc = `Which AI models complete real business tasks? Compare completion, time and cost per pass for ${frontierRows.length} models including GPT-6.3 Astra, Claude Fable 5.2 and Gemini 4 Neon, explore ${desk.length} file tasks and read the frontier model research.`;
 // Latest results: per system, share of attempts accepted and share of tasks accepted every time, with 95% ranges over tasks.
 const latest = dcRank.map((a) => {
   const perTask = desk.map((t) => dc.matrix[t.id][a.id]);
@@ -48,8 +51,18 @@ const jsonld = [
   },
 ];
 ---
-<Base title="Business Bench" description={desc} path="/" previewPath="/process-preview.png" jsonld={jsonld}>
-  <CostFeature />
+<Base title="Business Bench" description={desc} path="/" previewPath="/frontier-preview.png" jsonld={jsonld}>
+  <header class="introduction">
+    <h1>Business Bench</h1>
+    <p class="meta">Public tasks, automatic checks and every recorded attempt<span class="sep">·</span>MIT licence</p>
+    <p class="lede">Business Bench tests AI agents on everyday business work: reconciling spreadsheets, preparing files for import, writing reports and handling routine finance tasks. Each task comes with its input files and a set of automatic checks, and an answer counts only if it passes all of them.</p>
+  </header>
+  <Frontier/>
+  {neon && neonHigh && <aside class="research-link">
+    <div><strong>Gemini 4 Neon went from {neon.passed}/8 to {neonHigh.passed}/8. What changed?</strong>
+    <p>We ran seven models again with a higher output limit. Compare the files they finished and what each run cost.</p></div>
+    <a href="/research">Read the research →</a>
+  </aside>}
   <Leaderboard />
   <section class="explore">
     <h2>What can AI do at work?</h2>
@@ -129,6 +142,19 @@ const jsonld = [
 </Base>
 
 <style>
+  .introduction { padding-top:32px; }
+  .introduction h1 { font-size:clamp(34px,3.15vw,44px); font-weight:400; letter-spacing:-.02em; padding-bottom:10px; margin-bottom:13px; border-bottom:1px solid #9ea6b3; }
+  .introduction .meta { font-size:14px; margin:0; color:#616b79; }
+  .introduction .lede { font:400 18px/1.62 var(--sans); letter-spacing:-.01em; max-width:1060px; margin:17px 0 0; }
+  .research-link { display:flex; gap:8px 32px; justify-content:space-between; align-items:center; padding:21px 22px; background:#f3f6fb; border-radius:10px; margin-top:24px; }
+  .research-link p { margin:5px 0 0; color:var(--ink-2); font-size:14px; max-width:800px; }
+  .research-link a { flex:none; font-size:14px; font-weight:550; }
+  @media(max-width:700px) {
+    .introduction { padding-top:21px; }
+    .introduction .meta { font-size:12px; }
+    .introduction .lede { font-size:15px; line-height:1.6; margin-top:12px; }
+    .research-link { flex-direction:column; align-items:start; padding:16px; }
+  }
   .explore h2 { margin:36px 0 16px; font:500 clamp(25px,3vw,32px)/1.2 var(--serif); letter-spacing:-.035em; border:0; }
   .explore div { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:16px; }
   .explore a { padding:18px 20px; background:#f4f6fa; border-radius:10px; color:var(--ink); }
