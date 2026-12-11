@@ -1,0 +1,107 @@
+---
+import { chartOptions, dateLabel, modelColor, percent, type Row } from "@/lib/model-comparison";
+import Icon from "./Icon.astro";
+
+interface Props { group: string; rows: Row[]; metric: "rate" | "seconds" | "cost"; focus: string }
+const { rows, group, metric, focus } = Astro.props;
+const options = chartOptions(rows, group);
+const high = metric === "rate";
+const measured = rows.filter(r => r[metric] !== null).sort((a,b) => (high ? -1 : 1) * (a[metric]! - b[metric]!));
+const info = {
+  rate: ["Pass rate", "Attempts passing every required check"],
+  seconds: ["Time per attempt", "Median execution time in seconds"],
+  cost: ["Cost per attempt", `Mean estimate in USD · ${measured.length} of ${rows.length} setups`],
+}[metric];
+const maximum = Math.max(...measured.map(r => r[metric]!), 0);
+const step = 10 ** Math.floor(Math.log10(maximum || 1));
+const upper = high ? 1 : Math.ceil((maximum || 1) / step) * step;
+const value = (r: Row) => high ? percent(r.rate) : metric === "seconds" ? r.seconds!.toFixed(1) + "s" : "$" + r.cost!.toFixed(4);
+---
+<section class="metric" data-metric={metric} aria-label={info[0]}>
+  <div class="heading">
+    <h2>{info[0]}</h2>
+    <button type="button" class="expand" hidden aria-label={`Expand ${info[0].toLowerCase()} chart`} title="Expand chart">
+      <Icon name="expand" size={17}/>
+    </button>
+  </div>
+  <p>{info[1]}</p>
+  <div class="direction">{high ? "↑ Higher is better" : "↓ Lower is better"}</div>
+  {measured.length ? <div class:list={["plot", { wide: measured.length > 5 }]}>
+    {measured.map(r => {
+      const link = options.find(o => o.model === r.model)!;
+      const fraction = r[metric]! / upper;
+      return <a class:list={["column", { mutedBar: focus && focus !== r.model, short: fraction < 0.26 }]}
+          style={`--fill:${modelColor(r.model)};--height:${100*fraction}%`}
+          href={focus === r.model ? options[0].path : link.path}
+          aria-label={`${r.model} · ${r.agent}, ${dateLabel(r.date)}, ${info[0]} ${value(r)}. ${focus === r.model ? "Clear highlight" : "Highlight model"}`}>
+        <span class="track"><span class="column-fill"><b>{value(r)}</b></span></span>
+        <span class="axis-label">
+          <strong>{r.model.replace("DeepSeek V4.1 Flash", "DeepSeek")}</strong>
+          <span>{r.agent}</span><span>{dateLabel(r.date).replace(/ \d{4}$/, "")}</span>
+        </span>
+        <span class="tip" aria-hidden="true">
+          <strong>{r.model}</strong>
+          <span>{r.agent} · {dateLabel(r.date)}</span>
+          <span>{r.passed}/{r.attempts} passed · {percent(r.rate)}</span>
+          <span>{r.seconds === null ? "No time" : r.seconds.toFixed(1) + "s"} · {r.cost === null ? "No published cost" : "$" + r.cost.toFixed(4)}</span>
+        </span>
+      </a>;
+    })}
+  </div> : <p class="empty">No published measurements</p>}
+</section>
+<style>
+  .metric { position:relative; min-width:0; background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px 20px; --height-plot:168px; }
+  .heading { display:flex; align-items:center; justify-content:space-between; gap:6px; }
+  h2 { font:500 25px/1.24 var(--serif); letter-spacing:-.035em; margin:0; padding:0; border:0; }
+  .expand { cursor:pointer; border:0; background:none; color:#687283; padding:7px; border-radius:5px; margin-right:-5px; line-height:0; }
+  .expand:hover { background:#f1f4f9; color:var(--ink); }
+  p, .direction { font-size:12.5px; color:var(--ink-2); line-height:1.5; margin:4px 0 0; }
+  .direction { margin:0; font-size:12px; font-weight:500; }
+  .plot { position:relative; display:flex; margin-top:21px; isolation:isolate; }
+  .wide { overflow-x:auto; padding-top:70px; margin-top:-49px; }
+  .wide .column { min-width:100px; overflow-wrap:anywhere; }
+  .wide .tip { top:4px; }
+  .plot:not(.wide)::before { content:""; position:absolute; z-index:-1; inset:0 0 auto; height:var(--height-plot); background:radial-gradient(circle at 1px 1px,#d6dbe3 1px,transparent 1.2px) 0 0 / 5px 25%; border-bottom:1px solid #ccd2dc; }
+  .column { display:block; flex:1; min-width:0; text-align:center; color:var(--ink); }
+  .column:hover { text-decoration:none; }
+  .track { display:flex; justify-content:center; align-items:end; height:var(--height-plot); }
+  .column-fill { width:78%; max-width:102px; min-width:0; height:var(--height); background:var(--fill); border-radius:5px 5px 0 0; display:grid; place-items:center; position:relative; }
+  .column-fill b { font-size:13px; font-weight:650; color:white; letter-spacing:-.04em; }
+  .short .column-fill b { position:absolute; bottom:calc(100% + 2px); color:var(--ink); }
+  .mutedBar .column-fill { background:color-mix(in srgb,var(--fill) 24%,white); }
+  .mutedBar .column-fill b { color:#273044; }
+  .axis-label { display:block; font-size:11px; color:var(--ink-2); line-height:1.45; text-align:center; margin-top:10px; letter-spacing:-.02em; }
+  .axis-label strong { color:var(--ink); font-size:11.5px; font-weight:600; }
+  .axis-label span { display:block; }
+  .column:is(:hover,:focus-visible) .column-fill { box-shadow:0 0 0 2px white,0 0 0 4px var(--fill); }
+  .tip { display:none; position:absolute; pointer-events:none; top:-60px; left:50%; transform:translateX(-50%); line-height:1.6; background:#181f30; color:white; font-size:12px; padding:10px 15px; border-radius:8px; white-space:nowrap; z-index:2; box-shadow:0 4px 14px #1224451a; }
+  .column:focus-visible .tip { display:grid; }
+  @media(hover:hover) { .column:hover .tip { display:grid; } }
+  @media(min-width:931px) and (max-width:1199px) {
+    .metric { padding:14px 12px; }
+    .axis-label, .axis-label strong { font-size:10px; letter-spacing:-.04em; }
+    .column-fill b { font-size:11px; }
+    p { font-size:11.5px; }
+  }
+  @media(min-width:931px) and (max-width:970px) { .column-fill b { font-size:10px; } }
+  @media(max-width:930px) {
+    .metric { --height-plot:160px; }
+    .column-fill { max-width:80px; }
+  }
+  @media(max-width:420px) {
+    .metric { padding:14px 12px; }
+    .column-fill b { font-size:11px; }
+    .axis-label strong { font-size:10.5px; }
+    h2 { font-size:23px; }
+  }
+  @media(max-width:360px) {
+    .column-fill b,.axis-label strong { font-size:9px; }
+    p { font-size:11px; }
+  }
+  :global(dialog) .metric { --height-plot:min(42vh,390px); border:none; padding:6px; }
+  :global(dialog) .expand { display:none; }
+  @media(min-width:700px) {
+    :global(dialog) .axis-label, :global(dialog) .axis-label strong { font-size:15px; }
+    :global(dialog) .column-fill b { font-size:18px; }
+  }
+</style>

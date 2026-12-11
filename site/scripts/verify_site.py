@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
 import json
 import sys
+import struct
 import xml.etree.ElementTree as ET
 
 SITE = 'https://businessbench.org'
@@ -132,12 +133,27 @@ def main():
             failures.append('description shared with another page')
         if ('noindex' in page.meta.get('robots', '')) != (url == '/404'):
             failures.append('unexpected indexing directive')
+        image = SITE + '/og.png'
+        if url == '/' or url.startswith('/compare/'):
+            group, _, model = ('all' if url == '/' else url.removeprefix('/compare/')).partition('/')
+            slug = ('' if group == 'all' else group + '-') + (model or 'all')
+            image = f'{SITE}/previews/{slug}.png'
+            for name, size in [(f'previews/{slug}.png', (1200, 630)), (f'charts/{slug}.png', None)]:
+                png = DIST / name
+                header = png.read_bytes()[:24] if png.is_file() else b''
+                if len(header) != 24 or not header.startswith(b'\x89PNG\r\n\x1a\n'):
+                    failures.append(f'missing or invalid chart {name}')
+                elif size and struct.unpack('>II', header[16:24]) != size:
+                    failures.append(f'unexpected dimensions for {name}')
+            for target in (f'/charts/{slug}.png', f'/charts/{group}.csv'):
+                if target not in page.links:
+                    failures.append(f'missing comparison download {target}')
         for key, expected in {
             'og:title': page.title, 'twitter:title': page.title,
             'og:description': page.description[0] if page.description else '',
             'twitter:description': page.description[0] if page.description else '',
             'og:url': SITE + url,
-            'og:image': SITE + '/og.png', 'twitter:image': SITE + '/og.png',
+            'og:image': image, 'twitter:image': image,
             'twitter:card': 'summary_large_image',
         }.items():
             if page.meta.get(key) != expected:

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { comparison, result, chartOptions, groups } from "../src/lib/model-comparison";
+import { comparison, comparisonCsv, focusSummary, result, chartOptions, groups } from "../src/lib/model-comparison";
 import { frontier, modelGraphic } from "../src/lib/model-graphic";
-import { CATEGORIES, deskTasks, processCampaign, PROCESS_PILOT } from "../src/lib/data";
+import { campaignArm, SITE, CATEGORIES, deskTasks, processCampaign, PROCESS_PILOT } from "../src/lib/data";
 
 test("complete campaign scores and costs remain distinct", () => {
   const {rows} = comparison("all");
@@ -54,4 +54,41 @@ test("every model has a unique chart and only non-dominated points are connected
       for (const row of rows) expect(svg).toContain(row.model);
     }
   }
+});
+
+test("each group exports the displayed rows and leaves unavailable values blank", () => {
+  const pages = new Set<string>();
+  for (const {id} of groups) {
+    const {rows} = comparison(id);
+    const [header, ...csv] = comparisonCsv(id).trim().split("\r\n");
+    expect(header).toContain('"mean_estimated_usd"');
+    expect(csv).toHaveLength(rows.length);
+    csv.forEach((line, i) => {
+      const values = line.split(",").map(cell => cell.replace(/^"|"$/g, ""));
+      expect(values.slice(2)).toEqual([rows[i].model, rows[i].agent, rows[i].date,
+        String(rows[i].passed), String(rows[i].attempts), String(rows[i].rate),
+        String(rows[i].seconds ?? ""), String(rows[i].cost ?? ""), SITE + rows[i].href]);
+    });
+    for (const option of chartOptions(rows, id)) {
+      expect(pages.has(option.path)).toBeFalse();
+      pages.add(option.path);
+      if (option.model) expect(focusSummary(rows, option.model)).toContain(option.model);
+    }
+  }
+});
+
+test("focused comparisons keep price and rank tied to the actual setup", () => {
+  const {rows} = comparison("all");
+  const deepseek = focusSummary(rows, "DeepSeek V4.1 Flash");
+  expect(deepseek).toMatch(/16 Sept? 2026/);
+  expect(deepseek).toContain("124.9 s");
+  expect(deepseek).toContain("$0.0393");
+  expect(focusSummary(rows, "GPT-6 sol")).not.toContain("$");
+  expect(focusSummary(comparison("manufacturing").rows, "GPT-6 sol")).toContain("tied for #1");
+});
+
+test("published router campaigns use verified model IDs even for a reused cell name", () => {
+  const declared = { adapter: "harnesses/proto-router.sh", model: "example/model", provider: "example" };
+  expect(campaignArm("proto-glm", declared).system).toBe("Proto / example/model");
+  expect(() => campaignArm("proto-router-example", {...declared, model: ""})).toThrow();
 });

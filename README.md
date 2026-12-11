@@ -4,11 +4,13 @@ A benchmark of configured AI systems delivering business work. Desk and process 
 
 [businessbench.org](https://businessbench.org) · [paper](https://businessbench.org/paper) · [desk results](https://businessbench.org/results) · [findings](https://businessbench.org/analysis) · [process track](https://businessbench.org/process) · [self-audit](https://businessbench.org/audit)
 
+[Leaderboard specification](docs/leaderboards.md) · [Evaluation workflow](docs/desk-matrix.md) · [Progress and coverage](STATUS.md#leaderboard-progress)
+
 **Three tracks**
 
 - **Desk**, 187 tasks. The agent turns a folder of business files and a short request into deliverables, graded on identifier sets, keyed values, recalculated workbooks and sentence-level text rules. *Complete two-system comparison, 1,122 attempts, and a later three-system comparison, 1,683 attempts, three repetitions each.*
 - **Build**, 20 applications. The agent builds an internal application from a requirement and seed data, then makes three changes; a tester works a 14-item enterprise baseline and an application checklist. *Tasks released, no scores published.*
-- **Process**, 7 implemented tasks: 6 clerical pilot tasks and the analyst task `ap-invoice-backlog`. The agent holds a role in bb-erp and works over several business dates; checks inspect ERP state, the audit log, control-account ties and requested notes. *A provisional campaign covers the six pilot tasks only; no published result covers the analyst task.*
+- **Process**, 9 implemented tasks. The agent holds a role in bb-erp and works over several business dates. Checks inspect ERP state, the audit log, control-account ties and requested notes. *The provisional campaign scored six pilot tasks. Three more tasks have no published results.*
 
 **Desk comparison**, release `complete-desk-comparison-2026-09-16`, frozen `conservative-v7` scorer:
 
@@ -180,7 +182,7 @@ Process tasks run an agent inside bb-erp over several turns on a business clock.
 ```bash
 python bench/validate_process.py --seeds 0,1,2,3,4 --strict
 python bench/process_run.py --task procure-to-pay-week --harness oracle --label dev-oracle
-# Paid run over all 7 currently implemented tasks; this is not the six-task historical pilot.
+# This paid run covers all 9 tasks. The historical pilot covered 6.
 python bench/process_run.py --task all --harness codex-sol --runs 5 --parallel 2 --label my-campaign
 ```
 

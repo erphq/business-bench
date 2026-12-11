@@ -1,8 +1,17 @@
 # Status
 
-Repository evidence snapshot: 2026-09-28. Public site: [businessbench.org](https://businessbench.org).
+Published campaigns through 2026-09-28. See [businessbench.org](https://businessbench.org).
 Implemented means source is present; published means a named result ledger is released.
 Neither label establishes independent review or deployment readiness.
+
+## Leaderboard progress
+
+**2026-12-11** · [Specification](docs/leaderboards.md) · [Model evaluation workflow](docs/desk-matrix.md)
+
+- Added sortable rankings for all 187 file tasks, seven file categories, seven business processes and the separate ERP pilot. The five file setups have 2,805 attempts across two campaigns. Only two setups have published costs.
+- Assigned 132 tasks by business operation. Accounting has 50, procurement 15, inventory 9, manufacturing 2, sales 26, HR 17 and finance 13. The other 55 remain in the file views. Manufacturing has four setups tied on six attempts each.
+- Generated 62 comparison pages with matching downloadable PNGs and social previews, plus 16 CSV exports. Checked desktop and mobile layouts, sorting, highlighting, sharing and downloads.
+- Validated the planned routes for 24 models, including 14 open-weight models. A complete run would take 13,464 attempts. No new model results have been published. Execution requires a Linux Docker host, the Proto bundle, a benchmark-owned OpenRouter key and a spending limit.
 
 ## Published evidence
 
@@ -10,7 +19,7 @@ Neither label establishes independent review or deployment readiness.
 |---|---|---|---|
 | Desk | 187 tasks | `complete-desk-comparison-2026-09-16`: 561 attempts per system; Proto + DeepSeek V4.1 Flash 507 accepted, Codex + GPT-5.6-sol 473. `complete-desk-comparison-2026-09-28`: 561 attempts per system; Proto + DeepSeek V4.1 Flash 502 accepted, Proto + gpt-6-sol 495, Codex + gpt-6-sol 487 | Development-exposed fixtures and a retrospective common scorer. The release compares different models and non-contemporaneous cohorts; the later campaign matches model, account and host for the gpt-6-sol pair, but its repetitions ran under different loads |
 | Build | 20 task packs, each with three changes | No completed acceptance-validated campaign | Packs and probes are available; application correctness has not been established by a published build evaluation |
-| Process | Six clerical pilot tasks plus analyst task `ap-invoice-backlog` | `pilot-process-2026-09-27`: the six pilot tasks at seed 0, five repetitions per system; both systems 30/30, zero recorded breaches | Local mode, no practitioner review, no published analyst-task result |
+| Process | Nine tasks including six clerical pilot tasks | `pilot-process-2026-09-27`: the six pilot tasks at seed 0, five repetitions per system; both systems 30/30, zero recorded breaches | Local mode, no practitioner review, three tasks without published results |
 
 The desk ledger retains original and frozen verdicts: 447 versus 431 original passes,
 507 versus 473 under `conservative-v7`. The research paper separates complete

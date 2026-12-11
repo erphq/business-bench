@@ -44,19 +44,12 @@ const jsonld = [
   },
 ];
 ---
-<Base title="Business Bench" description={desc} path="/" jsonld={jsonld}>
-  <nav slot="contents" class="toc" aria-label="On this page">
-    <span class="toc-h">On this page</span>
-    <a href="#compare">Compare models</a><a href="#latest">Latest results</a><a href="#what">What is tested</a><a href="#examples">Example tasks</a><a href="#how">How answers are checked</a>
-    <a href="#earlier">Earlier results</a><a href="#caveats">Keep in mind</a><a href="#evidence">Check it yourself</a><a href="#cite">Cite</a>
-  </nav>
-  <h1>Compare AI agents on business tasks</h1>
-  <p class="lede">Which models can reconcile a bank statement, prepare a data import or close the books? Compare pass rates, time and cost by type of work.</p>
+<Base title="Business Bench" description={desc} path="/" preview="all" jsonld={jsonld}>
   <Leaderboard />
   <p class="byline">{AUTHORS.join(", ")} · {ORG.name} Research · <a href="/paper">Read the paper</a></p>
 
   <h2 id="latest">Latest results</h2>
-  <p>We gave three AI agent setups all {desk.length} tasks, three times each, and checked every answer with the same rules. Proto is the agent built by {ORG.name}; Codex is OpenAI’s coding agent. Two of the setups use the same underlying model, GPT-6 sol, so the difference between them comes from the agent itself.</p>
+  <p>We gave three AI agent setups all {desk.length} tasks, three times each, and checked every answer with the same rules. Proto is the agent built by {ORG.name}; Codex is OpenAI’s coding agent. Two of the setups use the same underlying model, GPT-6 sol, but machine load varied between runs.</p>
   <Figure n={1} id="figure-1">
     <DotChart
       label={latest.map((r) => `${plainName[r.a.id] ?? r.a.system}: ${fmt.pct(r.rate)} of answers accepted, ${fmt.pct(r.all)} of tasks accepted all three times`).join("; ")}
@@ -103,7 +96,7 @@ const jsonld = [
 
   <h2 id="caveats">Keep in mind</h2>
   <ul>
-    <li>{ORG.name} builds Proto and runs this benchmark. The tasks, checks and every recorded answer are public so others can check the results; the <a href="/audit">audit page</a> lists what can and cannot be verified.</li>
+    <li>{ORG.name} builds Proto and runs this benchmark. The tasks, checks and attempt ledgers are public. The generated files are private. The <a href="/audit">audit page</a> lists what can and cannot be verified.</li>
     <li>The tasks were available while Proto was being developed, so these results say how the agents do on these tasks, not on work they have never seen.</li>
     <li>Passing most checks is common; passing all of them is harder. The <a href="/analysis">findings</a> page shows how close the failed answers came.</li>
   </ul>
@@ -125,8 +118,6 @@ const jsonld = [
 </Base>
 
 <style>
-  h1 { font-size:clamp(34px,4vw,54px); color:#142338; border:0; letter-spacing:-0.025em; padding:0; }
-  .lede { font-size:18px; color:#536477; max-width:760px; }
   .task-examples li { margin-block: 16px; }
   .task-examples p { margin: 4px 0 0; font-size: 14px; }
 </style>

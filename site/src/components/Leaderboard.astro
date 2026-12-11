@@ -1,118 +1,358 @@
 ---
-import { chartOptions, comparison, groups, groupHref, dateLabel, percent } from "@/lib/model-comparison";
-interface Props { group?: string }
-const { group = "all" } = Astro.props;
+import { chartOptions, comparison, comparisonPath, focusSummary, dateLabel, percent, modelColor } from "@/lib/model-comparison";
+import { processGroups, processGroup } from "@/lib/process-rankings";
+import { CATEGORIES } from "@/lib/data";
+import MetricChart from "./MetricChart.astro";
+import Icon from "./Icon.astro";
+
+interface Props { group?: string; focus?: string }
+const { group = "all", focus = "" } = Astro.props;
 const { rows, tasks, label, href } = comparison(group);
 const options = chartOptions(rows, group);
-const src = "/charts/" + options[0].slug + ".png";
+const selected = options.find(o => o.model === focus)!;
+const src = "/charts/" + selected.slug + ".png";
 const pilot = group === "erp";
+const process = processGroup(group);
+const category = CATEGORIES.find(c => c.id === group);
 const total = rows.reduce((n,r) => n + r.attempts, 0);
-const maxTime = Math.max(...rows.map(r => r.seconds ?? 0));
-const maxCost = Math.max(...rows.map(r => r.cost ?? 0));
+const tabs = [{ id:"all", label:"All file tasks" }, ...processGroups];
+const metrics = ["rate", "seconds", "cost"] as const;
+const title = pilot ? "ERP pilot" : group === "all" ? "AI agent leaderboard" : label + " leaderboard";
+const summary = pilot ? "Agents completed workflows in a simulated ERP. This local pilot is provisional and awaits practitioner review." :
+  process?.description ?? (category ? `Compare agents by pass rate, time and cost on ${category.label.toLowerCase()} tasks.` :
+  "Compare AI models and agents on business tasks by pass rate, time and cost.");
+const groupLink = (id: string) => comparisonPath(id, pilot ? "" : focus);
+const current = (id: string) => group === id ? "page" : undefined;
 ---
 <section id="compare" aria-label="Compare AI agents">
-  <nav aria-label="Business use cases" class="cases">
-    {groups.map(g => <a href={groupHref(g.id)} aria-current={group === g.id ? "page" : undefined}>{g.label}</a>)}
-  </nav>
-  <div class="heading">
-    <h2>{group === "all" ? label : "Agent results"}{pilot && <small>Provisional</small>}</h2>
-    <span><a href={href}>{tasks} tasks</a> · {total.toLocaleString("en-US")} attempts · {rows.length} setups</span>
+  <div class="intro">
+    <div>
+      <h1>{title}</h1>
+      <p>{summary}</p>
+    </div>
+    <dl>
+      <div><dt>Tasks</dt><dd><a href={href}>{tasks}</a></dd></div>
+      <div><dt>Attempts</dt><dd>{total.toLocaleString("en-US")}</dd></div>
+      <div><dt>Setups</dt><dd>{rows.length}</dd></div>
+    </dl>
   </div>
-  <p>{pilot ? "Agents worked inside a simulated ERP. These six workflows ran locally before practitioner review. Both agents used GPT-5.6 sol." :
-    "An answer passes when it meets every required check. Each row shows one agent, model and test date."}</p>
+  <nav class="scope" aria-label="Business use cases">
+    <div class="cases">
+      {tabs.map(g => <a href={groupLink(g.id)} aria-current={current(g.id)}>{g.label}</a>)}
+    </div>
+    <details class="popover mobile">
+      <summary>{process?.label ?? (pilot ? "ERP pilot" : "All file tasks")} <Icon name="down" /></summary>
+      <div>{tabs.map(g => <a href={groupLink(g.id)} aria-current={current(g.id)}>{g.label}</a>)}<a href="/compare/erp">ERP pilot</a></div>
+    </details>
+    <details class="popover categories">
+      <summary class:list={{ active: category }}><Icon name="sliders" /> {category?.label ?? "Task type"} <Icon name="down" size={14}/></summary>
+      <div><a href={groupLink("all")}>All file tasks</a>{CATEGORIES.map(c => <a href={groupLink(c.id)} aria-current={current(c.id)}>{c.label}</a>)}</div>
+    </details>
+  </nav>
+  {tasks < 10 && <p class="warning"><Icon name="info"/> Small sample · Only {tasks} tasks were evaluated.</p>}
+  {focus && <div class="spotlight">
+    <p>{focusSummary(rows, focus)}</p><a href={options[0].path}>All models <Icon name="close" size={14}/></a>
+  </div>}
+  <div class="switcher" hidden>
+    {metrics.map((m,i) => <button data-show={m} aria-pressed={i===0}>{["Pass rate", "Time", "Cost"][i]}</button>)}
+  </div>
+  <div class="charts">
+    {metrics.map(metric => <MetricChart rows={rows} metric={metric} group={group} focus={focus} />)}
+  </div>
+  <div class="actions">
+    <nav class="key" aria-label="Highlight a model">
+      {options.slice(1).map(o => <a href={o.model === focus ? options[0].path : o.path} aria-current={focus === o.model ? "page" : undefined}
+        title={o.model === focus ? "Clear highlight" : "Highlight " + o.model}>
+        <i style={`--color:${modelColor(o.model)}`}></i>{o.model}{o.model === focus && <Icon name="close" size={14}/>}
+      </a>)}
+    </nav>
+    <div class="tools">
+      <button class="action" hidden id="share-link"><Icon name="share" /><span aria-live="polite">Share</span></button>
+      <a class="action dark" id="download-chart" href={src} download={`business-bench-${selected.slug}.png`}><Icon name="download" />Download PNG</a>
+    </div>
+  </div>
+  <div id="copy-fallback" hidden><label>Comparison link <input type="url" readonly /></label></div>
+
+  <div class="heading">
+    <h2>Model rankings</h2>
+    <a class="csv" href={`/charts/${group}.csv`} download={`business-bench-${group}.csv`}><Icon name="download" size={15}/>Export CSV</a>
+  </div>
   <div class="scores">
     <table>
-      <caption class="sr">{label} results by model, agent and date. Times and estimated costs are per attempt.</caption>
-      <thead><tr><th>Model and agent</th><th>Pass rate ↑</th><th>Median time ↓</th><th>Mean cost ↓</th></tr></thead>
-      <tbody>{rows.map(r => (
-        <tr style={`--series:${r.model.startsWith("DeepSeek") ? "#2869d9" : "#263953"}`}>
-          <th scope="row"><strong>{r.model}</strong><span>{r.agent} · <a href={r.href}>{dateLabel(r.date)}</a></span></th>
-          <td><div class="value"><strong>{percent(r.rate)}</strong> <span>{r.passed}/{r.attempts}</span></div><i style={`--width:${100*r.rate}%`}></i></td>
-          <td>{r.seconds === null ? "Unavailable" : <>{r.seconds.toFixed(1)} s<i style={`--width:${100*r.seconds/maxTime}%`}></i></>}</td>
-          <td>{r.cost === null ? <span>Unavailable</span> : <>${r.cost.toFixed(4)}<i style={`--width:${100*r.cost/maxCost}%`}></i></>}</td>
+      <caption class="sr">{label} by model, agent and campaign. Rank follows the selected metric. Missing measurements are unranked.</caption>
+      <thead><tr>
+        <th scope="col" class="rank">#</th><th scope="col">Model<span class="mobile"> &amp; agent</span></th>
+        <th scope="col" class="full">Agent</th><th scope="col" class="full">Campaign</th>
+        {metrics.map((m,i) => <th scope="col" aria-sort={i===0 ? "descending" : "none"}>
+          <button data-sort={m} disabled>
+            <span class="full">{["Pass rate", "Median time", "Mean cost"][i]}</span>
+            <span class="mobile">{["Pass", "Time", "Cost"][i]}</span>
+            <span class="arrow" aria-hidden="true">{i===0 ? "↓" : "↕"}</span>
+          </button>
+        </th>)}
+      </tr></thead>
+      <tbody>{rows.map((r,i) => (
+        <tr data-rate={r.rate} data-seconds={r.seconds} data-cost={r.cost} data-index={i} class:list={{ focused: focus === r.model }}>
+          <td class="rank">{1+rows.findIndex(x => x.rate === r.rate)}</td>
+          <th scope="row">
+            <a class="model" href={options.find(o => o.model === r.model)!.path}><i style={`--color:${modelColor(r.model)}`}></i>{r.model}</a>
+            <span class="mobile">{r.agent} · <a href={r.href}>{dateLabel(r.date).replace(/ \d{4}$/, "")}</a></span>
+          </th>
+          <td class="full">{r.agent}</td>
+          <td class="full"><a href={r.href}>{dateLabel(r.date)}</a></td>
+          <td><strong>{percent(r.rate)}</strong> <span class="counts">{r.passed}/{r.attempts}</span></td>
+          <td>{r.seconds === null ? "—" : r.seconds.toFixed(1) + " s"}</td>
+          <td>{r.cost === null ? <span class="na" aria-label="Cost unavailable">—</span> : "$" + r.cost.toFixed(4)}</td>
         </tr>
       ))}</tbody>
     </table>
   </div>
-  <p class="notes">Time and cost are per attempt. Machine load varied. Costs use recorded token counts and API list prices.
-    {!pilot && " The 28 September runs have no published prices."} <a href={pilot ? "/process#campaign" : "/methods"}>How we measure</a></p>
-  <div class="heading chart-heading">
-    <h2>Score vs. cost</h2>
-    <div class="tools">
-      <label hidden id="focus-label">Highlight
-        <select id="focus-model">
-          {options.map(o => <option value={`/charts/${o.slug}.png`}>{o.name}</option>)}
-        </select>
-      </label>
-      <a class="save" id="download-chart" href={src} download={`business-bench-${options[0].slug}.png`}>Download PNG ↓</a>
-    </div>
-  </div>
-  <a id="view-chart" href={src} aria-label="Open full-size chart">
-    <img id="graphic" src={src} alt={`${label} pass rates and estimated costs. Exact values are in the table above.`} width="2120" height="2040" />
-  </a>
-  <noscript>{options.slice(1).map(o => <a class="fallback" href={`/charts/${o.slug}.png`}>{o.name} PNG</a>)}</noscript>
+  <p class="notes">Each setup pairs a model and agent in one campaign. A pass requires every mandatory check.
+    Time and cost are per attempt. Machine load varied. Costs use recorded token counts and API list prices.
+    {rows.some(r => r.cost === null) && " A dash means no cost was published."}
+    <a href={pilot ? "/process#campaign" : "/methods"}>How we measure</a>
+  </p>
+  <details class="poster">
+    <summary>Pass rate vs. cost <Icon name="down" size={20}/></summary>
+    <p class="notes">Only setups with a published estimate appear on the cost axis. Select a model in the legend above to highlight it in the download.</p>
+    <a href={src} aria-label="Open full-size chart">
+      <img loading="lazy" src={src} alt={`${label} pass rates, median times and estimated costs. Exact values are in the table above.`} width="2120" height="2040"/>
+    </a>
+  </details>
+  <dialog aria-label="Expanded chart">
+    <div class="dialog-head"><strong>{label} · {tasks} tasks</strong><button aria-label="Close chart"><Icon name="close" size={20}/></button></div>
+    <div class="detail"></div>
+  </dialog>
 </section>
+
 <script>
-  const selector = document.querySelector<HTMLSelectElement>("#focus-model")!;
-  const image = document.querySelector<HTMLImageElement>("#graphic")!;
-  const download = document.querySelector<HTMLAnchorElement>("#download-chart")!;
-  function highlight() {
-    const path = selector.value;
-    image.src = path;
-    document.querySelector<HTMLAnchorElement>("#view-chart")!.href = path;
-    download.href = path;
-    download.download = "business-bench-" + path.split("/").pop();
+  // Preserve the chosen metric and sort when opening or sharing a highlight.
+  const params = new URLSearchParams(location.search);
+  for (const name of Array.from(params.keys())) if (!["metric", "sort"].includes(name)) params.delete(name);
+  const syncView = () => {
+    const search = params.size ? "?" + params.toString() : "";
+    history.replaceState(null, "", location.pathname + search + location.hash);
+    for (const link of document.querySelectorAll<HTMLAnchorElement>("#compare :is(.column,.key a,.scope a,.model,.spotlight a)")) link.search = search;
+  };
+  const table = document.querySelector<HTMLTableElement>(".scores table")!;
+  const body = table.tBodies[0];
+  const buttons = table.querySelectorAll<HTMLButtonElement>("button[data-sort]");
+  buttons.forEach(button => {
+    button.disabled = false;
+    button.addEventListener("click", () => {
+      const field = button.dataset.sort!;
+      const head = button.closest("th")!;
+      const previous = head.getAttribute("aria-sort");
+      const ascending = previous === "none" ? field !== "rate" : previous === "descending";
+      for (const b of buttons) {
+        b.closest("th")!.setAttribute("aria-sort", b === button ? ascending ? "ascending" : "descending" : "none");
+        b.querySelector(".arrow")!.textContent = b === button ? ascending ? "↑" : "↓" : "↕";
+      }
+      if (field === "rate" && !ascending) params.delete("sort");
+      else params.set("sort", (ascending ? "" : "-") + field);
+      syncView();
+      const value = (row: HTMLTableRowElement) => row.dataset[field] == null ? null : Number(row.dataset[field]);
+      const rows = Array.from(body.rows).sort((a,b) => {
+        const x = value(a), y = value(b);
+        if (x === null || y === null) return Number(x === null) - Number(y === null);
+        return (ascending ? x-y : y-x) || Number(a.dataset.index) - Number(b.dataset.index);
+      });
+      rows.forEach(row => {
+        row.cells[0].textContent = value(row) === null ? "—" : String(1 + rows.findIndex(r => value(r) === value(row)));
+        body.append(row);
+      });
+    });
+  });
+
+  const order = params.get("sort");
+  if (order) {
+    const ascending = !order.startsWith("-");
+    const sort = Array.from(buttons).find(b => b.dataset.sort === order.replace(/^-/, ""));
+    if (sort) {
+      sort.closest("th")!.setAttribute("aria-sort", ascending ? "descending" : "ascending");
+      sort.click();
+    }
   }
-  document.getElementById("focus-label")!.hidden = false;
-  selector.addEventListener("change", highlight);
-  window.addEventListener("pageshow", highlight);
+
+  const share = document.querySelector<HTMLButtonElement>("#share-link")!;
+  share.hidden = false;
+  share.addEventListener("click", async () => {
+    const url = new URL(location.pathname + location.search, location.origin).href;
+    try {
+      await navigator.clipboard.writeText(url);
+      share.querySelector("span")!.textContent = "Link copied";
+      setTimeout(() => share.querySelector("span")!.textContent = "Share", 2200);
+    } catch {
+      const fallback = document.getElementById("copy-fallback")!;
+      fallback.hidden = false;
+      const input = fallback.querySelector("input")!;
+      input.value = url;
+      input.select();
+    }
+  });
+
+  const switcher = document.querySelector<HTMLElement>(".switcher")!;
+  switcher.hidden = false;
+  const charts = document.querySelector<HTMLElement>(".charts")!;
+  charts.dataset.selected = "rate";
+  const switches = switcher.querySelectorAll<HTMLButtonElement>("button");
+  for (const button of switches) button.addEventListener("click", () => {
+    charts.dataset.selected = button.dataset.show;
+    if (button.dataset.show === "rate") params.delete("metric");
+    else params.set("metric", button.dataset.show!);
+    syncView();
+    for (const tab of switches) tab.setAttribute("aria-pressed", String(tab === button));
+  });
+  Array.from(switches).find(b => b.dataset.show === params.get("metric"))?.click();
+  const dialog = document.querySelector("dialog")!;
+  for (const expand of charts.querySelectorAll<HTMLButtonElement>(".expand")) {
+    expand.hidden = false;
+    expand.addEventListener("click", () => {
+      dialog.querySelector(".detail")!.replaceChildren(expand.closest("section")!.cloneNode(true));
+      dialog.showModal();
+    });
+  }
+  dialog.querySelector("button")!.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", e => { if (e.target === dialog) dialog.close(); });
 </script>
+
 <style>
-  #compare { margin: 28px 0 48px; font-variant-numeric: tabular-nums; color: #142338; }
-  .cases, .tools, .heading { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
-  .cases { padding-bottom: 20px; border-bottom:1px solid var(--line); }
-  .cases a, .save, select { border:1px solid #ced7e3; border-radius:6px; font: 14px/1.4 var(--sans); padding:8px 13px; color:#23384f; background:white; }
-  .cases a:hover, .save:hover { background:#edf4ff; text-decoration:none; }
-  .cases a[aria-current] { background:#142338; color:white; border-color:#142338; }
-  .heading { justify-content:space-between; margin:24px 0 6px; }
-  .heading span, .notes, .tools { color: #536477; font-size:14px; }
-  h2 { margin:0; padding:0; border:0; font-size:29px; color:#142338; }
-  small { font: bold 13px var(--sans); color:#914209; margin-left:12px; }
-  p { margin-bottom:16px; color:#445468; font-size:15px; }
-  table { border-collapse:collapse; width:100%; text-align:left; table-layout:fixed; }
-  th, td { border-bottom:1px solid #e1e7ee; padding:12px 20px; font-size:15px; line-height:1.4; }
-  th:first-child { width:29%; }
-  thead th { font-size:14px; background:#f1f5fa; color:#394b60; }
-  tbody th { font-weight:400; }
-  tbody th span { display:block; margin-top:2px; }
-  tbody span { font-size:13px; color:#536477; }
-  tbody tr:hover { background:#f7faff; }
-  .value { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; }
-  i { margin-top:7px; display:block; height:7px; background:#eaf0f6; border-radius:2px; }
-  i::before { content:""; display:block; width:var(--width); height:100%; border-radius:inherit; background:var(--series); }
-  .notes { margin:12px 0; font-size:13px; }
-  .chart-heading { margin:30px 0 16px; }
-  .tools select { margin-left:6px; }
-  .save { color:white; background:#2259bc; border-color:#2259bc; }
-  .save:hover { background:#144493; }
-  #view-chart { display:block; max-width:1060px; margin:0 auto; border:1px solid #dbe2eb; border-radius:8px; overflow:hidden; cursor:zoom-in; }
-  img { display:block; width:100%; height:auto; }
-  .fallback { margin-right:14px; }
-  @media (max-width:800px) {
-    th,td { padding:10px 8px; }
-    .cases a { font-size:13px; padding:7px 10px; }
+  #compare { font-variant-numeric:tabular-nums; }
+  .intro, .scope, .actions, .heading, .dialog-head { display:flex; align-items:center; justify-content:space-between; gap:18px; }
+  .intro { padding:40px 0 30px; }
+  h1 { font:500 clamp(40px,4.1vw,60px)/1.08 var(--serif); margin:0; padding:0; border:0; letter-spacing:-.045em; }
+  .intro p { font-size:16px; line-height:1.52; margin:12px 0 0; color:var(--ink-2); letter-spacing:-.015em; max-width:720px; }
+  dl { display:flex; margin:0; }
+  dl div { display:flex; flex-direction:column-reverse; padding:0 clamp(15px,2.2vw,36px); }
+  dl div:last-child { padding-right:8px; }
+  dl div+div { border-left:1px solid var(--line); }
+  dt { color:var(--ink-2); font-size:13px; }
+  dd { font-size:29px; line-height:1.2; letter-spacing:-.045em; font-weight:550; margin:0 0 4px; }
+  dd a { color:inherit; }
+  .cases, .key, .tools, .action, .csv, .model, .warning { display:flex; align-items:center; }
+  .scope { margin:0 0 22px; }
+  .cases, .switcher { padding:4px; background:#eff1f5; border-radius:10px; }
+  .cases a, .switcher button { color:#455064; padding:8px clamp(10px,1.2vw,19px); border-radius:7px; font-size:14px; font-weight:500; line-height:1.45; white-space:nowrap; }
+  .cases a:hover { color:#0b1732; text-decoration:none; background:#e5e8ee; }
+  .cases a[aria-current], .switcher button[aria-pressed=true] { color:#fff; background:#191f2b; }
+  .action, summary, .csv { font-size:13px; font-weight:550; color:#303b51; padding:9px 14px; border:1px solid #d6dce6; border-radius:8px; gap:7px; line-height:1.55; background:#fff; cursor:pointer; }
+  .action:hover, summary:hover, .csv:hover, .active { text-decoration:none; background:#f4f6fa; color:var(--ink); }
+  .active { color:var(--link); border-color:var(--link); }
+  .spotlight { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:12px 16px; margin-bottom:16px; background:#f3f6fc; border-radius:8px; font-size:13px; }
+  .spotlight p { margin:0; }
+  .spotlight a { display:flex; align-items:center; gap:6px; white-space:nowrap; font-weight:550; }
+  @media(max-width:650px) { .spotlight { flex-direction:column; align-items:start; gap:6px; } }
+  .warning { gap:7px; color:#85420f; font-size:14px; margin-top:-6px; }
+  .charts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+  .actions { margin:16px 0 30px; flex-wrap:wrap; }
+  .key { gap:16px; flex-wrap:wrap; }
+  .key a { display:flex; align-items:center; gap:7px; font-size:13px; padding:6px; color:#414b5c; font-weight:500; border-radius:6px; }
+  .key a:hover, .key a[aria-current] { background:#eff2f8; text-decoration:none; color:var(--ink); }
+  i { background:var(--color); width:11px; height:11px; border-radius:3px; display:inline-block; flex:none; }
+  button, input { font:inherit; cursor:pointer; }
+  input { width:min(100%,490px); }
+  button { border:0; background:none; color:inherit; padding:0; }
+  .tools { gap:8px; }
+  .tools button { font-size:13px; font-weight:550; }
+  .dark { color:white; border-color:#1b2331; background:#1b2331; }
+  .dark:hover { color:white; background:#35425a; }
+  .action[hidden], .mobile, .switcher { display:none; }
+  .heading { margin:0 0 15px; }
+  h2 { margin:0; border:0; padding:0; font:500 32px/1.2 var(--serif); letter-spacing:-.04em; }
+  .csv { padding:6px 11px; }
+  .scores { border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; font-size:14px; padding:14px 12px; font-weight:400; }
+  tr+tr, tbody tr:first-child { border-top:1px solid #e7eaf0; }
+  thead { background:#f6f7fa; }
+  thead th, thead button { font-size:13px; font-weight:550; color:#465167; white-space:nowrap; }
+  thead th { padding-block:0; }
+  thead button { padding-block:13px; }
+  .arrow { margin-left:4px; }
+  thead button:is(:hover,:focus), [aria-sort=ascending] button, [aria-sort=descending] button { color:var(--link); }
+  tbody tr:is(:hover,.focused) { background:#f5f8ff; }
+  .rank { width:6%; text-align:center; color:#687183; }
+  .model { gap:9px; font-weight:600; color:var(--ink); line-height:1.4; }
+  .full a { color:#495369; }
+  .counts, .na { color:#626d80; font-size:12px; padding-left:5px; }
+  .notes { font-size:13px; line-height:1.65; color:var(--ink-2); margin:14px 0 20px; max-width:1000px; }
+  .poster { margin-bottom:30px; }
+  .poster summary { display:flex; align-items:center; justify-content:space-between; font:500 24px/1.4 var(--serif); letter-spacing:-.03em; color:var(--ink); border:0; border-block:1px solid var(--line); padding:14px 0; border-radius:0; }
+  .poster summary::-webkit-details-marker { display:none; }
+  .poster[open] summary :global(svg) { transform:rotate(180deg); }
+  .poster img { display:block; max-width:100%; height:auto; width:950px; margin:auto; cursor:zoom-in; }
+  dialog { width:min(920px,95vw); border:none; border-radius:14px; padding:22px; color:var(--ink); }
+  dialog::backdrop { background:#0e17296b; }
+  .dialog-head { margin:0 6px 10px; font-size:13px; color:#4c596e; }
+  .dialog-head button { display:grid; padding:6px; }
+  @media(max-width:1130px) {
+    .cases a { padding:8px 10px; font-size:13px; }
+    .charts { gap:10px; }
+    .intro p { max-width:580px; }
   }
-  @media (max-width:620px) {
-    .heading { align-items:start; flex-direction:column; }
-    th,td,thead th { padding:9px 3px; font-size:12px; }
-    th:first-child { width:34%; }
-    tbody span { font-size:11px; }
-    tbody th span a { display:block; }
-    .value span { width:100%; }
-    td { overflow-wrap:anywhere; }
-    td:last-child span { font-size:10px; }
-    .tools, .tools select, .save { font-size:12px; padding-inline:0; }
-    .tools select, .save { padding-inline:6px; margin-left:0; }
-    .cases { gap:5px; }
+  @media(max-width:930px) {
+    .intro { padding:28px 0 24px; align-items:start; flex-direction:column; }
+    dl div { padding:0 16px; display:block; }
+    dl div:first-child { padding-left:0; }
+    dt, dd { display:inline; font-size:13px; margin:0; }
+    dt { margin-right:6px; }
+    dd { font-size:15px; }
+    .cases { display:none; }
+    .scope .mobile { display:block; }
+    .scope .mobile div { left:0; right:auto; }
+    .scope { gap:8px; margin-bottom:12px; }
+    .charts { grid-template-columns:1fr; }
+    .switcher:not([hidden]) { display:flex; margin-bottom:12px; }
+    .switcher button { flex:1; font-size:13px; padding:7px; }
+    .charts[data-selected=rate] :global([data-metric]:not([data-metric=rate])),
+    .charts[data-selected=seconds] :global([data-metric]:not([data-metric=seconds])),
+    .charts[data-selected=cost] :global([data-metric]:not([data-metric=cost])) { display:none; }
+    .actions { gap:10px; }
+    th,td { padding-inline:7px; font-size:13px; }
+    .key { gap:6px; }
+    .counts { display:block; padding:0; }
+  }
+  @media(max-width:760px) {
+    .full { display:none; }
+    .mobile { display:inline; }
+    tbody .mobile { display:block; color:var(--ink-2); font-size:11.5px; margin-top:3px; }
+    .model i { display:none; }
+    .actions { flex-direction:column; }
+    .key { width:100%; justify-content:space-between; }
+    .key a { padding:4px 0; font-size:12px; gap:4px; }
+    .key a[aria-current] :global(svg) { display:none; }
+    .key a[aria-current] { outline:3px solid #eff2f8; }
+    i { width:8px; height:8px; border-radius:2px; }
+    .tools { width:100%; }
+    .tools a,.tools button { flex:1; justify-content:center; white-space:nowrap; }
+    .intro { gap:12px; padding:26px 0 18px; }
+    h1 { font-size:clamp(31px,8.9vw,42px); }
+    .intro p { font-size:14px; margin-top:8px; }
+    .scope summary { padding:9px 11px; font-size:13px; }
+    h2 { font-size:25px; }
+    .heading { margin-bottom:12px; }
+    .csv { font-size:12px; padding:6px 9px; }
+    .rank { width:7%; }
+    .notes { font-size:12px; }
+    dialog { padding:12px; }
+  }
+  @media(max-width:520px) {
+    th, td, thead th, thead button { font-size:12px; }
+    th, td { padding-inline:4px; }
+    td { white-space:nowrap; }
+    th:nth-child(2) { width:34%; }
+    .counts { font-size:11px; }
+    .arrow { font-size:10px; margin-left:1px; }
+    .key { gap:4px; }
+    .key a { font-size:11px; letter-spacing:-.02em; }
+  }
+  @media(max-width:380px) {
+    .scope summary { padding-inline:7px; font-size:12px; }
+    .rank { display:none; }
+    tbody .mobile { font-size:10px; }
+    dl div { padding-inline:9px; }
+    .key a { font-size:10px; }
+    .tools .action { padding:9px 5px; }
+    .key { justify-content:center; }
   }
 </style>

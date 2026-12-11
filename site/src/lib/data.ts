@@ -146,14 +146,24 @@ export function deskCampaignLabels(): string[] {
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir).filter((d) => fs.existsSync(path.join(dir, d, "campaign.json"))).sort();
 }
-const _desk: Record<string, DeskCampaign> = {};
+// Router campaigns declare the provider and exact model ID. Resolve these
+// from the published configuration even if a short cell name is reused.
+export function campaignArm(id: ArmId, config: Record<string, unknown>): Arm {
+  if (config.adapter !== "harnesses/proto-router.sh") return armMeta(id);
+  const { model, provider } = config;
+  if (typeof model !== "string" || !model || typeof provider !== "string" || !provider)
+    throw new Error("Missing model or provider in published configuration " + id);
+  return { id, system: "Proto / " + model, model, short: model, harness: "Proto CLI",
+    route: "OpenRouter via " + provider, slot: 1 };
+}
+const _desk: Record<string, DeskCampaign> = Object.create(null);
 export function deskCampaign(label: string): DeskCampaign {
   if (_desk[label]) return _desk[label];
   const dir = `results/desk/${label}`;
   const prov = JSON.parse(read(`${dir}/provenance.json`));
   const rows: DeskCampaignSummary[] = JSON.parse(read(`${dir}/summary.json`));
   const led: Attempt[] = read(`${dir}/attempts.jsonl`).split("\n").filter(Boolean).map((l) => JSON.parse(l));
-  const arms = (prov.included_arms as ArmId[]).map(armMeta);
+  const arms = (prov.included_arms as ArmId[]).map(id => campaignArm(id, prov.configurations[id]));
   const m: Matrix = {};
   for (const a of led) {
     m[a.task] ??= Object.fromEntries(arms.map((x) => [x.id, [] as Attempt[]]));

@@ -1,10 +1,15 @@
 ---
 import "@/styles/global.css";
+import Icon from "@/components/Icon.astro";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/source-serif-4/standard.css";
 import { REPO, SITE, ORG, RELEASE } from "@/lib/data";
 interface Crumb { name: string; path: string }
-interface Props { title: string; description: string; path: string; jsonld?: object[]; crumbs?: Crumb[]; noindex?: boolean; ogType?: string }
-const { title, description, path, jsonld = [], crumbs = [], noindex = false, ogType = "website" } = Astro.props;
+interface Props { title: string; description: string; path: string; jsonld?: object[]; crumbs?: Crumb[]; noindex?: boolean; ogType?: string; preview?: string }
+const { title, description, path, preview, jsonld = [], crumbs = [], noindex = false, ogType = "website" } = Astro.props;
 const compare = path === "/" || path.startsWith("/compare/");
+const shareImage = SITE + (preview ? `/previews/${preview}.png` : "/og.png");
+const imageAlt = preview ? `${title} – pass rates and median time per attempt` : "Business Bench – evaluating AI agents on business deliverables";
 const url = SITE + (path === "/" ? "/" : path);
 const nav = [
   ["/", "Compare models"], ["/results", "Results"], ["/analysis", "Findings"], ["/tasks", "Tasks"], ["/process", "Process track"], ["/methods", "Methods"],
@@ -32,15 +37,15 @@ const fullTitle = title === "Business Bench" ? "Business Bench | AI Agent Benchm
 <meta property="og:description" content={description} />
 <meta property="og:url" content={url} />
 <meta property="og:type" content={ogType} />
-<meta property="og:image" content={SITE + "/og.png"} />
+<meta property="og:image" content={shareImage} />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content="Business Bench: evaluating AI agents on business deliverables" />
+<meta property="og:image:alt" content={imageAlt} />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content={fullTitle} />
 <meta name="twitter:description" content={description} />
-<meta name="twitter:image" content={SITE + "/og.png"} />
-<meta name="twitter:image:alt" content="Business Bench: evaluating AI agents on business deliverables" />
+<meta name="twitter:image" content={shareImage} />
+<meta name="twitter:image:alt" content={imageAlt} />
 <meta name="color-scheme" content="only light" />
 <meta name="theme-color" content="#ffffff" />
 <link rel="icon" href="/favicon.ico" sizes="48x48" />
@@ -52,22 +57,41 @@ const fullTitle = title === "Business Bench" ? "Business Bench | AI Agent Benchm
 <link rel="alternate" type="application/x-ndjson" href="https://raw.githubusercontent.com/erphq/business-bench/main/results/latest/attempts.jsonl" title="Attempt ledger" />
 {ld.map((o) => <script type="application/ld+json" set:html={JSON.stringify(o)} />)}
 </head>
-<body>
+<body class:list={{dashboard: compare}}>
 <a class="sr" href="#main">Skip to content</a>
 <header class="site-head">
   <div class="wrap">
     <a class="brand" href="/" aria-label="Business Bench home">
       <img src="/favicon.svg" width="28" height="28" alt="" /> Business Bench
     </a>
-    <span class="site-description">A benchmark for AI agents on business work</span>
+    {compare ? <>
+      <nav class="primary" aria-label="Primary">
+        <a href="/" aria-current={path.startsWith("/compare/erp") ? undefined : "page"}>Leaderboard</a>
+        <a href="/tasks">Tasks</a>
+        <a href="/compare/erp" aria-current={path.startsWith("/compare/erp") ? "page" : undefined}>ERP pilot</a>
+        <a href="/methods">Methodology</a>
+        <details class="popover">
+          <summary>Research <Icon name="down" size={14}/></summary>
+          <div>{nav.slice(1).filter(([p]) => !["/tasks", "/methods"].includes(p)).map(([p, name]) => <a href={p}>{name}</a>)}</div>
+        </details>
+      </nav>
+      <nav class="resources" aria-label="Resources">
+        <a href="/paper">Read paper <Icon name="external" size={14}/></a>
+        <a href={REPO} rel="noopener" class="github"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.82-.26.82-.58v-2.25c-3.34.72-4.04-1.41-4.04-1.41-.55-1.39-1.34-1.76-1.34-1.76-1.1-.75.08-.74.08-.74 1.21.09 1.85 1.25 1.85 1.25 1.08 1.85 2.82 1.32 3.51 1.01.11-.78.42-1.32.76-1.62-2.66-.3-5.46-1.34-5.46-5.95 0-1.31.47-2.39 1.24-3.23-.13-.3-.54-1.52.11-3.17 0 0 1-.32 3.3 1.23a11.4 11.4 0 0 1 6 0c2.3-1.55 3.3-1.23 3.3-1.23.65 1.65.24 2.87.12 3.17.77.84 1.23 1.92 1.23 3.23 0 4.62-2.8 5.64-5.48 5.94.44.38.82 1.11.82 2.24v3.29c0 .32.22.69.83.57A12 12 0 0 0 12 .5Z"/></svg>GitHub</a>
+        <details class="popover compact">
+          <summary aria-label="Navigation"><Icon name="menu" size={22}/></summary>
+          <div><a href="/compare/erp">ERP pilot</a>{nav.map(([p,name]) => <a href={p}>{name}</a>)}</div>
+        </details>
+      </nav>
+    </> : <><span class="site-description">A benchmark for AI agents on business work</span>
     <nav class="header-links" aria-label="Resources">
       <a href="/paper">Read the paper</a>
       <a href={REPO} rel="noopener">GitHub</a>
-    </nav>
+    </nav></>}
   </div>
 </header>
 <div class:list={["wiki-layout wrap", { comparison: compare }]}>
-  <aside class="wiki-sidebar" aria-label="Site navigation and page contents">
+  {!compare && <aside class="wiki-sidebar" aria-label="Site navigation and page contents">
     <details class="wiki-menu" open>
       <summary>Navigation and contents</summary>
       <div class="wiki-menu-body">
@@ -78,7 +102,7 @@ const fullTitle = title === "Business Bench" ? "Business Bench | AI Agent Benchm
         <slot name="contents" />
       </div>
     </details>
-  </aside>
+  </aside>}
   <main id="main" class="wiki-article" tabindex="-1">
     <slot />
   </main>
@@ -86,9 +110,19 @@ const fullTitle = title === "Business Bench" ? "Business Bench | AI Agent Benchm
 <script>
   const menu = document.querySelector<HTMLDetailsElement>(".wiki-menu");
   const desktop = window.matchMedia("(min-width: 901px)");
-  const setMenuForViewport = () => { if (menu) menu.open = desktop.matches || !!menu.closest(".comparison"); };
+  const setMenuForViewport = () => { if (menu) menu.open = desktop.matches; };
   setMenuForViewport();
   desktop.addEventListener("change", setMenuForViewport);
+  const popovers = document.querySelectorAll<HTMLDetailsElement>("details.popover");
+  document.addEventListener("click", e => {
+    for (const popover of popovers) if (!popover.contains(e.target as Node)) popover.open = false;
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") for (const popover of popovers) if (popover.open) {
+      popover.open = false;
+      popover.querySelector("summary")?.focus();
+    }
+  });
 </script>
 <footer class="site-foot">
   <div class="wrap">
@@ -105,11 +139,51 @@ const fullTitle = title === "Business Bench" ? "Business Bench | AI Agent Benchm
 <style>
   .brand { display:flex; align-items:center; gap:10px; }
   .comparison { display:block; }
-  .comparison .wiki-sidebar { padding:0; border-bottom:1px solid var(--line); }
-  .comparison .wiki-nav { display:flex; gap:24px; overflow-x:auto; white-space:nowrap; padding:9px 0; }
-  .comparison .wiki-nav a { color:#45576b; }
-  .comparison .wiki-nav a:first-of-type { color:#2259bc; font-weight:600; }
-  .comparison .wiki-menu-body { padding:0; }
-  .comparison .wiki-menu > summary, .comparison .sidebar-heading, .comparison :global(.toc) { display:none; }
-  .comparison main { max-width:1060px; margin:0 auto; padding:36px 0 54px; border:0; }
+  .comparison main { max-width:none; margin:0; padding:0 0 54px; border:0; }
+  .dashboard {
+    --sans:"Inter Variable",Arial,sans-serif; --serif:"Source Serif 4 Variable",Georgia,serif;
+    --ink:#161922; --ink-2:#555d6e; --link:#2554bf; --line:#dfe3ea; --max:1328px; --gutter:36px;
+    font-size:15px; line-height:1.6;
+  }
+  .dashboard .brand { font-size:25px; letter-spacing:-.045em; font-weight:600; }
+  .dashboard .site-head .wrap { min-height:72px; gap:clamp(24px,5vw,84px); }
+  .primary, .resources, .resources a { display:flex; align-items:center; }
+  .primary, .resources { gap:clamp(16px,2vw,32px); font-size:14px; font-weight:500; }
+  .primary { align-self:stretch; }
+  .primary > a { height:100%; align-content:center; position:relative; }
+  .primary > a[aria-current] { color:var(--link); }
+  .primary > a[aria-current]::after { content:""; position:absolute; bottom:-1px; inset-inline:0; height:2px; background:currentColor; }
+  .primary a, .resources a, summary { color:#363e4c; }
+  .primary a:hover, .resources a:hover, summary:hover { text-decoration:none; color:var(--link); }
+  .resources { margin-left:auto; }
+  .resources a { gap:6px; }
+  .github { padding:6px 12px; border:1px solid var(--line); border-radius:7px; }
+  .compact { display:none; }
+  @media(max-width:1080px) {
+    .dashboard { --gutter:24px; }
+    .resources>a:first-child { display:none; }
+  }
+  @media(max-width:930px) {
+    .primary { display:none; }
+    .compact { display:block; }
+  }
+  @media(max-width:650px) {
+    .dashboard { --gutter:16px; }
+    .dashboard .brand { font-size:21px; gap:7px; }
+    .dashboard .site-head .wrap { min-height:60px; gap:8px; }
+    .github { border:0; font-size:12px; padding:0; }
+    .resources { gap:12px; }
+    .compact summary { padding:6px 0 6px 4px; }
+  }
+  @media(max-width:350px) { .github { display:none !important; } }
+</style>
+<style is:global>
+  .dashboard .popover { position:relative; margin:0; font-size:inherit; }
+  .dashboard .popover summary { margin:0; display:flex; align-items:center; gap:5px; cursor:pointer; list-style:none; }
+  .dashboard .popover summary::-webkit-details-marker { display:none; }
+  .dashboard .popover>div { position:absolute; z-index:10; right:0; top:calc(100% + 8px); min-width:184px; padding:5px; border:1px solid var(--line); border-radius:10px; background:white; box-shadow:0 8px 24px #16244114; max-height:70vh; overflow:auto; }
+  .dashboard .popover>div a { display:flex; padding:9px 14px; font-size:14px; font-weight:500; color:var(--ink); border-radius:6px; text-decoration:none; }
+  .dashboard .popover>div a:is(:hover,[aria-current]) { color:var(--link); background:#f0f5ff; }
+  .dashboard .wiki-article>h2 { font-size:30px; letter-spacing:-.035em; font-weight:500; margin-top:42px; }
+  .dashboard .wiki-article>:is(p,ul,pre,figure,.tbl-wrap) { max-width:960px; }
 </style>

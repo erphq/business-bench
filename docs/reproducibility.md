@@ -12,7 +12,7 @@ acceptance are different evidence states. Current scope is in [STATUS.md](../STA
 | Desk 502, 495 and 487 of 561 (28 September) | [`complete-desk-comparison-2026-09-28`](../results/desk/complete-desk-comparison-2026-09-28/) ledger, summary and provenance | Complete declared matrix, aggregate arithmetic, the declared paired bootstrap and frozen-scorer file identity |
 | Desk check-level/repetition analysis | Per-check frozen verdicts in `attempts.jsonl`; `docs/paper_details.py` | Recalculated diagnostics, not independent judgments of the private artifacts |
 | Process pilot 30/30 per system | [`pilot-process-2026-09-27`](../results/process/pilot-process-2026-09-27/) | Six tasks × two cells × five repetitions, all seed 0; local-mode conditions |
-| Seven process task packs | `tasks/process/*/task.yaml` | Implemented inventory; the seventh task has no published campaign result |
+| Nine process task packs | `tasks/process/*/task.yaml` | Six in the published pilot, three without published results |
 | Twenty build packs | `tasks/build/`, `bench/validate_build.py` | Pack structure and seed/reference consistency, not application acceptance |
 | Public paper | `paper/benchmark.md`, generated TeX/Markdown and PDF build receipt | Source/artifact identity and successful compilation; business validity remains separate |
 | v2 and human baseline | `docs/v2/` | Proposed protocol, catalog and budget estimate; no completed study |
@@ -95,7 +95,7 @@ drops cost estimates priced under the wrong model.
 Every attempt needs its original `result.json` and a receipt from the frozen package.
 The receipt records the run id, the SHA-256 of that original result, the scorer
 manifest hash, the verdict with its checks, and the hashes of the files the agent left.
-The receipt writer used for the published campaign is not part of this repository.
+The original receipt writer remains private. The [model evaluation workflow](desk-matrix.md) includes a receipt writer for new runs.
 Export reads results and receipts over ssh from the host that holds them:
 
 ```bash
@@ -111,7 +111,7 @@ verifier recomputes the summary and bootstrap from the ledger.
 
 ## Publishing a new process campaign
 
-The process runner's `--task all` currently selects seven tasks, while the historical
+The process runner's `--task all` currently selects nine tasks, while the historical
 pilot selected six. Freeze the intended list explicitly. The exporter reads
 `results/<label>/campaign.json`; a minimal one-task declaration has this shape:
 

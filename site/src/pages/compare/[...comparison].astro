@@ -1,0 +1,34 @@
+---
+import Base from "@/layouts/Base.astro";
+import Leaderboard from "@/components/Leaderboard.astro";
+import { groups, comparison, chartOptions, fileTasks, focusSummary } from "@/lib/model-comparison";
+import { processGroup } from "@/lib/process-rankings";
+import { processCampaign, PROCESS_PILOT, processTasks } from "@/lib/data";
+
+export function getStaticPaths() {
+  return groups.flatMap(({ id, label }) => chartOptions(comparison(id).rows, id)
+    .filter(option => option.path !== "/")
+    .map(({ model, path, slug }) => ({
+      params: { comparison: path.slice("/compare/".length) },
+      props: { id, label, model, path, slug },
+    })));
+}
+const { id, label, model, path, slug } = Astro.props;
+const pilot = id === "erp";
+const tasks = pilot ? processTasks().filter(t => processCampaign(PROCESS_PILOT).tasks.includes(t.id)) : fileTasks(id);
+const title = `${model || "AI agents"} · ${label} leaderboard`;
+const description = model
+  ? `${label} (${tasks.length} tasks) · ${focusSummary(comparison(id).rows, model)}`
+  : `Compare AI agents on ${label} across ${tasks.length} tasks. See pass rates, median execution times and available cost estimates for each configuration.`;
+---
+<Base title={title} description={description} path={path} preview={slug}>
+  <Leaderboard group={id} focus={model}/>
+  <h2 id="included-tasks">Tasks in this comparison</h2>
+  {processGroup(id) && <p>These are published file tasks grouped by the business operation requested. Each task belongs to at most one business process. The <a href="/compare/erp">ERP pilot</a> uses separate workflows and scoring.</p>}
+  {id === "all" ? <p><a href="/tasks#desk">Browse all {tasks.length} file tasks and their scoring checks</a></p> :
+    <ul>{tasks.map(t => <li><a href={`/${pilot ? "process" : "tasks"}/${t.id}`}>{t.title}</a></li>)}</ul>}
+</Base>
+<style>
+  ul { columns:2 340px; column-gap:44px; }
+  li { break-inside:avoid; }
+</style>

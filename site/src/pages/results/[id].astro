@@ -2,7 +2,7 @@
 import Base from "@/layouts/Base.astro";
 import Bar from "@/components/Bar.astro";
 import Reps from "@/components/Reps.astro";
-import { deskCampaign, deskCampaignLabels, deskTasks, scorerTransitions, CATEGORIES, CATEGORY_LABEL, RELEASE, REPO, fmt } from "@/lib/data";
+import { DESK_CAMPAIGN, deskCampaign, deskCampaignLabels, deskTasks, scorerTransitions, CATEGORIES, CATEGORY_LABEL, REPO, fmt } from "@/lib/data";
 export async function getStaticPaths() { return deskCampaignLabels().map((id) => ({ params: { id } })); }
 const { id } = Astro.params as { id: string };
 const camp = deskCampaign(id), prov = camp.provenance, desk = deskTasks();
@@ -32,7 +32,7 @@ const desc = `Compare ${arms.length} AI agent setups across ${n} business tasks 
   <nav slot="contents" class="toc" aria-label="On this page"><span class="toc-h">On this page</span>{sections.map(([s, label]) => <a href={`#${s}`}>{label}</a>)}</nav>
   <div class="callout">
     <span class="t">Keep in mind</span>
-    <p>Proto is built by ERP.AI, which also runs this benchmark; Codex is OpenAI's coding agent. The two setups on GPT-6 sol share the model, its settings and the account, so their difference comes from the agent. The tasks were available while Proto was developed, and the three rounds did not all run under the same machine load, so compare task times with care. These results are separate from the <a href="/results">16 September results</a>.</p>
+    <p>ERP.AI develops Proto and runs this benchmark. The tasks were available during development. {id === DESK_CAMPAIGN ? "The two GPT-6 sol setups share model settings and an account, but machine load varied between runs." : prov.limitations} These results are separate from the <a href="/results">16 September results</a>.</p>
   </div>
 
   <h2 id="scores">Frozen and raw scores</h2>
