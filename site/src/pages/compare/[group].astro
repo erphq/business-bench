@@ -1,0 +1,20 @@
+---
+import Base from "@/layouts/Base.astro";
+import Leaderboard from "@/components/Leaderboard.astro";
+import { groups, groupHref } from "@/lib/model-comparison";
+import { deskTasks, processCampaign, PROCESS_PILOT, processTasks } from "@/lib/data";
+
+export function getStaticPaths() {
+  return groups.filter(g => g.id !== "all").map(g => ({ params: { group: g.id }, props: g }));
+}
+const { id, label } = Astro.props;
+const pilot = id === "erp";
+const tasks = pilot ? processTasks().filter(t => processCampaign(PROCESS_PILOT).tasks.includes(t.id)) : deskTasks().filter(t => t.category === id);
+const title = pilot ? "ERP workflows" : label;
+---
+<Base title={`${title} | AI agent comparison`} description={`Compare pass rates, median time and estimated costs for ${tasks.length} ${title.toLowerCase()} tasks. Explore the input files and scoring checks for each task.`} path={groupHref(id)}>
+  <h1>{title}</h1>
+  <Leaderboard group={id}/>
+  <h2 id="work">Tasks in this comparison</h2>
+  <ul>{tasks.map(t => <li><a href={`/${pilot ? "process" : "tasks"}/${t.id}`}>{t.title}</a></li>)}</ul>
+</Base>

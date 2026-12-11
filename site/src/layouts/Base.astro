@@ -4,9 +4,10 @@ import { REPO, SITE, ORG, RELEASE } from "@/lib/data";
 interface Crumb { name: string; path: string }
 interface Props { title: string; description: string; path: string; jsonld?: object[]; crumbs?: Crumb[]; noindex?: boolean; ogType?: string }
 const { title, description, path, jsonld = [], crumbs = [], noindex = false, ogType = "website" } = Astro.props;
+const compare = path === "/" || path.startsWith("/compare/");
 const url = SITE + (path === "/" ? "/" : path);
 const nav = [
-  ["/", "Overview"], ["/results", "Results"], ["/analysis", "Findings"], ["/tasks", "Tasks"], ["/process", "Process track"], ["/methods", "Methods"],
+  ["/", "Compare models"], ["/results", "Results"], ["/analysis", "Findings"], ["/tasks", "Tasks"], ["/process", "Process track"], ["/methods", "Methods"],
   ["/paper", "Paper"], ["/reproduce", "Reproduce"], ["/audit", "Audit"], ["/roadmap", "Roadmap"],
 ];
 const current = (p: string) => (path === p || (p !== "/" && path.startsWith(p + "/"))) ? "page" : undefined;
@@ -56,7 +57,7 @@ const fullTitle = title === "Business Bench" ? "Business Bench | AI Agent Benchm
 <header class="site-head">
   <div class="wrap">
     <a class="brand" href="/" aria-label="Business Bench home">
-      Business Bench
+      <img src="/favicon.svg" width="28" height="28" alt="" /> Business Bench
     </a>
     <span class="site-description">A benchmark for AI agents on business work</span>
     <nav class="header-links" aria-label="Resources">
@@ -65,7 +66,7 @@ const fullTitle = title === "Business Bench" ? "Business Bench | AI Agent Benchm
     </nav>
   </div>
 </header>
-<div class="wiki-layout wrap">
+<div class:list={["wiki-layout wrap", { comparison: compare }]}>
   <aside class="wiki-sidebar" aria-label="Site navigation and page contents">
     <details class="wiki-menu" open>
       <summary>Navigation and contents</summary>
@@ -85,7 +86,7 @@ const fullTitle = title === "Business Bench" ? "Business Bench | AI Agent Benchm
 <script>
   const menu = document.querySelector<HTMLDetailsElement>(".wiki-menu");
   const desktop = window.matchMedia("(min-width: 901px)");
-  const setMenuForViewport = () => { if (menu) menu.open = desktop.matches; };
+  const setMenuForViewport = () => { if (menu) menu.open = desktop.matches || !!menu.closest(".comparison"); };
   setMenuForViewport();
   desktop.addEventListener("change", setMenuForViewport);
 </script>
@@ -101,3 +102,14 @@ const fullTitle = title === "Business Bench" ? "Business Bench | AI Agent Benchm
 </footer>
 </body>
 </html>
+<style>
+  .brand { display:flex; align-items:center; gap:10px; }
+  .comparison { display:block; }
+  .comparison .wiki-sidebar { padding:0; border-bottom:1px solid var(--line); }
+  .comparison .wiki-nav { display:flex; gap:24px; overflow-x:auto; white-space:nowrap; padding:9px 0; }
+  .comparison .wiki-nav a { color:#45576b; }
+  .comparison .wiki-nav a:first-of-type { color:#2259bc; font-weight:600; }
+  .comparison .wiki-menu-body { padding:0; }
+  .comparison .wiki-menu > summary, .comparison .sidebar-heading, .comparison :global(.toc) { display:none; }
+  .comparison main { max-width:1060px; margin:0 auto; padding:36px 0 54px; border:0; }
+</style>

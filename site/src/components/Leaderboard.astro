@@ -1,0 +1,118 @@
+---
+import { chartOptions, comparison, groups, groupHref, dateLabel, percent } from "@/lib/model-comparison";
+interface Props { group?: string }
+const { group = "all" } = Astro.props;
+const { rows, tasks, label, href } = comparison(group);
+const options = chartOptions(rows, group);
+const src = "/charts/" + options[0].slug + ".png";
+const pilot = group === "erp";
+const total = rows.reduce((n,r) => n + r.attempts, 0);
+const maxTime = Math.max(...rows.map(r => r.seconds ?? 0));
+const maxCost = Math.max(...rows.map(r => r.cost ?? 0));
+---
+<section id="compare" aria-label="Compare AI agents">
+  <nav aria-label="Business use cases" class="cases">
+    {groups.map(g => <a href={groupHref(g.id)} aria-current={group === g.id ? "page" : undefined}>{g.label}</a>)}
+  </nav>
+  <div class="heading">
+    <h2>{group === "all" ? label : "Agent results"}{pilot && <small>Provisional</small>}</h2>
+    <span><a href={href}>{tasks} tasks</a> · {total.toLocaleString("en-US")} attempts · {rows.length} setups</span>
+  </div>
+  <p>{pilot ? "Agents worked inside a simulated ERP. These six workflows ran locally before practitioner review. Both agents used GPT-5.6 sol." :
+    "An answer passes when it meets every required check. Each row shows one agent, model and test date."}</p>
+  <div class="scores">
+    <table>
+      <caption class="sr">{label} results by model, agent and date. Times and estimated costs are per attempt.</caption>
+      <thead><tr><th>Model and agent</th><th>Pass rate ↑</th><th>Median time ↓</th><th>Mean cost ↓</th></tr></thead>
+      <tbody>{rows.map(r => (
+        <tr style={`--series:${r.model.startsWith("DeepSeek") ? "#2869d9" : "#263953"}`}>
+          <th scope="row"><strong>{r.model}</strong><span>{r.agent} · <a href={r.href}>{dateLabel(r.date)}</a></span></th>
+          <td><div class="value"><strong>{percent(r.rate)}</strong> <span>{r.passed}/{r.attempts}</span></div><i style={`--width:${100*r.rate}%`}></i></td>
+          <td>{r.seconds === null ? "Unavailable" : <>{r.seconds.toFixed(1)} s<i style={`--width:${100*r.seconds/maxTime}%`}></i></>}</td>
+          <td>{r.cost === null ? <span>Unavailable</span> : <>${r.cost.toFixed(4)}<i style={`--width:${100*r.cost/maxCost}%`}></i></>}</td>
+        </tr>
+      ))}</tbody>
+    </table>
+  </div>
+  <p class="notes">Time and cost are per attempt. Machine load varied. Costs use recorded token counts and API list prices.
+    {!pilot && " The 28 September runs have no published prices."} <a href={pilot ? "/process#campaign" : "/methods"}>How we measure</a></p>
+  <div class="heading chart-heading">
+    <h2>Score vs. cost</h2>
+    <div class="tools">
+      <label hidden id="focus-label">Highlight
+        <select id="focus-model">
+          {options.map(o => <option value={`/charts/${o.slug}.png`}>{o.name}</option>)}
+        </select>
+      </label>
+      <a class="save" id="download-chart" href={src} download={`business-bench-${options[0].slug}.png`}>Download PNG ↓</a>
+    </div>
+  </div>
+  <a id="view-chart" href={src} aria-label="Open full-size chart">
+    <img id="graphic" src={src} alt={`${label} pass rates and estimated costs. Exact values are in the table above.`} width="2120" height="2040" />
+  </a>
+  <noscript>{options.slice(1).map(o => <a class="fallback" href={`/charts/${o.slug}.png`}>{o.name} PNG</a>)}</noscript>
+</section>
+<script>
+  const selector = document.querySelector<HTMLSelectElement>("#focus-model")!;
+  const image = document.querySelector<HTMLImageElement>("#graphic")!;
+  const download = document.querySelector<HTMLAnchorElement>("#download-chart")!;
+  function highlight() {
+    const path = selector.value;
+    image.src = path;
+    document.querySelector<HTMLAnchorElement>("#view-chart")!.href = path;
+    download.href = path;
+    download.download = "business-bench-" + path.split("/").pop();
+  }
+  document.getElementById("focus-label")!.hidden = false;
+  selector.addEventListener("change", highlight);
+  window.addEventListener("pageshow", highlight);
+</script>
+<style>
+  #compare { margin: 28px 0 48px; font-variant-numeric: tabular-nums; color: #142338; }
+  .cases, .tools, .heading { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .cases { padding-bottom: 20px; border-bottom:1px solid var(--line); }
+  .cases a, .save, select { border:1px solid #ced7e3; border-radius:6px; font: 14px/1.4 var(--sans); padding:8px 13px; color:#23384f; background:white; }
+  .cases a:hover, .save:hover { background:#edf4ff; text-decoration:none; }
+  .cases a[aria-current] { background:#142338; color:white; border-color:#142338; }
+  .heading { justify-content:space-between; margin:24px 0 6px; }
+  .heading span, .notes, .tools { color: #536477; font-size:14px; }
+  h2 { margin:0; padding:0; border:0; font-size:29px; color:#142338; }
+  small { font: bold 13px var(--sans); color:#914209; margin-left:12px; }
+  p { margin-bottom:16px; color:#445468; font-size:15px; }
+  table { border-collapse:collapse; width:100%; text-align:left; table-layout:fixed; }
+  th, td { border-bottom:1px solid #e1e7ee; padding:12px 20px; font-size:15px; line-height:1.4; }
+  th:first-child { width:29%; }
+  thead th { font-size:14px; background:#f1f5fa; color:#394b60; }
+  tbody th { font-weight:400; }
+  tbody th span { display:block; margin-top:2px; }
+  tbody span { font-size:13px; color:#536477; }
+  tbody tr:hover { background:#f7faff; }
+  .value { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; }
+  i { margin-top:7px; display:block; height:7px; background:#eaf0f6; border-radius:2px; }
+  i::before { content:""; display:block; width:var(--width); height:100%; border-radius:inherit; background:var(--series); }
+  .notes { margin:12px 0; font-size:13px; }
+  .chart-heading { margin:30px 0 16px; }
+  .tools select { margin-left:6px; }
+  .save { color:white; background:#2259bc; border-color:#2259bc; }
+  .save:hover { background:#144493; }
+  #view-chart { display:block; max-width:1060px; margin:0 auto; border:1px solid #dbe2eb; border-radius:8px; overflow:hidden; cursor:zoom-in; }
+  img { display:block; width:100%; height:auto; }
+  .fallback { margin-right:14px; }
+  @media (max-width:800px) {
+    th,td { padding:10px 8px; }
+    .cases a { font-size:13px; padding:7px 10px; }
+  }
+  @media (max-width:620px) {
+    .heading { align-items:start; flex-direction:column; }
+    th,td,thead th { padding:9px 3px; font-size:12px; }
+    th:first-child { width:34%; }
+    tbody span { font-size:11px; }
+    tbody th span a { display:block; }
+    .value span { width:100%; }
+    td { overflow-wrap:anywhere; }
+    td:last-child span { font-size:10px; }
+    .tools, .tools select, .save { font-size:12px; padding-inline:0; }
+    .tools select, .save { padding-inline:6px; margin-left:0; }
+    .cases { gap:5px; }
+  }
+</style>
