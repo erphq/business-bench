@@ -27,9 +27,11 @@ SCORER_HASH = 'b4720db00f2a55461ca70767a4baf8dd2d25aa9d301e8fe22ea13d21ccca358f'
 REMOTE = r'''
 import hashlib, json, pathlib, sys
 source, receipts = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
-for arm, label, rename, omit_cost in json.load(sys.stdin):
+for arm, label, rename, omit_cost, router in json.load(sys.stdin):
     for result_path in sorted((source / label).glob('*/result.json')):
         raw = result_path.read_bytes(); r = json.loads(raw); run_id = result_path.parent.name
+        if router != r.get('router'):
+            raise ValueError(f'Router configuration mismatch: {label}/{run_id}')
         rb = (receipts / label / (run_id + '.json')).read_bytes(); receipt = json.loads(rb)
         assert receipt['run_id'] == run_id, run_id
         assert receipt['original_result_sha256'] == hashlib.sha256(raw).hexdigest(), run_id
@@ -127,6 +129,10 @@ def verify_campaign(folder: Path):
     assert summary == json.loads((folder / 'summary.json').read_text()), 'summary.json does not match the ledger'
     provenance = json.loads((folder / 'provenance.json').read_text())
     assert provenance['campaign'] == decl['campaign'] == folder.name
+    assert provenance['repetitions'] == reps, 'Provenance repetition count differs from declaration'
+    assert provenance['included_arms'] == arms, 'Provenance arms differ from declaration'
+    configurations = {arm: cfg['configuration'] for arm, cfg in decl['arms'].items()}
+    assert provenance['configurations'] == configurations, 'Provenance configurations differ from declaration'
     assert hashlib.sha256(data).hexdigest() == provenance['ledger_sha256'], 'ledger hash'
     assert {r['scorer_manifest_sha256'] for r in rows} == {SCORER_HASH}
     scorer_fingerprint()
@@ -151,13 +157,19 @@ def verify_all():
         print('No desk campaigns under results/desk')
 
 
-def export(campaign, ssh, source, receipts):
-    folder = DESK / campaign
+def export(campaign, ssh, source, receipts, *, desk=DESK):
+    folder = desk / campaign
     decl = json.loads((folder / 'campaign.json').read_text())
-    spec = [[arm, label, cfg.get('usage_model_rename', {}), bool(cfg.get('omit_cost'))]
-            for arm, cfg in decl['arms'].items() for label in cfg.get('labels') or [cfg['label']]]
-    data = subprocess.check_output(['ssh', ssh, shlex.join(['python3', '-c', REMOTE, source, receipts])],
-                                   input=json.dumps(spec), text=True)
+    spec = []
+    for arm, cfg in decl['arms'].items():
+        config = cfg['configuration']
+        router = config if config.get('adapter') == 'harnesses/proto-router.sh' else None
+        for label in cfg.get('labels') or [cfg['label']]:
+            spec.append([arm, label, cfg.get('usage_model_rename', {}), bool(cfg.get('omit_cost')), router])
+    command = ['python3', '-c', REMOTE, str(source), str(receipts)]
+    if ssh:
+        command = ['ssh', ssh, shlex.join(command)]
+    data = subprocess.check_output(command, input=json.dumps(spec), text=True)
     rows = [json.loads(line) for line in data.splitlines()]
     other = {r['run_id'] for r in rows if r['scorer_manifest_sha256'] != SCORER_HASH}
     if other:

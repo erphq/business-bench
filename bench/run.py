@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 import argparse, concurrent.futures as cf, json, os, shutil, signal, subprocess, sys, tempfile, time
+from pathlib import Path
 import yaml
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from grade import grade  # noqa: E402
@@ -24,7 +25,24 @@ def load_tasks(tasks_root: str, which: str) -> list[str]:
         ids = want
     return ids
 
-def run_one(tasks_root: str, task_id: str, harness: str, run_idx: int, label: str, timeout_override: int | None, docker: str | None = None, cpus: str = '2', memory: str = '6g') -> dict:
+def checked_files(folder):
+    """Reject links and special files before handling a container's output on the host."""
+    folder = Path(folder)
+    if folder.is_symlink() or not folder.is_dir():
+        raise ValueError(f'Invalid output directory: {folder}')
+    files = []
+    for child in folder.rglob('*'):
+        if child.is_symlink() or not (child.is_dir() or child.is_file()):
+            raise ValueError(f'Unexpected artifact type at {child}')
+        if child.is_file():
+            files.append(child)
+    return sorted(files)
+
+
+def run_one(tasks_root: str, task_id: str, harness: str, run_idx: int, label: str, timeout_override: int | None, docker: str | None = None, cpus: str = '2', memory: str = '6g',
+            *, router: dict | None = None) -> dict:
+    if harness == 'proto-router' and not (router and docker):
+        raise ValueError('proto-router requires desk_matrix.py in Docker')
     task_dir = os.path.join(tasks_root, task_id)
     task = yaml.safe_load(open(os.path.join(task_dir, 'task.yaml')))
     run_id = f'{task_id}__{harness}__r{run_idx}'
@@ -45,7 +63,7 @@ def run_one(tasks_root: str, task_id: str, harness: str, run_idx: int, label: st
     env = dict(os.environ, BENCH_TIMEOUT_MS=str(timeout * 1000), BENCH_RUN_DIR=run_dir, BENCH_ROOT=ROOT)
     fam = HARNESS_FAMILY.get(harness, harness.split('-')[0])
     home_root = os.path.join(run_dir, 'home'); os.makedirs(home_root, exist_ok=True)
-    if fam == 'proto':
+    if fam == 'proto' and harness != 'proto-router':
         tmpl = os.path.join(ROOT, 'homes', harness)
         home = os.path.join(home_root, 'proto')
         if os.path.isdir(tmpl):
@@ -64,7 +82,11 @@ def run_one(tasks_root: str, task_id: str, harness: str, run_idx: int, label: st
                '-e', 'HOME=/run/home', '-e', 'BENCH_ROOT=/bench', '-e', f'BENCH_TIMEOUT_MS={timeout * 1000}',
                '-e', 'BENCH_PROTO_CLI=/opt/proto/index.mjs', '-e', 'CODEX_BIN=codex', '-e', 'CODEX_SANDBOX_MODE=bypass',
                '-e', 'CODEX_FAKE_HOME=/nonexistent', '-w', '/run/ws']
-        if fam == 'proto':
+        if harness == 'proto-router':
+            cmd += ['-e', 'OPENROUTER_API_KEY', '-e', f'BENCH_ROUTER_MODEL={router["model"]}',
+                    '-e', f'CACHE_BENCH_PROVIDER_ONLY={router["provider"]}',
+                    '-e', f'PROTO_REQUEST_MAX_TOKENS={router["max_tokens"]}']
+        elif fam == 'proto':
             cmd += ['-e', 'PROTO_BENCH_HOME=/run/home/proto']
         if fam == 'codex':
             codex_home = os.path.join(ROOT, 'homes', 'codex-sol')
@@ -90,6 +112,9 @@ def run_one(tasks_root: str, task_id: str, harness: str, run_idx: int, label: st
             except Exception: pass
             exit_code = p.wait()
     wall = round(time.time() - t0, 1)
+    if router:
+        checked_files(ws)
+        checked_files(out)
     g = grade(task_dir, ws)
     u = EXTRACTORS.get(fam, lambda ws, out: {})(ws, out)
     prices = json.load(open(os.path.join(ROOT, 'bench', 'prices.json')))
@@ -97,9 +122,13 @@ def run_one(tasks_root: str, task_id: str, harness: str, run_idx: int, label: st
            'started_utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(t0)),
            'exit_code': exit_code, 'timed_out': timed_out, 'wall_s': wall, 'passed': g['passed'],
            'checks': g['checks'], 'grader_errors': g.get('grader_errors', []),
-           'usage': u, 'cost_usd': cost_usd(u, prices) if u else None,
+           'usage': u, 'cost_usd': cost_usd(u, prices) if u and not router else None,
            'work_dir': run_dir}
-    json.dump(res, open(os.path.join(run_dir, 'result.json'), 'w'), indent=2)
+    if router:
+        res['router'] = router
+    # The adapter has write access to the run directory. Never follow a result file it left there.
+    with open(os.path.join(run_dir, 'result.json'), 'x') as result_file:
+        json.dump(res, result_file, indent=2)
     # Keep everything (workspace, logs, per-run home) under results/ for trajectory analysis.
     os.makedirs(os.path.dirname(final_dir), exist_ok=True)
     shutil.move(run_dir, final_dir)
