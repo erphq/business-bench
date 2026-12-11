@@ -29,3 +29,9 @@ Compare the measured setups descriptively. Task exposure, provider, sampling and
 - In `site/`, run `bun install --frozen-lockfile`, `python3 scripts/export_tasks.py --check`, `bun test` and `bun run deploy:dry-run`. Preview with `bun run preview`. Check desktop and phone layouts, links, downloads, restored selections, missing costs and tied ranks. After deploying `businessbench-site`, recheck the public URLs and chart files.
 
 See the [progress log](../STATUS.md#leaderboard-progress) for current coverage.
+
+### Browser and deployment checks
+
+With Python Playwright and its Chromium browser installed, run `python3 scripts/check_comparisons.py http://127.0.0.1:4321` from `site/` against the preview, then repeat against `https://businessbench.org` after deployment. The checks exercise links, clipboard content, downloads, sorting and mobile layout. Update the expected values against the ledgers when a campaign is released.
+
+For a code or asset update with the existing Worker domains unchanged, use the [Wrangler version commands](https://developers.cloudflare.com/workers/wrangler/commands/workers/#versions) from `site/`. Run `bunx wrangler versions upload --config wrangler.jsonc` and use the returned version ID in `bunx wrangler versions deploy VERSION_ID@100% --config wrangler.jsonc`. Check `bunx wrangler deployments list` and the public site. Route changes are separate. A general `wrangler deploy` can update the Worker before reporting a zone route permission error.

@@ -12,6 +12,7 @@ Neither label establishes independent review or deployment readiness.
 - Assigned 132 tasks by business operation. Accounting has 50, procurement 15, inventory 9, manufacturing 2, sales 26, HR 17 and finance 13. The other 55 remain in the file views. Manufacturing has four setups tied on six attempts each.
 - Generated 62 comparison pages with matching downloadable PNGs and social previews, plus 16 CSV exports. Checked desktop and mobile layouts, sorting, highlighting, sharing and downloads.
 - Validated the planned routes for 24 models, including 14 open-weight models. A complete run would take 13,464 attempts. No new model results have been published. Execution requires a Linux Docker host, the Proto bundle, a benchmark-owned OpenRouter key and a spending limit.
+- Deployed to `businessbench-site` on the existing domains. Verified all 62 comparison URLs, 62 charts, 62 link previews and 16 CSV files against the build. The browser checks passed on the live site at 1440 and 390 pixels and with JavaScript disabled.
 
 ## Published evidence
 

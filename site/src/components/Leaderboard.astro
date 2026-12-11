@@ -62,7 +62,8 @@ const current = (id: string) => group === id ? "page" : undefined;
   <div class="actions">
     <nav class="key" aria-label="Highlight a model">
       {options.slice(1).map(o => <a href={o.model === focus ? options[0].path : o.path} aria-current={focus === o.model ? "page" : undefined}
-        title={o.model === focus ? "Clear highlight" : "Highlight " + o.model}>
+        title={o.model === focus ? "Clear highlight" : "Highlight " + o.model}
+        aria-label={o.model === focus ? "Clear highlight for " + o.model : "Highlight " + o.model}>
         <i style={`--color:${modelColor(o.model)}`}></i>{o.model}{o.model === focus && <Icon name="close" size={14}/>}
       </a>)}
     </nav>
@@ -110,7 +111,7 @@ const current = (id: string) => group === id ? "page" : undefined;
   <p class="notes">Each setup pairs a model and agent in one campaign. A pass requires every mandatory check.
     Time and cost are per attempt. Machine load varied. Costs use recorded token counts and API list prices.
     {rows.some(r => r.cost === null) && " A dash means no cost was published."}
-    <a href={pilot ? "/process#campaign" : "/methods"}>How we measure</a>
+    {" "}<a href={pilot ? "/process#campaign" : "/methods"}>How we measure</a>
   </p>
   <details class="poster">
     <summary>Pass rate vs. cost <Icon name="down" size={20}/></summary>
@@ -127,8 +128,12 @@ const current = (id: string) => group === id ? "page" : undefined;
 
 <script>
   // Preserve the chosen metric and sort when opening or sharing a highlight.
-  const params = new URLSearchParams(location.search);
-  for (const name of Array.from(params.keys())) if (!["metric", "sort"].includes(name)) params.delete(name);
+  const query = new URLSearchParams(location.search);
+  const params = new URLSearchParams();
+  const metric = query.get("metric");
+  const sort = query.get("sort");
+  if (metric === "seconds" || metric === "cost") params.set("metric", metric);
+  if (sort && /^-?(rate|seconds|cost)$/.test(sort)) params.set("sort", sort);
   const syncView = () => {
     const search = params.size ? "?" + params.toString() : "";
     history.replaceState(null, "", location.pathname + search + location.hash);
@@ -167,26 +172,27 @@ const current = (id: string) => group === id ? "page" : undefined;
   const order = params.get("sort");
   if (order) {
     const ascending = !order.startsWith("-");
-    const sort = Array.from(buttons).find(b => b.dataset.sort === order.replace(/^-/, ""));
-    if (sort) {
-      sort.closest("th")!.setAttribute("aria-sort", ascending ? "descending" : "ascending");
-      sort.click();
+    const active = Array.from(buttons).find(b => b.dataset.sort === order.replace(/^-/, ""));
+    if (active) {
+      active.closest("th")!.setAttribute("aria-sort", ascending ? "descending" : "ascending");
+      active.click();
     }
   }
 
   const share = document.querySelector<HTMLButtonElement>("#share-link")!;
   share.hidden = false;
   share.addEventListener("click", async () => {
-    const url = new URL(location.pathname + location.search, location.origin).href;
+    const url = new URL(location.pathname, location.origin);
+    url.search = params.toString();
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(url.href);
       share.querySelector("span")!.textContent = "Link copied";
       setTimeout(() => share.querySelector("span")!.textContent = "Share", 2200);
     } catch {
       const fallback = document.getElementById("copy-fallback")!;
       fallback.hidden = false;
       const input = fallback.querySelector("input")!;
-      input.value = url;
+      input.value = url.href;
       input.select();
     }
   });
