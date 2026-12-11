@@ -163,7 +163,7 @@ def export(campaign, ssh, source, receipts, *, desk=DESK):
     spec = []
     for arm, cfg in decl['arms'].items():
         config = cfg['configuration']
-        router = config if config.get('adapter') == 'harnesses/proto-router.sh' else None
+        router = config if config.get('adapter') in ('harnesses/proto-router.sh', 'harnesses/reference-router.sh') else None
         for label in cfg.get('labels') or [cfg['label']]:
             spec.append([arm, label, cfg.get('usage_model_rename', {}), bool(cfg.get('omit_cost')), router])
     command = ['python3', '-c', REMOTE, str(source), str(receipts)]

@@ -89,6 +89,7 @@ test("focused comparisons keep price and rank tied to the actual setup", () => {
 
 test("published router campaigns use verified model IDs even for a reused cell name", () => {
   const declared = { adapter: "harnesses/proto-router.sh", model: "example/model", provider: "example" };
+  expect(campaignArm("reference-router-example", { ...declared, adapter:"harnesses/reference-router.sh" }).system).toBe("Reference / example/model");
   expect(campaignArm("proto-glm", declared).system).toBe("Proto / example/model");
   expect(() => campaignArm("proto-router-example", {...declared, model: ""})).toThrow();
 });

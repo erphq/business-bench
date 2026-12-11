@@ -44,7 +44,9 @@ def select(names, available):
     return selected
 
 
-def plan(label, cells, tasks, runs):
+def plan(label, cells, tasks, runs, harness='reference'):
+    if harness not in ('reference', 'proto'):
+        raise ValueError('Unknown matrix harness')
     if not re.fullmatch('[a-z0-9][a-z0-9-]{0,47}', label) or label in ('latest', 'process', 'desk'):
         raise ValueError('Choose a fresh lower-case campaign label with up to 48 letters, digits or dashes')
     if runs < 1:
@@ -59,16 +61,16 @@ def plan(label, cells, tasks, runs):
         row = catalog[name]
         if not re.fullmatch('[a-z0-9-]+', name) or not re.fullmatch(r'[a-z0-9.-]+/[a-z0-9.-]+', row['model']):
             raise ValueError('Invalid cell name or model ID')
-        arms['proto-router-' + name] = dict(label=f'{label}-{name}', omit_cost=True, configuration=dict(
-            **row, system='Proto', adapter='harnesses/proto-router.sh', gateway='OpenRouter',
+        arms[f'{harness}-router-{name}'] = dict(label=f'{label}-{name}', omit_cost=True, configuration=dict(
+            **row, system=harness.title(), adapter=f'harnesses/{harness}-router.sh', gateway='OpenRouter',
             reasoning='high requested', max_tokens=MAX_TOKENS, max_iterations=150, concurrency=1,
             cpus='2', memory='6g', timeout='task.yaml timeout_s or 1200 s, plus 60 s shutdown allowance',
-            home='fresh container directory, no supplied skills'))
-    return dict(campaign=label, track='desk', repetitions=runs, tasks=ids, arms=arms,
+            home='fresh container per Python call' if harness == 'reference' else 'fresh container directory, no supplied skills'))
+    return dict(campaign=label, harness=harness, track='desk', repetitions=runs, tasks=ids, arms=arms,
                 attempts=len(ids) * runs * len(arms), source_manifest_sha256=sha(release_manifest.OUT),
                 scorer_manifest_sha256=desk.SCORER_HASH,
                 cost_note='No verified prices for these routes. Costs are withheld.',
-                usage_note='Proto provider traces. Audit request coverage and the actual route before publication.',
+                usage_note='Provider traces. Audit request coverage and the actual route before publication.',
                 limitations='Public tasks with repeated fixed inputs. Provider behavior and load can vary.',
                 exclusions='No retries or excluded attempts.')
 
@@ -87,20 +89,24 @@ def check_routes(spec):
         if not item or item['canonical_slug'] != config['revision'] or item['is_open_weight'] != config['open_weight']:
             raise ValueError(f'Missing or changed model metadata for {model}. Review catalog before running.')
         endpoints = fetch(f'/{model}/endpoints')['endpoints']
-        if not any(e['tag'] == config['provider'] and e['status'] == 0
-                   and (e['max_completion_tokens'] or 0) >= config['max_tokens']
-                   and {'tools', 'reasoning', 'max_tokens'} <= set(e['supported_parameters']) for e in endpoints):
+        endpoint = next((e for e in endpoints if e['tag'] == config['provider'] and e['status'] == 0
+                         and (e['max_completion_tokens'] or 0) >= config['max_tokens']
+                         and {'tools', 'reasoning', 'max_tokens'} <= set(e['supported_parameters'])), None)
+        if not endpoint or not endpoint.get('provider_name'):
             raise ValueError(f'Route unavailable or incompatible for {model} on {config["provider"]}')
+        if config.setdefault('provider_name', endpoint['provider_name']) != endpoint['provider_name']:
+            raise ValueError(f'Changed serving provider for {model}')
 
 
 def write_receipt(folder, destination, config):
     path = folder / 'result.json'
     row = json.loads(path.read_text())
-    run_id = f"{row['task']}__proto-router__r{row['run']}"
+    adapter = Path(config['adapter']).stem
+    run_id = f"{row['task']}__{adapter}__r{row['run']}"
     if row['run_id'] != folder.name or folder.name != run_id or row['router'] != config:
         raise ValueError(f'Attempt identity mismatch at {folder}')
-    observed = {name.removeprefix('custom::') for name in row['usage']['by_model']}
-    if not row['usage']['input'] or observed != {config['model']}:
+    observed = {name.removeprefix('custom::') for name in row['usage'].get('by_model', {})}
+    if not row['usage'].get('input') or observed != {config['model']}:
         raise ValueError(f'Missing usage or unexpected model for {run_id}. Inspect traces before continuing.')
     ws = folder / 'ws'
     files = {p.relative_to(ws).as_posix(): sha(p) for p in run.checked_files(ws)}
@@ -140,6 +146,7 @@ def execute(spec, image, recalc):
     for arm in spec['arms'].values():
         arm['configuration'].update(bench_commit=revision, image_id=agent,
                                     recalc_image_id=os.environ['BENCH_RECALC_DOCKER_IMAGE'])
+    check_routes(spec)
     root = RESULTS / spec['campaign']
     receipts = root / 'receipts'
     root.mkdir(mode=0o700)
@@ -150,12 +157,13 @@ def execute(spec, image, recalc):
     save(root / 'plan.json', dict(spec, started_utc=start))
     # Keep the same task and repetition adjacent across all models.
     for rep in range(1, spec['repetitions'] + 1):
-        check_routes(spec)
+        if rep > 1:
+            check_routes(spec)
         for task in spec['tasks']:
             for arm in spec['arms'].values():
                 label, config = arm['label'], arm['configuration']
                 print(f'{label} {task} repetition {rep}', flush=True)
-                row = run.run_one(str(TASKS), task, 'proto-router', rep, label, None, agent,
+                row = run.run_one(str(TASKS), task, Path(config['adapter']).stem, rep, label, None, agent,
                                   config['cpus'], config['memory'], router=config)
                 write_receipt(RESULTS / label / row['run_id'], receipts / label, config)
     if set(spec['tasks']) == desk.expected_tasks():
@@ -178,11 +186,12 @@ def main():
     action = ap.add_mutually_exclusive_group()
     action.add_argument('--check-routes', action='store_true', help='verify public provider metadata without inference')
     action.add_argument('--execute', type=int, metavar='N', help='billable run, N must equal the planned attempt count')
-    ap.add_argument('--image', default='business-bench:release-proto')
+    ap.add_argument('--harness', choices=['reference', 'proto'], default='reference')
+    ap.add_argument('--image', help='override the selected harness Docker image')
     ap.add_argument('--recalc', default='bench-recalc:release')
     args = ap.parse_args()
     try:
-        spec = plan(args.label, args.cells, args.tasks, args.runs)
+        spec = plan(args.label, args.cells, args.tasks, args.runs, args.harness)
         if args.execute is None:
             if args.check_routes:
                 check_routes(spec)
@@ -190,7 +199,8 @@ def main():
         elif args.execute != spec['attempts']:
             ap.error(f"Planned {spec['attempts']} attempts, received --execute {args.execute}")
         else:
-            execute(spec, args.image, args.recalc)
+            image = 'business-bench:release' + ('-proto' if args.harness == 'proto' else '')
+            execute(spec, args.image or image, args.recalc)
     except (ValueError, OSError) as exc:
         ap.error(str(exc))
 

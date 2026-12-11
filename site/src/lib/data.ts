@@ -149,11 +149,13 @@ export function deskCampaignLabels(): string[] {
 // Router campaigns declare the provider and exact model ID. Resolve these
 // from the published configuration even if a short cell name is reused.
 export function campaignArm(id: ArmId, config: Record<string, unknown>): Arm {
-  if (config.adapter !== "harnesses/proto-router.sh") return armMeta(id);
+  const reference = config.adapter === "harnesses/reference-router.sh";
+  if (!reference && config.adapter !== "harnesses/proto-router.sh") return armMeta(id);
   const { model, provider } = config;
   if (typeof model !== "string" || !model || typeof provider !== "string" || !provider)
     throw new Error("Missing model or provider in published configuration " + id);
-  return { id, system: "Proto / " + model, model, short: model, harness: "Proto CLI",
+  const agent = reference ? "Reference" : "Proto";
+  return { id, system: agent + " / " + model, model, short: model, harness: reference ? "Reference agent" : "Proto CLI",
     route: "OpenRouter via " + provider, slot: 1 };
 }
 const _desk: Record<string, DeskCampaign> = Object.create(null);

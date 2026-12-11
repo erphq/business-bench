@@ -57,9 +57,9 @@ class DeskMatrixTests(unittest.TestCase):
 
     def test_route_or_revision_drift(self):
         plan = matrix.plan('check', 'astra', 'address-standardize', 1)
-        c = plan['arms']['proto-router-astra']['configuration']
+        c = plan['arms']['reference-router-astra']['configuration']
         catalog = [{'id': c['model'], 'canonical_slug': c['revision'], 'is_open_weight': c['open_weight']}]
-        route = dict(tag=c['provider'], status=0, max_completion_tokens=c['max_tokens'],
+        route = dict(provider_name='OpenAI', tag=c['provider'], status=0, max_completion_tokens=c['max_tokens'],
                      supported_parameters=['tools', 'reasoning', 'max_tokens'])
         with patch.object(matrix, 'fetch', side_effect=[catalog, {'endpoints': [route]}]):
             matrix.check_routes(plan)
@@ -110,7 +110,7 @@ print(home)
             matrix.save(root / 'fixture/campaign.json', plan)
             for i, arm in enumerate(plan['arms'].values()):
                 cfg, label = arm['configuration'], arm['label']
-                run_id = task + '__proto-router__r1'
+                run_id = task + '__reference-router__r1'
                 folder = root / label / run_id
                 source = 'workspace' if i else 'reference_solution'
                 shutil.copytree(matrix.TASKS / task / source, folder / 'ws')
@@ -140,7 +140,7 @@ print(home)
             provenance.write_text(json.dumps(original))
             # Repetitions have identical raw IDs across models. A label swap must fail.
             command = [sys.executable, '-c', matrix.desk.REMOTE, str(root), str(root / 'receipts')]
-            swapped = [['proto-router-astra', label, {}, True, plan['arms']['proto-router-astra']['configuration']]]
+            swapped = [['reference-router-astra', label, {}, True, plan['arms']['reference-router-astra']['configuration']]]
             export = subprocess.run(command, input=json.dumps(swapped), capture_output=True, text=True)
             self.assertNotEqual(export.returncode, 0)
             self.assertIn('Router configuration mismatch', export.stderr)

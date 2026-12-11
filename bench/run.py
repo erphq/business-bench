@@ -41,8 +41,8 @@ def checked_files(folder):
 
 def run_one(tasks_root: str, task_id: str, harness: str, run_idx: int, label: str, timeout_override: int | None, docker: str | None = None, cpus: str = '2', memory: str = '6g',
             *, router: dict | None = None) -> dict:
-    if harness == 'proto-router' and not (router and docker):
-        raise ValueError('proto-router requires desk_matrix.py in Docker')
+    if harness in ('reference-router', 'proto-router') and not (router and docker):
+        raise ValueError(f'{harness} requires desk_matrix.py in Docker')
     task_dir = os.path.join(tasks_root, task_id)
     task = yaml.safe_load(open(os.path.join(task_dir, 'task.yaml')))
     run_id = f'{task_id}__{harness}__r{run_idx}'
@@ -73,7 +73,13 @@ def run_one(tasks_root: str, task_id: str, harness: str, run_idx: int, label: st
         env['PROTO_BENCH_HOME'] = home
     adapter = os.path.join(ROOT, 'harnesses', f'{harness}.sh')
     cname = f'bench-{label}-{run_id}'.replace('_', '-')[:120]
-    if docker:
+    if harness == 'reference-router':
+        # Only the trusted transport runs here. Every Python tool runs in a separate networkless container.
+        if sys.platform != 'linux' or router.get('image_id') != docker:
+            raise ValueError('Reference harness requires the declared Linux Docker image')
+        env.update(BENCH_REFERENCE_CONFIG=json.dumps(router), BENCH_CONTAINER_NAME=cname, BENCH_PYTHON=sys.executable)
+        cmd = [adapter, ws, prompt_file, out]
+    elif docker:
         # The container is the sandbox: workspace and per-run home are bind-mounted at /run,
         # the adapters read-only at /bench/harnesses, the process runs as the host uid.
         cmd = ['docker', 'run', '--rm', '--name', cname, '--cpus', cpus, '--memory', memory, '--pids-limit', '4096',
@@ -116,7 +122,12 @@ def run_one(tasks_root: str, task_id: str, harness: str, run_idx: int, label: st
         checked_files(ws)
         checked_files(out)
     g = grade(task_dir, ws)
-    u = EXTRACTORS.get(fam, lambda ws, out: {})(ws, out)
+    if harness == 'reference-router':
+        usage_file = Path(out) / 'usage.json'
+        timed_out = timed_out or exit_code == 124
+        u = json.loads(usage_file.read_text()) if exit_code in (0, 124) and usage_file.is_file() else {}
+    else:
+        u = EXTRACTORS.get(fam, lambda ws, out: {})(ws, out)
     prices = json.load(open(os.path.join(ROOT, 'bench', 'prices.json')))
     res = {'run_id': run_id, 'task': task_id, 'category': task.get('category'), 'harness': harness, 'run': run_idx,
            'started_utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(t0)),
