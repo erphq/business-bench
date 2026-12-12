@@ -42,25 +42,25 @@ const key=id=>({'astra':'#5432cc','sonnet':'#b14b1c','fable':'#b14b1c','neon':'#
 const serif='BBSerif';
 function render(price) {
  const field=price?'cost':'time',lo=price ? .007 : 8,hi=price?1:140;
- const X=t=>L+(R-L)*Math.log(hi/t)/Math.log(hi/lo);
+ const X=t=>L+(R-L)*Math.log(price ? t/lo : hi/t)/Math.log(hi/lo);
  const Y=p=>T+(B-T)*(1-p)/.50;
  const x0=X(price ? .10 : 30),y0=Y(.8);
  const data=models.map(d=>({...d,x:X(d[field]),y:Y(d.pass_rate)}));
  const front=data.filter(d=>!data.some(e=>e[field]<=d[field] && e.n>=d.n && (e[field]<d[field]||e.n>d.n))).sort((a,b)=>a.x-b.x);
- const axis=price?'LOWER COST PER PASSED TASK':'FASTER MEDIAN RESPONSE';
+ const axis=price?'COST PER PASSED TASK (US CENTS)':'FASTER MEDIAN RESPONSE';
  const elements=['<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-labelledby="title summary">',
  '<title id="title">Seven AI models on '+n+' business tasks</title><desc id="summary">'+data.map(d=>esc(d.name+' passed '+d.n+' of '+n+', '+cents(d.cost)+' per pass, '+med(d)+' median, '+d.met+' checks verified and '+d.ungraded+' ungraded.')).join(' ')+'</desc>',
  '<defs><style>@font-face{font-family:BB;src:url(data:font/woff2;base64,'+font('inter')+');font-weight:100 900}@font-face{font-family:BBSerif;src:url(data:font/woff2;base64,'+font('source-serif-4')+');font-weight:200 900} text{font-variant-numeric:tabular-nums}</style>',
- '<linearGradient id="focus" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="#f6fafa"/><stop offset="100%" stop-color="#daf6ed"/></linearGradient></defs>',
+ '<linearGradient id="focus" x1="'+(price?100:0)+'%" y1="100%" x2="'+(price?0:100)+'%" y2="0%"><stop offset="0%" stop-color="#f6fafa"/><stop offset="100%" stop-color="#daf6ed"/></linearGradient></defs>',
  rect(0,0,W,H,'white'),fs.readFileSync(site+'/public/favicon.svg','utf8').trim().replace('<svg ','<svg x="63" y="38" width="41" height="41" '),
  txt(119,71,'Business Bench',38,565,ink,'start',-1.5,serif),
  txt(W-63,69,'11 Dec 2026     /     businessbench.org',24,505,muted,'end',-.4),
  txt(60,158,'Seven AI models on '+n+' business tasks',67,530,ink,'start',-2.7,serif),
  txt(64,205,'OpenRouter'+'   ·   '+(data.length*n)+' matched attempts   ·   One reply per task   ·   No tools   ·   32,768-token limit',25,470,muted,'start',-.4),
  txt(66,265,'TASK COMPLETION  ↑',19,710,muted,'start',1.3),
- txt(R,265,price?'HIGHER COMPLETION  +  LOWER PRICE  ↗':'HIGHER COMPLETION  +  FASTER RESPONSE  ↗',19,710,teal,'end',1.25),
- rect(x0,T,R-x0,y0-T,'url(#focus)')];
- const ticks=price?[1,.7,.5,.3,.2,.15,.1,.07,.05,.03,.02,.015,.01,.007]:[140,100,80,60,45,30,20,15,10,8];
+ txt(R,265,price?'↖  HIGHER COMPLETION  +  LOWER COST':'HIGHER COMPLETION  +  FASTER RESPONSE  ↗',19,710,teal,'end',1.25),
+ rect(price?L:x0,T,price?x0-L:R-x0,y0-T,'url(#focus)')];
+ const ticks=price?[.007,.01,.015,.02,.03,.05,.07,.1,.15,.2,.3,.5,.7,1]:[140,100,80,60,45,30,20,15,10,8];
  for(const v of ticks){
    const x=X(v),active=Math.abs(x-x0)<.01;
    elements.push(line(x,T,x,B,active?'#65a89b':grid,active?1.8:1.2),txt(x,B+39,price?Number((v*100).toFixed(2))+'¢':v+' s',22,active?720:510,active?teal:muted,'middle'));
@@ -72,7 +72,8 @@ function render(price) {
   let curve='M '+front[0].x+' '+front[0].y;
   for(let i=1;i<front.length;i++){
    const a=front[i-1],b=front[i],dx=b.x-a.x,dy=b.y-a.y;
-   curve+=' C '+[a.x+.42*dx,a.y+.13*dy,b.x-.32*dx,b.y-.54*dy,b.x,b.y].join(' ');
+   const control=price?[a.x+.32*dx,a.y+.54*dy,b.x-.42*dx,b.y-.13*dy]:[a.x+.42*dx,a.y+.13*dy,b.x-.32*dx,b.y-.54*dy];
+   curve+=' C '+[...control,b.x,b.y].join(' ');
   }
   elements.push('<path d="'+curve+'" stroke="#7f67d0" stroke-dasharray="9 7" stroke-linecap="round" stroke-width="3.3" fill="none"/>',
     line(1310,145,1375,145,'#7f67d0',3.3,'stroke-dasharray="9 7"'),txt(1392,154,price?'Cost frontier':'Speed frontier',25,605,ink));
@@ -81,15 +82,15 @@ function render(price) {
    const {x,y,id,name,met,ungraded}=d;
    // Label offsets for the frozen study. Points always retain their measured coordinates.
    const layouts=price?{
-      astra:[30,-82,'start'],neon:[-35,-34,'end'],fable:[-32,12,'end'],sonnet:[-33,7,'end'],
-      'deepseek-flash':[130,-110,'end'],kimi:[34,3,'start'],'qwen-35b':[-34,7,'end']
+      astra:[-30,-82,'end'],neon:[35,-34,'start'],fable:[32,12,'start'],sonnet:[33,7,'start'],
+      'deepseek-flash':[-130,-110,'start'],kimi:[-34,3,'end'],'qwen-35b':[34,7,'start']
    }:{
       astra:[-34,32,'end'],neon:[-34,-10,'end'],fable:[-33,5,'end'],sonnet:[-33,35,'end'],
       'deepseek-flash':[-34,20,'end'],kimi:[34,12,'start'],'qwen-35b':[34,7,'start']
    };
    const [dx,dy,anc]=layouts[id],xx=x+dx,yy=y+dy;
    const color=key(id);
-   const bg=xx>x0&&yy<y0?'#eef9f5':'#fff';
+   const bg=(price?xx<x0:xx>x0)&&yy<y0?'#eef9f5':'#fff';
    const halo='paint-order="stroke" stroke="'+bg+'" stroke-width="6" stroke-linejoin="round"';
    const title=name+'  ·  '+pct(d);
    if(dy< -90)elements.push(line(x,y-19,x,yy+73,'#91a2b7',1.6));

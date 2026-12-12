@@ -49,15 +49,18 @@ export function buildFrontier(root:HTMLElement){
     const mobile=w<690;
     const left=mobile?37:57,right=w-(mobile?14:22),top=mobile?21:25,bottom=h-32;
     const price=axis==="cost",min=price ? .007 : 8,max=price ? .65 : 120;
-    const x=(v:number)=>left+Math.log(max/v)/Math.log(max/min)*(right-left);
+    const x=(v:number)=>left+Math.log(price ? v/min : max/v)/Math.log(max/min)*(right-left);
     const y=(v:number)=>bottom-(v-.5)*2*(bottom-top);
     const limit=price ? .10 : 30,threshold=x(limit),target=y(.8);
     const size=mobile?10:12;
-    const p=points.map((d,i)=>({d,button:buttons[i],x:x(price?d.cost:d.time),y:y(d.n/d.tasks)}));
+    const p=points.map((d,i)=>{
+      const value=price?d.cost:d.time;
+      return {d,button:buttons[i],value,x:x(value),y:y(d.n/d.tasks)};
+    });
     // Find actual observed options dominated by no other model along the two displayed axes.
-    const front=p.filter(a=>!p.some(b=>b.x>=a.x&&b.y<=a.y&&(b.x>a.x||b.y<a.y))).sort((a,b)=>a.x-b.x);
-    const grid=[`<rect x="${threshold}" y="${top}" width="${right-threshold}" height="${target-top}" fill="#eaf8f3"/>`];
-    const ticks=price?(mobile?[.5,.1,.03,.01]:[.5,.3,.2,.1,.05,.03,.02,.01]):(mobile?[100,60,30,15,9]:[100,75,60,45,30,20,15,10,8]);
+    const front=p.filter(a=>!p.some(b=>b.value<=a.value&&b.d.n>=a.d.n&&(b.value<a.value||b.d.n>a.d.n))).sort((a,b)=>a.x-b.x);
+    const grid=[`<rect x="${price?left:threshold}" y="${top}" width="${price?threshold-left:right-threshold}" height="${target-top}" fill="#eaf8f3"/>`];
+    const ticks=price?(mobile?[.01,.03,.1,.5]:[.01,.02,.03,.05,.1,.2,.3,.5]):(mobile?[100,60,30,15,9]:[100,75,60,45,30,20,15,10,8]);
     for(const t of ticks){
       grid.push(line(x(t),top,x(t),bottom,limit===t?"#94c4bc":"#e2e7f0"),label(x(t),bottom+21,price?Math.round(t*100)+"¢":t+"s",size));
     }
@@ -69,13 +72,15 @@ export function buildFrontier(root:HTMLElement){
       let path="M"+front[0].x+" "+front[0].y;
       for(let i=1;i<front.length;i++){
         const a=front[i-1],b=front[i],dx=b.x-a.x,dy=b.y-a.y;
+        // Mirror the control points when the lower value is on the left.
+        const [cx1,cy1,cx2,cy2]=price?[.32,.54,.6,.89]:[.4,.11,.68,.46];
         // Sample the same Bezier for label placement, keeping the frontier legible.
         for(let k=0;k<=48;k++){
           const t=k/48,u=1-t;
           const progress=(first:number,second:number)=>3*u*u*t*first+3*u*t*t*second+t*t*t;
-          curve.push({x:a.x+dx*progress(.4,.68)-2,y:a.y+dy*progress(.11,.46)-2,w:4,h:4});
+          curve.push({x:a.x+dx*progress(cx1,cx2)-2,y:a.y+dy*progress(cy1,cy2)-2,w:4,h:4});
         }
-        path+=" C"+[a.x+.4*dx,a.y+.11*dy,b.x-.32*dx,b.y-.54*dy,b.x,b.y].join(" ");
+        path+=" C"+[a.x+cx1*dx,a.y+cy1*dy,a.x+cx2*dx,a.y+cy2*dy,b.x,b.y].join(" ");
       }
       grid.push(`<path stroke="#7651c2" stroke-width="2.2" stroke-dasharray="6 5" stroke-linecap="round" fill="none" d="${path}"/>`);
     }
@@ -115,10 +120,10 @@ export function buildFrontier(root:HTMLElement){
       tag.style.top=(best.y-a.y+button.offsetHeight/2)+"px";
     }
     svg.innerHTML=grid.join("");
-    guide.textContent="Higher means more tasks completed. Further right means "+(price?"lower cost.":"faster responses.");
-    el(".axis-title").textContent=price?"Lower cost per pass →":"Faster median response →";
+    guide.textContent="Higher means more tasks completed. "+(price?"Costs increase from left to right.":"Further right means faster responses.");
+    el(".axis-title").textContent=price?"Cost per pass (US cents) →":"Faster median response →";
     const suitable=points.filter(d=>d.n/d.tasks>=.8&&(price?d.cost:d.time)<=limit);
-    el("[data-best]").textContent=(price?"Lower cost":"Faster responses")+" · More passes ↗";
+    el("[data-best]").textContent=price?"↖ Lower cost · More passes":"Faster responses · More passes ↗";
     el(".target").textContent="Green zone · "+suitable.length+" models reached 80% completion "+(price?"at 10¢ or less per pass.":"with a median response time of 30s or less.")+
       (front.length>1?" The dashed line connects the best observed trade-offs.":"")+" The horizontal scale is logarithmic.";
     const asset=price?"/study-104.png":"/study-104-speed.png";

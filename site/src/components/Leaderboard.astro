@@ -28,7 +28,7 @@ const total = rows.reduce((n,r) => n + r.attempts, 0);
 const tabs = [{ id:"all", label:"All file tasks" }, ...processGroups];
 const metrics = ["rate", "seconds", "cost"] as const;
 const home = group === "all" && !focus;
-const title = home ? "Benchmark results" : pilot ? "ERP pilot" : group === "all" ? "AI models for business" : label + " leaderboard";
+const title = home ? "Archived agent benchmarks" : pilot ? "ERP pilot" : group === "all" ? "AI models for business" : label + " leaderboard";
 const summary = pilot ? "Agents completed workflows in a simulated ERP. This local pilot is provisional and awaits practitioner review." :
   process?.description ?? (category ? `Compare agents by pass rate, time and cost on ${category.label.toLowerCase()} tasks.` :
   "Compare how often each model and agent passed every required check, then review time and cost.");

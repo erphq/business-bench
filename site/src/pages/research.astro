@@ -61,6 +61,7 @@ const chargeback = pilotTasks.findIndex(t=>t.id==="chargeback-tracker");
       <a class="graphic" href="/study-104.png" download><img src="/study-104.png" width="3480" height="2540" alt="All models on 104 tasks by completion and cost per pass, with response times and checks met."/></a>
       <h2>Does the same score mean the same work?</h2>
       <p>Claude Sonnet 5.5 and DeepSeek V4.1 Flash 1017 each passed {sonnet104.passed} tasks. They agreed on {both104} successes. Each solved {sonnet104.passed-both104} tasks the other missed. <a href="/completion/104#head-to-head">See which tasks separated them →</a></p>
+      <p>The tie is sensitive to punctuation. When we changed curly apostrophes to straight ones in copies of the responses, one DeepSeek letter passed an extra check. The <a href="/completion/104#sensitivity">grading audit</a> explains why we report the original result.</p>
       <p>Sonnet took {sonnet104.median.toFixed(1)} seconds at the median, compared with {flash104.median.toFixed(1)} for DeepSeek. DeepSeek cost {money(flash104.costPerPass)} per successful task, compared with {money(sonnet104.costPerPass)} for Sonnet. Both prices include failed attempts.</p>
       <h2>Which model fits a tight deadline or budget?</h2>
       <p>{fast104.name} responded fastest at the median ({fast104.median.toFixed(1)} seconds) and completed {fast104.passed}/104 tasks. {low104.name} had the lowest cost per pass ({money(low104.costPerPass)}) and completed {low104.passed}/104. These are observed request times and charges. Provider load and caching varied.</p>

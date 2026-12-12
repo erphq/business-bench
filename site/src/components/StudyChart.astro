@@ -16,7 +16,7 @@ const leader=points[0],fastest=points.reduce((a,b)=>a.time<b.time?a:b);
 <section id="chart" class="nums" data-frontier={JSON.stringify(points)}>
   <div class="headline">
     <div>
-      <div class="kicker">Latest study &nbsp;·&nbsp; {studyDate} &nbsp;·&nbsp; {points.length} models</div>
+      <div class="kicker">{studyDate} · {points.length} models · One attempt per task</div>
       <Heading>AI performance on {tasks} business tasks</Heading>
     </div>
     <div class="plot-links">
@@ -32,18 +32,18 @@ const leader=points[0],fastest=points.reduce((a,b)=>a.time<b.time?a:b);
       <button type="button" data-axis="cost" aria-pressed="true">Cost per pass</button>
       <button type="button" data-axis="time" aria-pressed="false">Response time</button>
     </div>
-    <p class="guide">Higher means more tasks completed. Further right means lower cost.</p>
+    <p class="guide">Higher means more tasks completed. Costs increase from left to right.</p>
   </div>
   <a data-fallback href="/study-104.png"><img src="/study-104.png" width="3480" height="2540" alt="Completion against cost per pass, with time and mandatory checks for every model. See the rankings below."/></a>
   <div class="interactive" hidden>
-    <div class="axes"><strong>Tasks passed ↑</strong><span data-best>Lower cost · More passes ↗</span></div>
+    <div class="axes"><strong>Tasks passed ↑</strong><span data-best>↖ Lower cost · More passes</span></div>
     <div class="field" role="group" aria-label="Select a model to see its results">
       <svg aria-hidden="true"></svg>
       {points.map(d=><button data-point={d.id} type="button" aria-label={d.name+", "+d.n+" of "+tasks+" passed"} aria-pressed="false">
         <i></i><span class="label"><b>{d.name}</b><span class="score"></span></span>
       </button>)}
     </div>
-    <div class="axis-title">Lower cost per pass →</div>
+    <div class="axis-title">Cost per pass (US cents) →</div>
     <div class="detail">
       <a class="selected-model" href="/completion/104#study-evidence"></a>
       <div><span>Tasks passed</span><b data-passes></b></div>

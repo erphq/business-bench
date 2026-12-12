@@ -80,12 +80,52 @@ def check(browser, site, width):
         chart_sizes = {p['tasks'] for p in points}
         assert chart_sizes == {CHART_TASKS}, f'Expected {CHART_TASKS} tasks on #chart, found {chart_sizes}'
         assert {p['id'] for p in points} == {'astra', 'neon', 'fable', 'sonnet', 'kimi', 'deepseek-flash', 'qwen-35b'}
+
+        def check_geometry(axis):
+            chart.locator(f'[data-axis={axis}][aria-pressed=true]').wait_for()
+            chart.locator('.field svg rect').first.wait_for()
+            plot = chart.locator('.field').evaluate("""async field => {
+                await document.fonts.ready;
+                await new Promise(resolve => requestAnimationFrame(resolve));
+                const svg = field.querySelector('svg'), origin = svg.getBoundingClientRect();
+                const rect = svg.querySelector('rect').getBBox();
+                const dots = [...field.querySelectorAll('[data-point]')].map(button => {
+                    const box = button.getBoundingClientRect();
+                    return {id:button.dataset.point, x:box.left + box.width/2 - origin.left,
+                            y:box.top + box.height/2 - origin.top};
+                });
+                const path = svg.querySelector('path');
+                const joined = [];
+                if (path) {
+                    const length = path.getTotalLength(), steps = Math.ceil(length);
+                    for (let i=0; i<=steps; i++) {
+                        const p = path.getPointAtLength(i*length/steps);
+                        const dot = dots.find(d => Math.hypot(d.x-p.x, d.y-p.y) < 1.5);
+                        if (dot && joined.at(-1) !== dot.id) joined.push(dot.id);
+                    }
+                }
+                return {xs:Object.fromEntries(dots.map(d => [d.id, d.x])),
+                        left:rect.x, right:rect.x+rect.width, joined};
+            }""")
+            ordered = sorted(points, key=lambda p: p[axis], reverse=axis == 'time')
+            xs = [plot['xs'][p['id']] for p in ordered]
+            assert all(a < b for a, b in zip(xs, xs[1:])), (axis, plot)
+            limit = .10 if axis == 'cost' else 30
+            for p, x in zip(ordered, xs):
+                assert (plot['left'] <= x <= plot['right']) == (p[axis] <= limit), (axis, p['id'], plot)
+            if axis == 'cost':
+                frontier = [p['id'] for i, p in enumerate(ordered)
+                            if all(p['n'] > cheaper['n'] for cheaper in ordered[:i])]
+                assert plot['joined'] in [frontier, frontier[::-1]], (frontier, plot)
+
+        check_geometry('cost')
         assert chart.locator('[data-point]:visible').count() == 7
         assert chart.locator('[data-fallback]').is_hidden()
         assert chart.locator('[data-axis=cost]').get_attribute('aria-pressed') == 'true'
         assert chart.locator('[data-download]').get_attribute('href') == '/study-104.png'
         assert download('/study-104.png').startswith(b'\x89PNG')
         chart.locator('[data-axis=time]').click()
+        check_geometry('time')
         chart.locator('[data-point=deepseek-flash]').click()
         speed = '/study-104-speed.png'
         assert chart.locator('[data-download]').get_attribute('href') == speed

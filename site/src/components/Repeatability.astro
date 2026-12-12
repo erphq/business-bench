@@ -1,0 +1,93 @@
+---
+import {archive, fileTasks, repetitions, repeatRanges} from "@/lib/repeatability";
+import {fmt,REPO} from "@/lib/data";
+const n=fileTasks.length;
+const pair=archive.pair!;
+const [first,second]=pair.arms.map(id=>repetitions.find(r=>r.arm.id===id)!);
+const everyGap=100*(first.all-second.all);
+const changed=archive.attempts.filter(a=>a.passed!==a.raw_passed).length;
+const timeouts=archive.attempts.filter(a=>a.timed_out);
+const originalErrors=archive.attempts.filter(a=>a.raw_grader_error_count>0).length;
+const result="/results/"+archive.label;
+const limits=(range:number[])=>range.map(v=>fmt.pct(v)).join("–");
+const [lo,hi]=pair.bootstrap_95_percent_interval_pp;
+---
+<section id="latest" class="nums" aria-labelledby="repeat-title">
+  <div class="eyebrow">Archived agent study · {archive.date}</div>
+  <header>
+    <h2 id="repeat-title">How often did each setup pass all three runs?</h2>
+    <a href="/repeatability.csv" download>Download all {archive.attempts.length.toLocaleString("en-US")} attempts ↓</a>
+  </header>
+  <p>Each setup ran the same {n} tasks three times. The bars count how many tasks passed zero, one, two or three times. We checked each output against the same scoring rules. The <a href="/completion/104">December study</a> gave seven models one attempt per task, so it cannot measure repeatability.</p>
+  <div id="figure-1">
+    <div class="line headings" aria-hidden="true"><span>Model and agent</span><span>Tasks by number of passes</span><span>All three passed</span><span>Individual passes</span></div>
+    {repetitions.map(r=><div class="line" data-repeat={r.arm.id}>
+      <div class="model"><b>{r.model}</b><span>{r.agent}</span></div>
+      <div class="distribution">
+        <div class="band" aria-hidden="true">{r.bins.map((count,k)=><i style={"flex:"+count} title={count+" tasks passed "+k+"/3 times"}></i>)}</div>
+        <div class="key">{r.bins.map((count,k)=><span><i></i>{k}/3 <b data-bin={k}>{count}</b></span>)}</div>
+      </div>
+      <div class="repeat-value"><small>All three passed</small><b>{fmt.pct(r.all)}</b><span>{r.bins[3]}/{n} tasks</span></div>
+      <div class="repeat-value"><small>Individual passes</small><b>{fmt.pct(r.rate)}</b><span>{r.passed}/{r.attempts} attempts</span></div>
+    </div>)}
+  </div>
+  <p>GPT-6 sol passed all three runs on {first.bins[3]} tasks with {first.agent} and {second.bins[3]} with {second.agent}, a difference of <strong>{everyGap.toFixed(1)} percentage points</strong>. Across individual attempts, the difference was {pair.difference_percentage_points.toFixed(1)} points.</p>
+  <details>
+    <summary>Check the scoring, reruns and uncertainty</summary>
+    <p>The benchmark authors applied the same frozen v7 grader after the runs. It changed {changed} verdicts from the original grading. The original grader reported errors on {originalErrors} attempts. The frozen grader reported none. The public record includes the checks and hashes. Original output files are private.</p>
+    <p>The study excluded 68 Proto sign-in failures before a GPT-6 sol request reached the model and reran the affected tasks. The study scored files even if the agent timed out. Of {timeouts.length} timeouts, {timeouts.filter(a=>a.passed).length} produced a file that passed every check. It was the DeepSeek <a href="/tasks/phones-to-e164">phone-number task</a>. Proto developers used these public tasks during development.</p>
+    <h3>95% ranges from resampling these tasks</h3>
+    <p>Each of 20,000 samples drew {n} tasks with replacement, keeping each task’s three runs together. These ranges describe variation within this set. They cannot predict performance on new work.</p>
+    <div class="intervals">
+      <b>Setup</b><b>All three</b><b>Individual</b>
+      {repeatRanges.map(r=><><span>{r.label}</span><span>{limits(r.every)}</span><span>{limits(r.each)}</span></>)}
+    </div>
+    <p>The paired range for the {pair.difference_percentage_points.toFixed(1)}-point gap in individual attempts was {lo.toFixed(1)} to +{hi.toFixed(1)} points. It includes zero.</p>
+    <nav><a href={result+"#matrix"}>Every task and run →</a><a href={result+"#scorer"}>Scoring changes →</a><a href={REPO+"/tree/main/results/desk/"+archive.label}>Original records →</a></nav>
+  </details>
+</section>
+<style>
+  #latest{padding:32px 0;border-bottom:1px solid var(--line);scroll-margin-top:14px}
+  .eyebrow{color:#545c72;font-weight:600;font-size:13px}
+  header,nav{display:flex;gap:10px 24px;align-items:center;flex-wrap:wrap;margin-top:8px}
+  header{justify-content:space-between}
+  header a,nav a{font-size:14px;font-weight:560}
+  h2{font:510 clamp(27px,3vw,37px)/1.16 var(--serif);letter-spacing:-.04em;border:0;margin:0;padding:0}
+  h3{font-size:17px}
+  p{font-size:15px;max-width:930px;color:var(--ink-2);margin:14px 0;line-height:1.65}
+  #figure-1{border-radius:11px;border:1px solid var(--line);overflow:hidden;margin-top:20px}
+  .line{display:grid;grid-template-columns:1.25fr 2fr .92fr .92fr;gap:10px 24px;padding:16px 20px;align-items:center}
+  .line+.line{border-top:1px solid var(--line)}
+  .headings{background:#f5f7fb;color:var(--ink-2);font-size:13px;font-weight:600;padding-block:12px}
+  .model,.repeat-value{display:grid;font-size:14px;gap:2px}
+  .model b{font-size:15px;font-weight:620}
+  .model span,.repeat-value span,small{font-size:13px;color:var(--ink-2)}
+  .repeat-value b{font-size:19px;font-weight:620}
+  .distribution+.repeat-value b{color:#5635bc}
+  small{display:none}
+  .band,.key,.key span{display:flex;align-items:center}
+  .band{gap:2px;border-radius:4px;overflow:hidden}
+  .band i{height:14px}
+  .key{margin-top:7px;gap:4px 9px;justify-content:space-between;flex-wrap:wrap}
+  .key span{gap:5px;color:var(--ink-2);font-size:12px}
+  .key b{color:var(--ink);font-size:13px}
+  .key i{width:9px;height:9px;border-radius:2px}
+  .band i:first-child,.key span:first-child i{background:#babfcd}
+  .band i:nth-child(2),.key span:nth-child(2) i{background:#adbdeb}
+  .band i:nth-child(3),.key span:nth-child(3) i{background:#7d89d8}
+  .band i:last-child,.key span:last-child i{background:#6042c5}
+  summary{cursor:pointer;color:var(--link);font-weight:560;font-size:14px}
+  .intervals{display:grid;grid-template-columns:2fr 1fr 1fr;max-width:730px;gap:8px 14px;font-size:14px}
+  @media(max-width:940px){
+    .line{grid-template-columns:1fr 1fr;gap:12px;padding:16px}
+    .headings{display:none}.headings+.line{border:0}
+    .model{display:flex;justify-content:space-between;align-items:baseline;grid-column:1/-1}
+    .distribution{grid-column:1/-1}
+    small{display:block}.intervals{font-size:12px}
+  }
+  @media(max-width:520px){
+    .line{padding:12px}.key{gap:4px}.key span{gap:3px;font-size:11px}.key b{font-size:12px}
+    .repeat-value span,small{font-size:12px}.model b{font-size:14px}p{font-size:14px}
+    .intervals{grid-template-columns:1.3fr 1fr 1fr;gap:8px 5px;font-size:11px}
+  }
+</style>

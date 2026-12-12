@@ -6,10 +6,9 @@ import StudyChart from "@/components/StudyChart.astro";
 import StudyRanking from "@/components/StudyRanking.astro";
 import PilotLinks from "@/components/PilotLinks.astro";
 import {studyRows} from "@/lib/study104";
-import Figure from "@/components/Figure.astro";
-import DotChart from "@/components/DotChart.astro";
+import Repeatability from "@/components/Repeatability.astro";
 import { taskExcerpt } from "@/lib/task-navigation";
-import { SUMMARY_BY_ID, deskTasks, buildTasks, processTasks, processCampaign, PROCESS_PILOT, deskCampaign, DESK_CAMPAIGN, REPO, SITE, ORG, AUTHORS, RELEASE, fmt, taskBootstrap } from "@/lib/data";
+import { SUMMARY_BY_ID, deskTasks, buildTasks, processTasks, processCampaign, PROCESS_PILOT, deskCampaign, DESK_CAMPAIGN, REPO, SITE, ORG, AUTHORS, RELEASE } from "@/lib/data";
 const desk = deskTasks(), build = buildTasks(), proc = processTasks(), pilot = processCampaign(PROCESS_PILOT);
 const examples = [
   ...["supplier-catalog-imperial", "bank-reconciliation", "weekly-kpi-dashboard"].map((id) => {
@@ -19,22 +18,8 @@ const examples = [
   ...build.filter((t) => t.id === "crm-sales-pipeline").map((t) => ({ title: t.title, path: `/build/${t.id}`, summary: t.ask })),
   ...proc.filter((t) => t.id === "payment-run").map((t) => ({ title: t.title, path: `/process/${t.id}`, summary: t.summary })),
 ];
-const dc = deskCampaign(DESK_CAMPAIGN), dcRank = [...dc.arms].sort((a, b) => dc.summary[b.id].passed - dc.summary[a.id].passed);
+const dc = deskCampaign(DESK_CAMPAIGN);
 const desc = `Compare ${studyRows.length} AI models on 104 business tasks. See how many tasks each completed, the cost per pass and median response time. Explore earlier AI agent and ERP studies.`;
-// Latest results: per system, share of attempts accepted and share of tasks accepted every time, with 95% ranges over tasks.
-const latest = dcRank.map((a) => {
-  const perTask = desk.map((t) => dc.matrix[t.id][a.id]);
-  const frac = perTask.map((rs: any[]) => rs.filter((r: any) => r.passed).length / rs.length);
-  const all = perTask.map((rs: any[]) => (rs.every((r: any) => r.passed) ? 1 : 0));
-  const mean = (xs: number[]) => xs.reduce((s, x) => s + x, 0) / xs.length;
-  return { a, s: dc.summary[a.id], rate: mean(frac), rateCi: taskBootstrap(frac), all: mean(all), allCi: taskBootstrap(all) };
-});
-const plainName = Object.fromEntries(dc.arms.map(a => {
-  const [agent, model] = a.system.split(" / ");
-  return [a.id, model + " · " + agent];
-}));
-const gap = dc.pair!.difference_percentage_points, gapCi = dc.pair!.bootstrap_95_percent_interval_pp;
-const pts = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(1)}`;
 const cite = `@misc{businessbench2026,
   title        = {Business Bench: Evaluating Agents on Business Deliverables},
   author       = {${AUTHORS.map((a) => { const p = a.split(" "); return `${p.slice(1).join(" ")}, ${p[0]}`; }).join(" and ")}},
@@ -78,27 +63,7 @@ const jsonld = [
     </div>
   </section>
 
-  <h2 id="latest">How often does AI get it right three times in a row?</h2>
-  <p>In the {dc.date} study, each setup attempted the same {desk.length} tasks three times. A task counted as repeatable only when all three attempts passed every required check. Compare that stricter measure with the pass rate for individual attempts.</p>
-  <Figure n={1} id="figure-1">
-    <DotChart
-      label={latest.map((r) => `${plainName[r.a.id] ?? r.a.system}: ${fmt.pct(r.rate)} of answers accepted, ${fmt.pct(r.all)} of tasks accepted all three times`).join("; ")}
-      domain={[0.6, 1]} ticks={[0.6, 0.7, 0.8, 0.9, 1]}
-      keys={[{ label: "Answers accepted", shape: "" }, { label: "Tasks accepted all three times", shape: "ring" }]}
-      rows={latest.map((r) => ({
-        label: plainName[r.a.id] ?? r.a.system, sub: `${r.s.passed} of ${r.s.attempts} answers`, slot: r.a.slot,
-        points: [
-          { value: r.rate, lo: r.rateCi[0], hi: r.rateCi[1], title: `Answers accepted ${fmt.pct(r.rate)}` },
-          { value: r.all, lo: r.allCi[0], hi: r.allCi[1], shape: "ring", title: `Accepted all three times ${fmt.pct(r.all)}` },
-        ], valueText: fmt.pct(r.rate), valueSub: `every time ${fmt.pct(r.all)}`,
-      }))}
-    />
-    <Fragment slot="caption">Results from {dc.date}. The lines show the range the result could plausibly fall in on a similar set of tasks (95% range). <a href={`/results/${dc.label}`}>Full results, task by task</a>.</Fragment>
-  </Figure>
-  <ul>
-    <li><strong>GPT-6 sol had similar results with both agents.</strong> The gap was {Math.abs(gap).toFixed(1)} percentage points. The estimated range ran from {pts(gapCi[0])} to {pts(gapCi[1])} points, leaving the difference uncertain.</li>
-    <li><strong>Repeatability was lower than the single-attempt pass rate.</strong> Each setup solved roughly four in five tasks on all three tries.</li>
-  </ul>
+  <Repeatability/>
 
   <h2 id="what">What is tested</h2>
   <div class="tbl-wrap"><table class="tbl">

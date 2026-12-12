@@ -77,6 +77,12 @@ For `format` and `cutoff`, the individual checks are ungraded. An empty check co
 
 Each model answered each task once. Results describe these routes, tasks and conditions. They do not establish repeatability or performance on a profession as a whole. Keep these observations separate from the eight-task pilot and the historical tool-enabled campaigns.
 
+## Sensitivity to apostrophes
+
+This study includes all eight tasks from the earlier pilot. Each was requested afresh. We compared the original scores with one exploratory change after grading. The offline command `.venv/bin/python -B studies/text104/sensitivity.py` needs the private receipts. It verifies the identities of all 728 replies and checks for U+2019. It grades the original and a copy with U+2019 replaced by U+0027 for each of the 24 affected replies, without touching the published grades.
+
+Only DeepSeek V4.1 Flash 1017 on `refund-apology-letter` changed, from four to five of five checks. The check for a promise of credit recognises a negated contraction with a straight apostrophe. The published score remains 85/104 under frozen v7. This sensitivity would give 86/104. Address both punctuation forms in a prospectively versioned grader, then replay all models together.
+
 ## Collect a new run
 
 The following commands contact OpenRouter. Use a dedicated funded key with a spending limit. Supply `OPENROUTER_API_KEY` through the environment or the repository's ignored `.env` file. Set `STUDY_CAP_USD` in your shell to a positive lifetime dollar cap for this run, up to 150.
