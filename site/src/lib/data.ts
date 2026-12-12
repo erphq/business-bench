@@ -14,6 +14,8 @@ function findRoot(): string {
 export const ROOT = findRoot();
 export const REPO = "https://github.com/erphq/business-bench";
 export const SITE = "https://businessbench.org";
+export const X_USERNAME = "businessevals";
+export const X_PROFILE = `https://x.com/${X_USERNAME}`;
 export const SITE_VERSION = "1.0.0";
 export const ORG = { name: "ERP.AI", url: "https://erp.ai" };
 export const AUTHORS = ["Somesh Misra", "Somnath Misra", "Shashank Dixit"];

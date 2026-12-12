@@ -523,6 +523,9 @@ def check(browser, site, width):
 
     visit("/")
     assert page.inner_text('h1') == STUDY_TITLE
+    profile = 'a[href="https://x.com/businessevals"]'
+    assert page.locator(f'header.site-head {profile}').is_visible()
+    assert '@businessevals' in page.locator(f'footer.site-foot {profile}').inner_text()
     assert not page.locator('#compare .scores, #completion, #limits').count()
     records = check_study()
     check_pairs_and_cases()

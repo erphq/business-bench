@@ -4,13 +4,14 @@ import Base from "@/layouts/Base.astro";
 import StudyPair from "@/components/StudyPair.astro";
 import StudyOverview from "@/components/StudyOverview.astro";
 import { studyRows, taskCount } from "@/lib/study104";
-import { deskTasks, SITE, ORG } from "@/lib/data";
+import { deskTasks, SITE, ORG, X_PROFILE } from "@/lib/data";
 import { study104Views } from "@/lib/study104-views";
 
 const desc = `Compare ${studyRows.length} AI models on ${taskCount} business tasks. See which models completed the most work, how fast they responded and what each successful task cost.`;
 const jsonld = [
   { "@context": "https://schema.org", "@type": "WebSite", "@id": SITE + "/#website",
     name: "Business Bench", alternateName: "BusinessBench", url: SITE + "/", description: desc,
+    sameAs: [X_PROFILE],
     publisher: { "@type": "Organization", name: ORG.name, url: ORG.url },
     about: { "@id": SITE + "/completion/104#dataset", name: study.title, url: SITE + "/completion/104" } },
 ];

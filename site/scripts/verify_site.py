@@ -23,6 +23,8 @@ from hashlib import sha256
 import xml.etree.ElementTree as ET
 
 SITE = 'https://businessbench.org'
+X_USERNAME = 'businessevals'
+X_PROFILE = f'https://x.com/{X_USERNAME}'
 DIST = Path(__file__).resolve().parents[1] / 'dist'
 
 class Page(HTMLParser):
@@ -122,6 +124,10 @@ def check_search_metadata(url, page, pages):
     by_type = {item['@type']: item for item in page.structured_data}
     if url == '/' and by_type.get('WebSite', {}).get('url') != SITE + '/':
         failures.append('missing website identity')
+    if url == '/' and X_PROFILE not in by_type.get('WebSite', {}).get('sameAs', []):
+        failures.append('missing Business Bench X profile in website identity')
+    if X_PROFILE not in page.anchors:
+        failures.append('missing Business Bench X profile link')
     if url not in ('/', '/404'):
         crumbs = by_type.get('BreadcrumbList', {}).get('itemListElement', [])
         if (len(crumbs) < 2 or crumbs[0].get('item') != SITE + '/' or crumbs[-1].get('item') != SITE + url
@@ -355,6 +361,7 @@ def main():
             'og:url': SITE + url,
             'og:image': image, 'twitter:image': image,
             'twitter:card': 'summary_large_image',
+            'twitter:site': f'@{X_USERNAME}',
         }.items():
             if page.meta.get(key) != expected:
                 failures.append(f'{key} does not match page metadata')
