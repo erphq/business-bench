@@ -3,7 +3,7 @@ import Base from "@/layouts/Base.astro";
 import { ARMS, REPS, SUMMARY_BY_ID, deskTasks, buildTasks, provenance, readRepoFile, scorer, REPO } from "@/lib/data";
 import { renderMarkdown } from "@/lib/markdown";
 import { pilotDate, pilotRows, pilotTasks, singlePilot } from "@/lib/direct-pilot";
-import { frontierRows, frontierDate } from "@/lib/frontier";
+import { extendedRows, frontierRows, frontierDate } from "@/lib/frontier";
 const desk = deskTasks(), build = buildTasks(), prov = provenance(), sc = scorer();
 const checkCounts: Record<string, number> = {};
 for (const t of desk) for (const c of t.checks) checkCounts[c.type] = (checkCounts[c.type] ?? 0) + 1;
@@ -24,8 +24,9 @@ const desc = "Learn how Business Bench evaluates AI agents: task acceptance chec
   <p>Each model receives {pilotTasks.length} public tasks, with the input files supplied as text. The frozen scorer checks one reply per task without tools. Only models with a complete set of responses enter the rankings. Equal pass counts share a rank regardless of time or cost.</p>
   {frontierRows.length > 0 && <>
     <h3>OpenRouter API · {frontierDate}</h3>
-    <p>The <a href="/completion">cross-provider ranking</a> covers {frontierRows.length} models. We requested medium reasoning and a limit of 8,192 tokens. Providers account for reasoning differently. We ran requests concurrently. A <a href="/completion#limits">separate follow-up</a> requested 32,768 tokens on seven models using the same eight tasks.</p>
-    <p>Cost per pass divides the sum of all reported charges, including failed tasks, by the number of passes. The ratio is undefined with zero passes. See the <a href="/completion#api-method">API protocol</a> and <a href="/frontier.json">study records</a>.</p>
+    <p>The <a href="/completion">32,768-token ranking</a> covers {extendedRows.length} models from the <a href="/completion/8192">earlier {frontierRows.length}-model study at 8,192 tokens</a>. Each run used the same prompts and requested medium reasoning. We ran requests concurrently and ranked each study separately.</p>
+    <p>A provider can count reasoning against the output budget. We count length cutoffs as failures even when the model returns part of a file. Cost per pass divides all reported charges, including failures, by passes. With zero passes this ratio is undefined.</p>
+    <p>Use the <a href="/completion#api-evidence">attempt records</a> to check individual outcomes. The <a href="/completion#limits">paired comparison</a> shows each model at both limits. Sampling and cache use can also vary between runs. See the <a href="/completion#api-method">API protocol</a>.</p>
   </>}
   <h3>Codex CLI subscription · {pilotDate}</h3>
   <p>The <a href="/completion#cli">CLI pilot</a> requested {new Intl.ListFormat("en").format(pilotRows.map(r => r.name))} through <code>{singlePilot.client}</code>. Each request used a fresh session and medium reasoning effort. Median CLI time includes failed responses and excludes grading. The subscription supplied token counts without per-task charges.</p>

@@ -1,7 +1,7 @@
 ---
 import Base from "@/layouts/Base.astro";
 import { pilotDate, pilotTasks } from "@/lib/direct-pilot";
-import { frontierRows, frontierDate } from "@/lib/frontier";
+import { extendedRows, frontierRows, frontierDate } from "@/lib/frontier";
 import { ARMS, REPS, SUMMARY_BY_ID, deskTasks, buildTasks, attempts, provenance, scorer, scorerDelta, deskCampaign, DESK_CAMPAIGN, REPO } from "@/lib/data";
 const desk = deskTasks(), build = buildTasks(), led = attempts(), prov = provenance(), sc = scorer();
 const term = ARMS.map((a) => {
@@ -33,7 +33,8 @@ const desc = "Review Business Bench evidence, scoring limits, task exposure and 
   <div class="tbl-wrap"><table class="tbl">
     <thead><tr><th>Evidence</th><th>What a reader can check</th><th>What remains outside it</th></tr></thead>
     <tbody>
-      {frontierRows.length > 0 && <tr><td><a href="/completion">OpenRouter API · {frontierDate}</a> · <a href="/frontier.json">JSON ledgers</a> · <a href="/frontier.csv">CSV</a></td><td>All {pilotTasks.length} tasks for each of {frontierRows.length} models, required checks, pass counts and reported charges including failures.</td><td>Models with incomplete records fall outside the <a href="/completion#api-method">ranking</a>. A single reply cannot establish repeatability.</td></tr>}
+      <tr><td><a href="/completion">OpenRouter · 32,768 tokens · {frontierDate}</a> · <a href="/extended.json">JSON</a> · <a href="/extended.csv">CSV</a></td><td><a href="/completion#api-evidence">Task records</a> for {extendedRows.length} models, including checks, cutoffs, cached input and charges on failures.</td><td>One attempt per task cannot establish repeatability. Cache usage can change the cost on new files.</td></tr>
+      <tr><td><a href="/completion/8192">OpenRouter · 8,192 tokens · {frontierDate}</a> · <a href="/frontier.json">JSON</a> · <a href="/frontier.csv">CSV</a></td><td>The same {pilotTasks.length} tasks for {frontierRows.length} models. The <a href="/completion#limits">comparison across limits</a> includes only models tested twice.</td><td>The <a href="/completion#api-method">protocol</a> used fresh responses. Changing the limit and resampling together leaves their individual effects uncertain.</td></tr>
       <tr><td><a href="/completion#cli">Codex CLI · {pilotDate}</a> · <a href="/completion.json">JSON ledger</a> · <a href="/completion.csv">CSV</a></td><td>One observation per requested model and task, prompt and scorer fingerprints, required checks, verdict arithmetic, timing records and token counts.</td><td>Private responses and event logs, independent confirmation of the model served and elapsed time, and per-attempt charges.</td></tr>
       <tr><td><a href={`${REPO}/blob/main/results/latest/attempts.jsonl`} rel="noopener">Attempt ledger</a>, <a href={`${REPO}/blob/main/results/latest/summary.json`} rel="noopener">summary</a>, <a href={`${REPO}/blob/main/results/latest/provenance.json`} rel="noopener">provenance</a></td><td>Matrix completeness, verdict totals, per-check records, resource accounting, and the recorded cohort definitions.</td><td>Whether a historical output deserved its recorded verdict; hashes cannot reconstruct the output.</td></tr>
       <tr><td><a href={`/results/${dc.label}`}>{dc.title}</a> · <a href={`${REPO}/blob/main/results/desk/${dc.label}/attempts.jsonl`} rel="noopener">ledger</a>, <a href={`${REPO}/blob/main/results/desk/${dc.label}/provenance.json`} rel="noopener">provenance</a></td><td>The same checks for a separate {dc.arms.length}-system campaign, including its declared paired bootstrap.</td><td>The {dc.repetitions} repetitions reuse public inputs. The original files remain private.</td></tr>

@@ -13,7 +13,9 @@ For a business process, which model and agent pass the most tasks, how long does
 
 Use `/completion` and the homepage for the cross-provider task study. The unit is a complete file. Require all eight observations per model, identical input hashes, a fixed provider, recorded charges and the frozen scorer. Include length cutoffs as failed deliverables. Rank by completed tasks, preserve ties and calculate cost per pass from all charges including failures. Use elapsed request time for the median. The four filters cover four accounting tasks, two HR tasks, one inventory task and one sales task. State each denominator.
 
-The 8,192-token ranking uses the [primary ledgers](../site/src/data/frontier). The 32,768-token follow-up uses fresh responses in [independent ledgers](../site/src/data/extended). Keep the cohorts separate. Link the [two-limit chart](https://businessbench.org/limits.png) to [research](https://businessbench.org/research). Provide downloadable charts for each model, scoped CSV and PNG downloads, share links, the scorer and the [study protocol](direct-routes.md).
+The homepage, [task rankings](https://businessbench.org/completion) and [models](https://businessbench.org/models) open with the 32,768-token follow-up. Only the seven retested models appear there. Use fresh responses from the [follow-up ledgers](../site/src/data/extended). The [original ranking](https://businessbench.org/completion/8192) contains 23 models at 8,192 tokens from the [primary ledgers](../site/src/data/frontier). Show each run’s cutoffs and cached input alongside its charges.
+
+Use `/extended` for the latest exports and `/frontier` for the original. Filtered files under `/studies/` use the prefix `extended-` only for the follow-up. Preserve earlier model links by routing `/completion#api-{cell}` to the original ranking. Keep the cohorts separate. Link the [two-limit chart](https://businessbench.org/limits.png) to [research](https://businessbench.org/research). Provide downloadable charts for each model, scoped CSV and PNG downloads, share links, the scorer and the [study protocol](direct-routes.md).
 
 ## Codex CLI pilot · 11 December 2026
 

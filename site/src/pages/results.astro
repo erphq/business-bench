@@ -6,7 +6,7 @@ import Figure from "@/components/Figure.astro";
 import DotChart from "@/components/DotChart.astro";
 import WorkloadComparison from "@/components/WorkloadComparison.astro";
 import { pilotDate, pilotRows, pilotTasks } from "@/lib/direct-pilot";
-import { frontierRows, frontierDate } from "@/lib/frontier";
+import { extendedRows, frontierRows, frontierDate } from "@/lib/frontier";
 import { ARMS, SUMMARY_BY_ID, CATEGORIES, CATEGORY_LABEL, deskTasks, attempts, matrix, provenance, prices, scorer, scorerDelta, intervals, deskComparison, deskCampaign, deskCampaignLabels, fmt, REPO } from "@/lib/data";
 const desk = deskTasks(), led = attempts(), m = matrix(), prov = provenance(), price = prices(), sc = scorer();
 const reps = prov.repetitions as number, total = ARMS.length * reps;
@@ -39,7 +39,8 @@ const desc = "Explore December model completion results and the historical Septe
   <h1>Business task results by study</h1>
   <p class="lede">The December tests used one response per task without tools. The historical September campaigns allowed agents to work with files over repeated attempts. <a href="/models">Check model coverage</a> before comparing scores.</p>
   <ul>
-    {frontierRows.length > 0 && <li><a href="/completion">OpenRouter API, {frontierDate}</a>. The study records one response to each of {pilotTasks.length} tasks for {frontierRows.length} models. Compare passes, elapsed time and reported charges in the <a href="/frontier.csv">API data</a> or <a href="/frontier.png">download the chart</a>.</li>}
+    <li><a href="/completion">OpenRouter · 32,768 tokens · {frontierDate}</a>. Compare {extendedRows.length} models on {pilotTasks.length} tasks, including elapsed time and charges for failures. <a href="/completion#api-evidence">Task records</a> · <a href="/extended.csv" download>CSV</a> · <a href="/extended.png" download>Chart</a></li>
+    <li><a href="/completion/8192">OpenRouter · 8,192 tokens · {frontierDate}</a>. The original ranking covers {frontierRows.length} models. <a href="/completion#limits">Compare both limits</a> · <a href="/frontier.csv" download>CSV</a> · <a href="/frontier.png" download>Chart</a></li>
     <li><a href="/completion#cli">Codex CLI, {pilotDate}</a>. The <a href="/completion.csv">subscription pilot</a> covers {pilotRows.length} requested models and {pilotTasks.length} tasks. Per-task charges were unavailable.</li>
     {later.map(c => <li><a href={`/results/${c.label}`}>{c.title}</a>. Each setup ran every file task {c.repetitions === 1 ? "once" : c.repetitions + " times"}. Pass counts were {[...c.arms].sort((a, b) => c.summary[b.id].passed - c.summary[a.id].passed).map(a => `${a.system} ${c.summary[a.id].passed} of ${c.summary[a.id].attempts}`).join(", ")}.</li>)}
   </ul>

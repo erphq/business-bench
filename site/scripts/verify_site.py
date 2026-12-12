@@ -158,9 +158,10 @@ def main():
             for target in (f'/charts/{slug}.png', f'/charts/{group}.csv'):
                 if target not in page.links:
                     failures.append(f'missing comparison download {target}')
-        if url in ('/', '/models', '/completion', '/research'):
-            image = SITE + ('/limits-preview.png' if url == '/research' else '/frontier-preview.png')
-            for target in ('/frontier.csv', '/frontier.png'):
+        if url in ('/', '/models', '/completion', '/completion/8192', '/research'):
+            study = 'frontier' if url == '/completion/8192' else 'extended'
+            image = SITE + ('/limits-preview.png' if url == '/research' else f'/{study}-preview.png')
+            for target in (f'/{study}.csv', f'/{study}.png'):
                 if target not in page.links:
                     failures.append(f'missing task completion download {target}')
         if url == '/pricing':
@@ -205,8 +206,7 @@ def main():
         if not ledgers or ledgers != [json.loads(p.read_text()) for p in sources]:
             errors.append(f'Mismatched {study} API records')
         names = [study+'.png']
-        if study == 'frontier':
-            names.extend(f'frontier/{l["cells"][0]}.png' for l in ledgers)
+        names.extend(f'{study}/{l["cells"][0]}.png' for l in ledgers)
         for name in names:
             if not (DIST / name).is_file() or (DIST / name).read_bytes()[16:20] != struct.pack('>I', 2400):
                 errors.append(f'Invalid full-size chart {name}')

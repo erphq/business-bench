@@ -3,7 +3,7 @@ import Base from "@/layouts/Base.astro";
 import { readRepoFile, REPO } from "@/lib/data";
 import { renderMarkdown } from "@/lib/markdown";
 import { pilotDate, pilotRows, pilotTasks } from "@/lib/direct-pilot";
-import { frontierRows, frontierDate } from "@/lib/frontier";
+import { extendedRows, frontierRows, frontierDate } from "@/lib/frontier";
 import { processGroups } from "@/lib/process-rankings";
 const untested = processGroups.filter(g => !pilotTasks.some(t => t.group === g.id));
 const base = `${REPO}/blob/main/docs/v2/`;
@@ -22,7 +22,8 @@ const desc = "Explore planned Business Bench research: harder business tasks, in
 <Base title="Business Task Benchmark Research Roadmap" description={desc} path="/roadmap">
   <p class="meta"><a href="/research">Research</a><span class="sep">·</span>Proposed studies</p>
   <h1>Business Bench research roadmap</h1>
-  <p class="lede">{frontierRows.length > 0 && <>The <a href="/completion">{frontierDate} OpenRouter study</a> reports measured charges and outcomes for {frontierRows.length} models. </>}The <a href="/completion#cli">{pilotDate} Codex CLI pilot</a> covers {pilotRows.length} requested models under a subscription. The December tests use one response per task without tools. The <a href="/results#historical">September agent study</a> repeated a broader set of tasks with tools.</p>
+  <p class="lede">The <a href="/completion">{frontierDate} study at 32,768 tokens</a> retested {extendedRows.length} of the <a href="/completion/8192">{frontierRows.length} models evaluated at 8,192 tokens</a>. Repeating each task at each limit with controlled cache use would help separate variation in responses from the effects of the limit.</p>
+  <p>The <a href="/completion#cli">{pilotDate} Codex CLI pilot</a> covered {pilotRows.length} requested models under a subscription. The December studies used one response per task without tools. The <a href="/results#historical">September agent study</a> repeated a broader set of tasks with tools.</p>
   <h2 id="coverage">Where to expand coverage</h2>
   <p>The {pilotTasks.length} December tasks leave out {new Intl.ListFormat("en").format(untested.map(g => g.label.toLowerCase()))}. A follow-up could sample each business process, repeat the same inputs with and without tools, and reserve new task templates for a separate test of generalization.</p>
   <p>The <a href="/models">model directory</a> shows available evidence. For additional models, a useful comparison would publish completion counts and timing under the same protocol, with measured costs wherever billing records allow. The <a href={base} rel="noopener">v2 proposal</a> below describes 100 candidate tasks and a human baseline.</p>

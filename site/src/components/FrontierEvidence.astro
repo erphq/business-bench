@@ -1,8 +1,10 @@
 ---
 import Icon from "./Icon.astro";
-import { frontierRows, money } from "@/lib/frontier";
+import { originalStudy, latestStudy, money } from "@/lib/frontier";
 import { pilotTasks } from "@/lib/direct-pilot";
 
+interface Props { original?: boolean }
+const {rows,asset,path,prefix,limit} = Astro.props.original ? originalStudy : latestStudy;
 const shortNames: Record<string, string> = {
   "cash-drawer-variance": "Cash",
   "chargeback-tracker": "Dispute",
@@ -14,9 +16,9 @@ const shortNames: Record<string, string> = {
   "customer-value-summary": "Value",
 };
 ---
-{frontierRows.length > 0 && <section id="api-evidence" class="nums" aria-labelledby="evidence-heading">
+{rows.length > 0 && <section id="api-evidence" class="nums" aria-labelledby="evidence-heading">
   <h2 id="evidence-heading">Which tasks did each model complete?</h2>
-  <p>Open a model for task results, elapsed times and API charges. Select a task to inspect its inputs and rules. Each fraction shows how many mandatory checks passed. A single missed check fails the task.</p>
+  <p>Open a model to see results, times and charges at {limit.toLocaleString("en-US")} tokens. Select a task to inspect its inputs and rules. Each fraction shows how many mandatory checks passed. A single missed check fails the task.</p>
   <div class="key">
     <span class="pass">Pass</span><span class="fail">Fail</span><span class="cut">Cut off</span>
     <small>A response that hit the output limit counts as a failure without a check score.</small>
@@ -27,8 +29,10 @@ const shortNames: Record<string, string> = {
       <div class="marks">{pilotTasks.map(t=><span title={t.title}>{shortNames[t.id] ?? t.label}</span>)}</div>
       <span>Passed</span><span>Median</span><span>Total USD</span>
     </div>
-    {frontierRows.map(row=>{
-      const id = "api-" + row.cell;
+    {rows.map(row=>{
+      const id = prefix + row.cell;
+      const cached = row.cells.reduce((sum,c)=>sum+c.usage.cached_input,0);
+      const input = row.cells.reduce((sum,c)=>sum+c.usage.input,0);
       return <details id={id}>
         <summary class="grid">
           <span class="name"><small>#{row.rank}</small>{row.name}</span>
@@ -47,11 +51,12 @@ const shortNames: Record<string, string> = {
           <div class="info">
             <div>
               <strong>{row.provider} · {row.model}</strong>
-              <div>Cost per pass {money(row.costPerPass)}</div>
+              <div>Cost per pass {money(row.costPerPass)} · {row.cutoff} {row.cutoff===1?"cutoff":"cutoffs"}</div>
+              <div>{cached.toLocaleString("en-US")} of {input.toLocaleString("en-US")} input tokens cached</div>
             </div>
             <div class="actions">
-              <a data-share-model href={"/completion#"+id}><Icon name="link"/><span aria-live="polite">Model link</span></a>
-              <a href={`/frontier/${row.cell}.png`} download={`business-bench-${row.cell}.png`} aria-label={"Download "+row.name+" ranking chart"}><Icon name="download"/>Chart PNG</a>
+              <a data-share-model href={path+"#"+id}><Icon name="link"/><span aria-live="polite">Model link</span></a>
+              <a href={`/${asset}/${row.cell}.png`} download={`business-bench-${row.cell}-${limit}.png`} aria-label={"Download "+row.name+" ranking chart"}><Icon name="download"/>Chart PNG</a>
             </div>
           </div>
           <table>
@@ -145,6 +150,7 @@ const shortNames: Record<string, string> = {
   .body { padding:0 18px 12px; }
   .info { justify-content:space-between; padding:16px 0; color:var(--ink-2); font-size:13px; overflow-wrap:anywhere; }
   strong { color:var(--ink); font-weight:550; }
+  .actions { margin:0; }
   .actions a { border:1px solid var(--line); color:var(--ink); padding:8px 12px; border-radius:7px; font-weight:550; }
   .actions a:hover { text-decoration:none; background:#f5f7fb; }
   .actions :global(input) { max-width:100%; padding:8px; border:1px solid var(--line); }

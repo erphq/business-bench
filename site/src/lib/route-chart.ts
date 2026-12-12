@@ -38,10 +38,11 @@ export async function routeChart(
   }
   const focus = ranked.find(r => r.model === highlight);
   if (highlight && !focus) throw new Error("Unknown completion chart highlight");
-  const cropped = preview && ranked.length > 5;
-  const visible = cropped ? ranked.slice(0, 5) : ranked;
+  const maxRows = limit===32768 ? 7 : 5;
+  const cropped = preview && ranked.length > maxRows;
+  const visible = cropped ? ranked.slice(0, maxRows) : ranked;
   // A model-specific social card keeps the selected row and its actual rank.
-  if (cropped && focus && !visible.includes(focus)) visible[4] = focus;
+  if (cropped && focus && !visible.includes(focus)) visible[maxRows-1] = focus;
 
   const top = 240;
   const step = preview ? 280 / visible.length : 60;
@@ -53,7 +54,7 @@ export async function routeChart(
     rect(42, 29, 40, 40, ink, 8),
     rect(52, 50, 5, 10, "white"), rect(60, 44, 5, 16, "#74abff"), rect(68, 38, 5, 22, "white"),
     text(96, 61, "Business Bench", 34, ink, 400, "start", true),
-    text(1158, 57, "businessbench.org/completion  ·  " + date, 22, muted, 400, "end"),
+    text(1158, 57, "businessbench.org/completion" + (limit===8192 ? "/8192" : "") + "  ·  " + date, 22, muted, 400, "end"),
     text(42, 134, scope ? scope+" · Task completion" : "AI task completion rankings", scope ? 41 : 53, ink, 400, "start", true),
     text(1158, 131, cropped ? `Showing ${visible.length} of ${rows.length} models` : `${rows.length} ${rows.length === 1 ? "model" : "models"}`, 22, muted, 400, "end"),
     text(42, 175, `OpenRouter  ·  ${tasks} ${tasks===1?"task":"tasks"}  ·  One reply, no tools  ·  ${limit.toLocaleString("en-US")} token limit per task`, 25, muted),

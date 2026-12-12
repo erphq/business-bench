@@ -3,29 +3,40 @@ import Base from "@/layouts/Base.astro";
 import LimitStudy from "@/components/LimitStudy.astro";
 import Frontier from "@/components/Frontier.astro";
 import FrontierEvidence from "@/components/FrontierEvidence.astro";
-import {frontierAttempts, frontierRows, frontierDate} from "@/lib/frontier";
+import {extendedRows, frontierAttempts, frontierRows, frontierDate} from "@/lib/frontier";
 import Completion from "@/components/Completion.astro";
 import { pilotRows, pilotTasks, singlePilot, pilotDate } from "@/lib/direct-pilot";
 import { REPO, SITE } from "@/lib/data";
-const description = `Compare ${frontierRows.length} AI models on eight business tasks. Inspect completion rates, cost per successful task, elapsed times and the checks behind each score.`;
+const description = `Compare ${extendedRows.length} AI models on eight business tasks at 32,768 tokens per response. Inspect task completion, cost per pass and median time for each model.`;
+const latestAttempts = extendedRows.flatMap(r=>r.cells);
+const originalLinks = frontierRows.map(r=>"#api-"+r.cell);
 const source = REPO + "/blob/codex/model-comparison/";
 const jsonld = [{
-  "@context":"https://schema.org","@type":"Dataset",name:"Business Bench cross-provider completion study",
+  "@context":"https://schema.org","@type":"Dataset",name:"Business Bench task completion at 32,768 tokens",
   datePublished:"2026-12-11", description, url:SITE+"/completion",
-  distribution:["csv","json"].map(ext=>({"@type":"DataDownload",encodingFormat:ext==="csv"?"text/csv":"application/json",contentUrl:SITE+"/frontier."+ext})),
+  distribution:["csv","json"].map(ext=>({"@type":"DataDownload",encodingFormat:ext==="csv"?"text/csv":"application/json",contentUrl:SITE+"/extended."+ext})),
 }];
 ---
-<Base title="Frontier AI model rankings by business task, time and cost" description={description} path="/completion" previewPath="/frontier-preview.png" jsonld={jsonld}>
+<Base title="Frontier AI model rankings by business task, time and cost" description={description} path="/completion" previewPath="/extended-preview.png" jsonld={jsonld}>
+  <script define:vars={{originalLinks}}>
+    // Preserve previously shared links to the original model receipts.
+    function openOriginalStudy() {
+      if (originalLinks.includes(location.hash)) location.replace("/completion/8192"+location.search+location.hash);
+    }
+    openOriginalStudy();
+    window.addEventListener("hashchange",openOriginalStudy);
+  </script>
   <Frontier page/>
-  <LimitStudy/>
   <FrontierEvidence/>
+  <LimitStudy/>
   <section id="api-method">
     <h2>How we measured task completion</h2>
-    <p>On {frontierDate}, we tested {frontierRows.length} models through OpenRouter. We sent identical text prompts with public input files for four accounting tasks, two HR tasks, one inventory task and one sales task. Each model had one response per task. We supplied no tools, requested medium reasoning and set the maximum completion length to 8,192 tokens.</p>
-    <p>We saved each answer as the requested file without editing it. A finished response passed only if our <a href={REPO+"/tree/main/scoring/frozen-v7"}>frozen v7 scorer</a> accepted every required check. The provider reported a length cutoff on {frontierAttempts.filter(c=>c.finish==="length").length} of {frontierAttempts.length} attempts. We marked those files incomplete and kept their full cost and time. A cutoff shows what happened at the tested limit. The same model could perform differently with more room to reason.</p>
+    <p>On {frontierDate}, we tested <a href="/completion/8192">{frontierRows.length} models at 8,192 tokens</a> through OpenRouter. After seeing the cutoffs, we chose {extendedRows.length} of those models for a follow-up at 32,768 tokens. We repeated all eight tasks for each model, including the ones it had passed. We rank the two groups separately.</p>
+    <p>Each model received identical text prompts with public input files for four accounting tasks, two HR tasks, one inventory task and one sales task. Each got one response per task at each limit. We supplied no tools and requested medium reasoning.</p>
+    <p>We saved each answer as the requested file without editing it. A finished response passed only if our <a href={REPO+"/tree/main/scoring/frozen-v7"}>frozen v7 scorer</a> accepted every required check. We counted cutoffs as failures and included their cost and time. Providers reported {latestAttempts.filter(c=>c.finish==="length").length} cutoffs in {latestAttempts.length} attempts at the higher limit and {frontierAttempts.filter(c=>c.finish==="length").length} in {frontierAttempts.length} attempts at the lower limit. The <a href="#limits">matched comparison</a> covers only models tested at both limits.</p>
     <p>Provider settings vary. Some count reasoning against the output limit. Grok reported reasoning tokens beyond the requested limit. For Cohere, Baidu and Xiaomi, some receipts listed more reasoning tokens than output tokens. We checked the total against input plus output and left those reasoning fields blank. Two native DeepSeek routes declined the initial requests before producing answers. We then pinned both versions to Alibaba for all eight tasks.</p>
     <p>We rank models by tasks completed. Ties follow the order of the study plan. One task moves the score by 12.5 percentage points. The eight tasks are a small sample and do not establish performance on the full benchmark. Cost per pass is the sum of all reported API charges divided by completed tasks. A dash means no task passed. Median time covers the full request, including failures. Requests ran concurrently, so service load can affect timing.</p>
-    <p>Download the <a href="/frontier.json" download>verified ledgers</a> or <a href="/frontier.csv" download>attempt CSV</a>. We checked each receipt against the requested model, serving provider and prompt, then replayed the grades before publication. See the <a href={source+"docs/direct-routes.md"}>evaluation protocol</a> and <a href="/research">research findings</a>.</p>
+    <p>Download the 32,768-token <a href="/extended.json" download>verified ledgers</a> or <a href="/extended.csv" download>attempt CSV</a>. We checked each receipt against the requested model, serving provider and prompt, then replayed the grades before publication. See the <a href={source+"docs/direct-routes.md"}>evaluation protocol</a> and <a href="/research">research findings</a>.</p>
   </section>
   <Completion compact/>
   <div class="breakdown nums">

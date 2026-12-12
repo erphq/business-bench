@@ -16,6 +16,8 @@ Neither label establishes independent review or deployment readiness.
 
 ### Current work · 2026-12-11
 
+- Promoted the [seven-model follow-up](https://businessbench.org/completion) to the homepage and model directory. The [23-model study](https://businessbench.org/completion/8192) retains its own ranks, filters, downloads and evidence. Added seven model charts and nine filtered chart and CSV pairs for the follow-up. Documented Neon’s cutoffs and Astra’s cached input. This update used existing records with no new API calls.
+
 - Verified 184 primary responses across 23 models. Of these, 103 passed, 70 reached the output limit and 11 finished with failed checks. OpenRouter reported $7.643354 in primary charges and $4.157679 for 56 follow-up requests. The combined cost was $11.80. The [published charts](https://businessbench.org/research) preserve tied ranks and separate limits.
 
 - Restored the Business Bench introduction. Added the [cross-provider study](https://businessbench.org/completion), per-model charts, process filters, cost per completed file and task-level evidence. Recorded actual charges, including cutoffs and failed files.

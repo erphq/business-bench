@@ -1,5 +1,6 @@
 ---
-import {extendedRows,frontierRows,frontierAttempts,frontierDate, money} from "@/lib/frontier";
+import { createHash } from "node:crypto";
+import { extendedRows, frontierRows, frontierDate, money } from "@/lib/frontier";
 import LimitStudy from "@/components/LimitStudy.astro";
 import Base from "@/layouts/Base.astro";
 import ShareLink from "@/components/ShareLink.astro";
@@ -8,16 +9,25 @@ import { pilotDate, pilotRows, pilotTasks, singlePilot } from "@/lib/direct-pilo
 import { REPO, SITE } from "@/lib/data";
 
 const neon=frontierRows.find(r=>r.cell==="neon")!;
-const neonHigh=extendedRows.find(r=>r.cell==="neon");
-const leaders=frontierRows.filter(r=>r.rank===1);
+const neonHigh=extendedRows.find(r=>r.cell==="neon")!;
+const emptyHash = createHash("sha256").digest("hex");
+const emptyAnswers = neon.cells.filter(c => c.finish === "length" && c.response_sha256 === emptyHash && c.usage.reasoning === c.usage.output);
+const partial = neon.cells.find(c => c.finish === "length" && c.response_sha256 !== emptyHash)!;
+const highCutoff = neonHigh.cells.find(c => c.finish === "length")!;
+const astra = frontierRows.find(r => r.cell === "astra")!;
+const astraHigh = extendedRows.find(r => r.cell === "astra")!;
+const cached = astraHigh.cells.reduce((n,c) => n + c.usage.cached_input, 0);
+const inputs = astraHigh.cells.reduce((n,c) => n + c.usage.input, 0);
+const leaders=extendedRows.filter(r=>r.rank===1);
 const cheapest=leaders.slice().sort((a,b)=>a.costPerPass!-b.costPerPass!)[0];
 const fastest=leaders.slice().sort((a,b)=>a.median-b.median)[0];
-const openModel=frontierRows.find(r=>r.open)!;
+const openModel=extendedRows.find(r=>r.open)!;
+const attempts=extendedRows.flatMap(r=>r.cells);
 const list=new Intl.ListFormat("en");
-const difficulty=pilotTasks.map((task,i)=>({...task,passed:frontierRows.filter(r=>r.cells[i].passed).length,cutoffs:frontierRows.filter(r=>r.cells[i].finish==="length").length})).sort((a,b)=>a.passed-b.passed);
+const difficulty=pilotTasks.map((task,i)=>({...task,passed:extendedRows.filter(r=>r.cells[i].passed).length,cutoffs:extendedRows.filter(r=>r.cells[i].finish==="length").length})).sort((a,b)=>a.passed-b.passed);
 const hardest=difficulty[0];
 const title = "Which AI models finished the work, and at what cost?";
-const description = "A study of AI models completing business tasks in one response. Review mandatory checks, per-task outcomes, model coverage, study design and earlier agent experiments.";
+const description = "Compare business task completion, time and cost at 32,768 and 8,192 tokens. See how Gemini 4 Neon used its reasoning budget and how caching affected GPT-6.3 Astra.";
 const note = REPO+"/blob/codex/model-comparison/docs/";
 const jsonld = [{"@context":"https://schema.org","@type":"Article",headline:title,description,url:SITE+"/research",datePublished:"2026-12-11",author:{"@type":"Organization",name:"Business Bench"}}];
 const stats = pilotRows.map(row=>{
@@ -36,24 +46,26 @@ const chargeback = pilotTasks.findIndex(t=>t.id==="chargeback-tracker");
       </div>
       <ShareLink/>
     </div>
-    <p class="lead">We gave {frontierRows.length} models seven CSV tasks and one writing assignment. Each had to return a usable file in a single response without tools. We requested a limit of 8,192 tokens per task.</p>
+    <p class="lead">At a requested limit of 32,768 tokens, {leaders.length} of {extendedRows.length} models completed every task. Each model had one response per task, without tools, to deliver seven CSV files and one written document.</p>
     <section class="body">
       <h2>Which models completed every task?</h2>
-      <p>{list.format(leaders.map(r=>r.name))} passed all eight tasks. Among the tied leaders, <strong>{cheapest.name}</strong> cost the least per pass at {money(cheapest.costPerPass)}. <strong>{fastest.name}</strong> had the shortest median time at {fastest.median.toFixed(1)} seconds. These comparisons cover just eight attempts per model.</p>
-      <p>Among open-weight models, {list.format(frontierRows.filter(r=>r.open && r.passed===openModel.passed).map(r=>r.name))} completed {openModel.passed} of eight tasks. <a href="/completion">Compare all models and costs →</a></p>
-      {neonHigh && <>
-        <h2>How sensitive was Gemini 4 Neon to the limit?</h2>
-        <p>Gemini 4 Neon completed {neon.passed}/8 tasks at 8,192 tokens. The other {neon.cutoff} responses stopped at the token limit. With 32,768 tokens available, Neon completed {neonHigh.passed}/8. The total bill went from {money(neon.totalUsd)} to {money(neonHigh.totalUsd)}. <a href="#limits">Compare both runs for seven models ↓</a></p>
-        <a class="graphic" href="/limits.png" download><img src="/limits.png" width="2400" height="1260" alt="Completion counts and total charges at two token limits. Full data in the table below."/></a>
-      </>}
-      <h2>Where did models struggle?</h2>
-      <p>Only {hardest.passed} of {frontierRows.length} models completed the <a href={"/tasks/"+hardest.id}>{hardest.title}</a> task. {hardest.cutoffs} responses reached the token limit. We counted every cutoff as a failure and included the full charge.</p>
+      <p>{list.format(leaders.map(r=>r.name))} tied on completion. Among these models, <strong>{cheapest.name}</strong> had the lowest cost per pass at {money(cheapest.costPerPass)}. {cheapest === fastest ? "It also" : fastest.name} had the shortest median time at {fastest.median.toFixed(1)} seconds.</p>
+      <p>Among open-weight models, {list.format(extendedRows.filter(r=>r.open && r.passed===openModel.passed).map(r=>r.name))} completed {openModel.passed} of {pilotTasks.length} tasks. <a href="/completion">Compare the 32,768-token results →</a></p>
+      <a class="graphic" href="/extended.png" download><img src="/extended.png" width="2400" height="1540" alt="Download the seven-model rankings at 32,768 tokens with task completion, median time and cost per pass."/></a>
+      <h2>Why did Gemini 4 Neon’s score change?</h2>
+      <p>In the <a href="/completion/8192#api-neon">8,192-token run</a>, Neon passed {neon.passed}/{pilotTasks.length} tasks. On {emptyAnswers.length} tasks, it reached the limit with an empty answer. The <a href="/frontier.json">provider records</a> count all 8,192 output tokens as reasoning for each of those tasks. On the <a href={"/tasks/"+partial.task}>SKU migration</a>, Neon returned a partial file before the cutoff. Both empty and partial files counted as failures.</p>
+      <p>At <a href="/completion#extended-neon">32,768 tokens</a>, Neon passed <strong>{neonHigh.passed}/{pilotTasks.length}</strong>. Its only cutoff was the <a href={"/tasks/"+highCutoff.task}>customer value summary</a>, where the provider again reported the entire output budget as reasoning.</p>
+      <p>Total charges rose from {money(neon.totalUsd)} to {money(neonHigh.totalUsd)}, yet <strong>cost per pass fell from {money(neon.costPerPass)} to {money(neonHigh.costPerPass)}</strong>. We divide all charges, including failures, by completed tasks. The extra passes outweighed the higher bill.</p>
+      <h2>Why did Astra cost less on the second run?</h2>
+      <p>GPT-6.3 Astra passed every task at both limits. Its cost per pass fell from <a href="/completion/8192#api-astra">{money(astra.costPerPass)}</a> to <a href="/completion#extended-astra">{money(astraHigh.costPerPass)}</a>. OpenRouter reported no cached input in the first run and {(100 * cached / inputs).toFixed(1)}% cached input in the second. A workload with fresh files may see a different price.</p>
+      <p>These are fresh attempts on identical inputs. Sampling, caching and service load can vary between runs. With one observation per task at each limit, we cannot isolate the effect of the token limit. <a href="/completion#limits">Compare both runs</a>.</p>
+      <h2>Where did models struggle at 32,768 tokens?</h2>
+      <p>{hardest.passed} of {extendedRows.length} models completed the <a href={"/tasks/"+hardest.id}>{hardest.title}</a> task. Across all {attempts.length} attempts, {attempts.filter(c=>c.passed).length} files passed and {attempts.filter(c=>c.finish==="length").length} responses reached the requested limit. The remaining files missed at least one mandatory check.</p>
       <div class="difficulty">
         <div class="line"><span>Task</span><span>Passed</span><span>Cut off</span></div>
-        {difficulty.map(t=><div class="line"><a href={"/tasks/"+t.id}>{t.title}</a><span>{t.passed}/{frontierRows.length}</span><span>{t.cutoffs}</span></div>)}
+        {difficulty.map(t=><div class="line"><a href={"/tasks/"+t.id}>{t.title}</a><span>{t.passed}/{extendedRows.length}</span><span>{t.cutoffs}</span></div>)}
       </div>
-      <p>Across the {frontierAttempts.length} attempts, {frontierAttempts.filter(c=>c.passed).length} files passed and {frontierAttempts.filter(c=>c.finish==="length").length} responses stopped at the output limit. The other files missed one or more mandatory checks. A task can fail even when most individual checks pass.</p>
-      <p><a href="/frontier.csv" download>Download task results</a> · <a href="/frontier.png" download>Download rankings</a> · <a href="/completion#api-method">Read the protocol</a></p>
+      <p><a href="/completion#api-evidence">Inspect individual attempts</a> · <a href="/extended.csv" download>CSV</a> · <a href="/extended.png" download>Download chart</a> · <a href="/completion#api-method">Protocol</a></p>
     </section>
     <LimitStudy/>
     <section class="evidence">
@@ -61,7 +73,7 @@ const chargeback = pilotTasks.findIndex(t=>t.id==="chargeback-tracker");
       <p>We also ran the same tasks through the Codex CLI subscription. Client settings differ, so these results have their own ranks. Compare the number of checks passed with the number of whole files accepted.</p>
       <div class="legend"><span><i></i>Required checks passed</span><span><i></i>Tasks completed</span></div>
       {stats.map(row=><div class="row">
-        <a href={`/completion#${row.model}`}>{row.name}</a>
+        <a href="/completion#cli">{row.name}</a>
         <div>
           <div class="measure"><b style={`width:${100*row.met/row.total}%`}></b><span>{row.met}/{row.total} checks</span></div>
           <div class="measure"><b style={`width:${100*row.rate}%`}></b><span>{row.passed}/{pilotTasks.length} tasks</span></div>
@@ -83,15 +95,19 @@ const chargeback = pilotTasks.findIndex(t=>t.id==="chargeback-tracker");
       <p>We selected eight public tasks that fit in a text prompt and require a single file. The <a href="/completion#method">pilot protocol</a> uses the same inputs and frozen grader for each model. A single task changes a score by 12.5 percentage points. With both leading models at the ceiling, this study cannot separate them on completion.</p>
       <p>We measured accounting, inventory, sales and HR tasks. Procurement, manufacturing and finance need further trials. The larger <a href="/#compare">September studies</a> used tools and repeated attempts. Their scores stay separate. Our subscription provided no per-task charge.</p>
       <h2 id="coverage">Model coverage</h2>
-      <p>We ran {frontierRows.length} models through OpenRouter, plus {pilotRows.length} through the Codex CLI. GPT-6.3 Astra appears in both studies. Read the <a href={note+"direct-routes.md"}>cross-provider evaluation protocol</a> for the task selection and cost controls.</p>
+      <p>We repeated the <a href="/completion/8192">original {frontierRows.length}-model study</a> for a subset of {extendedRows.length} models at the higher limit. The two rankings cover different groups. Read the <a href={note+"direct-routes.md"}>cross-provider evaluation protocol</a> for task selection and cost controls.</p>
       <div class="plan">
-        <h3>OpenRouter · {frontierRows.length}</h3>
-        <ul>{frontierRows.map(r=><li><a href={"/completion#api-"+r.cell}>{r.name}</a></li>)}</ul>
+        <h3>OpenRouter · 32,768 tokens · {extendedRows.length} models</h3>
+        <ul>{extendedRows.map(r=><li><a href={"/completion#extended-"+r.cell}>{r.name}</a></li>)}</ul>
+        <h3>OpenRouter · 8,192 tokens · {frontierRows.length} models</h3>
+        <ul>{frontierRows.map(r=><li><a href={"/completion/8192#api-"+r.cell}>{r.name}</a></li>)}</ul>
         <h3>Codex CLI · {pilotRows.length}</h3>
-        <ul>{pilotRows.map(r=><li><a href={"/completion#"+r.model}>{r.name}</a></li>)}</ul>
+        <ul>{pilotRows.map(r=><li><a href="/completion#cli">{r.name}</a></li>)}</ul>
       </div>
       <h2>Study materials</h2>
       <ul>
+        <li>32,768 tokens · <a href="/extended.json" download>Study records</a> · <a href="/extended.csv" download>CSV</a> · <a href="/extended.png" download>Chart</a></li>
+        <li>8,192 tokens · <a href="/frontier.json" download>Study records</a> · <a href="/frontier.csv" download>CSV</a> · <a href="/frontier.png" download>Chart</a></li>
         <li><a href={note+"completion-study.md"}>Codex CLI research note</a> and <a href="/completion.json" download>public attempt ledger</a></li>
         <li><a href="/reproduce#direct-pilot">Verification instructions</a> and <a href="/audit">evidence audit</a></li>
         <li><a href="/paper">September paper</a> and <a href="/analysis">repeatability findings</a></li>

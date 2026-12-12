@@ -72,20 +72,39 @@ export const frontierCsv=csv(frontierRows,8192);
 export const extendedCsv=csv(extendedRows,32768);
 
 const scopes = [["all","All tasks"], ...Array.from(new Map(pilotTasks.map(t=>[t.group,t.label])).entries())];
-export const processViews = scopes.map(([id,label])=>{
-  const rows=frontierRows.map(row=>{
-    const cells=row.cells.filter((_,i)=>id==="all"||pilotTasks[i].group===id);
-    const passed=cells.filter(c=>c.passed).length;
-    const times=cells.map(c=>c.seconds).sort((a,b)=>a-b);
-    const median=(times[Math.floor((times.length-1)/2)]+times[Math.floor(times.length/2)])/2;
-    const totalUsd=cells.reduce((n,c)=>n+c.reported_usd,0);
-    return {...row, cells, totalUsd, median, passed, costPerPass:passed ? totalUsd/passed:null,
-      rate:passed/cells.length, cutoff:cells.filter(c=>c.finish==="length").length};
-  }).sort((a,b)=>b.passed-a.passed || pinned.findIndex(c=>c.cell===a.cell)-pinned.findIndex(c=>c.cell===b.cell));
-  return {id,label, rows:rows.map(r=>({...r,rank:1+rows.filter(other=>other.passed>r.passed).length}))};
-});
-export const filteredStudies = processViews.flatMap(({id,label,rows})=>
-  (id==="all"?[true]:[false,true]).map(open=>({
-    key:id+(open?"-open":""), label:label+(open?" · Open weights":""), rows:rows.filter(r=>!open||r.open),
-  })));
-export const processCsv = (rows:typeof frontierRows)=>csv(rows,8192);
+function viewsFor(models:typeof frontierRows) {
+  return scopes.map(([id,label])=>{
+    const rows=models.map(row=>{
+      const cells=row.cells.filter((_,i)=>id==="all"||pilotTasks[i].group===id);
+      const passed=cells.filter(c=>c.passed).length;
+      const times=cells.map(c=>c.seconds).sort((a,b)=>a-b);
+      const median=(times[Math.floor((times.length-1)/2)]+times[Math.floor(times.length/2)])/2;
+      const totalUsd=cells.reduce((n,c)=>n+c.reported_usd,0);
+      return {...row, cells, totalUsd, median, passed, costPerPass:passed ? totalUsd/passed:null,
+        rate:passed/cells.length, cutoff:cells.filter(c=>c.finish==="length").length};
+    }).sort((a,b)=>b.passed-a.passed || pinned.findIndex(c=>c.cell===a.cell)-pinned.findIndex(c=>c.cell===b.cell));
+    return {id,label, rows:rows.map(r=>({...r,rank:1+rows.filter(other=>other.passed>r.passed).length}))};
+  });
+}
+export const processViews = viewsFor(frontierRows);
+export const extendedViews = viewsFor(extendedRows);
+
+export const originalStudy = {
+  rows:frontierRows, views:processViews, limit:8192, asset:"frontier",
+  path:"/completion/8192", prefix:"api-", filterPrefix:"",
+};
+export const latestStudy = {
+  rows:extendedRows, views:extendedViews, limit:32768, asset:"extended",
+  path:"/completion", prefix:"extended-", filterPrefix:"extended-",
+};
+function prepareStudies({views,limit,filterPrefix}:typeof originalStudy) {
+  return views.flatMap(({id,label,rows})=>
+    (id==="all"?[true]:[false,true]).map(open=>({
+      key:filterPrefix+id+(open?"-open":""), limit, label:label+(open?" · Open weights":""),
+      rows:rows.filter(r=>!open||r.open),
+    })));
+}
+export const filteredStudies = prepareStudies(originalStudy);
+export const extendedStudies = prepareStudies(latestStudy);
+export const allStudies = [...filteredStudies,...extendedStudies];
+export const processCsv = (rows:typeof frontierRows,limit=8192)=>csv(rows,limit);

@@ -1,7 +1,7 @@
 ---
 import Base from "@/layouts/Base.astro";
 import Frontier from "@/components/Frontier.astro";
-import { frontierRows } from "@/lib/frontier";
+import { extendedRows, frontierRows } from "@/lib/frontier";
 import ModelComparisons from "@/components/ModelComparisons.astro";
 import Icon from "@/components/Icon.astro";
 import ShareLink from "@/components/ShareLink.astro";
@@ -13,53 +13,65 @@ import { SITE } from "@/lib/data";
 const { rows, tasks } = comparison("all");
 const erpModels = new Set(comparison("erp").rows.map(r => r.model));
 const models = Array.from(new Set(rows.map(row => row.model))).sort((a,b) => a.localeCompare(b, "en", { numeric:true }));
-// A quoted API rate and a pilot result are independent pieces of evidence.
-// Join exact provider and version IDs, including models absent from the price snapshot.
-const current = [
-  ...rates.map(rate=>{
-    const api = frontierRows.find(r=>r.model===rate.model);
-    return {name:rate.name, rate, pilot:api && {model:"api-"+api.cell,passed:api.passed}};
-  }),
-  ...pilotRows.filter(r=>!rates.some(m=>m.model==="openai/"+r.model))
-    .map(p=>({name:p.name,rate:undefined,pilot:{model:p.model,passed:p.passed}})),
-];
-const split = Math.ceil(current.length / 2);
-const description = `Compare GPT-6.3 Astra and other AI models on ${pilotTasks.length} business tasks. Explore API prices for ${rates.length} models and earlier results on ${tasks} file tasks.`;
-const jsonld = [{
-  "@context": "https://schema.org", "@type": "ItemList", name: "AI models with task results or API prices",
-  itemListElement: current.map(({name,pilot,rate}, i) => ({
-    "@type":"ListItem", position:i + 1, name, url:pilot ? SITE + "/completion#" + pilot.model : rate?.source,
+// Match exact model IDs. Each score links to the study that produced it.
+const current = rates.map(rate => ({
+  rate, name:rate.name,
+  extended:extendedRows.find(r=>r.model===rate.model),
+  original:frontierRows.find(r=>r.model===rate.model),
+}));
+const entries = [
+  ...current.map(({name,extended,original,rate})=>({
+    name, url:extended ? SITE+"/completion#extended-"+extended.cell :
+      original ? SITE+"/completion/8192#api-"+original.cell : rate.source,
   })),
+  ...pilotRows.filter(row=>!rates.some(rate=>rate.model==="openai/"+row.model))
+    .map(row=>({name:row.name,url:SITE+"/completion#"+row.model})),
+];
+const description = `Compare ${extendedRows.length} models at 32,768 tokens and ${frontierRows.length} at 8,192 on the same ${pilotTasks.length} business tasks. Explore API rates, Codex CLI results and earlier tests on ${tasks} files.`;
+const jsonld = [{
+  "@context":"https://schema.org", "@type":"ItemList", name:"AI models with task results or API prices",
+  itemListElement: entries.map(({name,url}, i) => ({"@type":"ListItem",position:i+1,name,url})),
 }];
 ---
-<Base title="AI model benchmarks for business tasks" description={description} path="/models" previewPath="/frontier-preview.png" jsonld={jsonld}>
+<Base title="AI model benchmarks for business tasks" description={description} path="/models" previewPath="/extended-preview.png" jsonld={jsonld}>
   <section class="directory nums">
     <div class="intro">
       <div>
         <h1>AI model benchmarks</h1>
-        <p>See which models completed business tasks, compare <a href="#coverage">API prices</a> or explore <a href="/research">our research</a>. Only models we tested have a Business Bench score.</p>
+        <p>See which models completed business tasks, compare <a href="#coverage">token limits and API prices</a> or explore <a href="/research">our research</a>. Only models we tested have a Business Bench score.</p>
       </div>
       <ShareLink/>
     </div>
     <Frontier/>
     <section id="coverage">
       <h2>Model coverage and API prices</h2>
-      <p>We tested {frontierRows.length} models through OpenRouter. GPT-6.2 Sol and GPT-6 Luna were tested separately in the <a href="/completion#cli">Codex CLI pilot</a>. We collected <a href="/pricing#rates">published rates for {rates.length} models</a> on {dateLabel(checked)}. Prices are in USD per million uncached input or output tokens. A dash means the result or rate is unavailable.</p>
+      <p>We gave <a href="/completion/8192">{frontierRows.length} models an 8,192-token limit</a> and ran the same {pilotTasks.length} tasks again with <a href="/completion">{extendedRows.length} models at 32,768 tokens</a>. Each score links to the files and checks for that run. A dash means the model was absent from that study.</p>
       <div class="coverage">
-        {[current.slice(0,split),current.slice(split)].map((part,index)=><div>
-          <table>
-            <caption class="sr">Eight-task results and API prices per million tokens, part {index+1}</caption>
-            <thead><tr><th scope="col">Model</th><th scope="col">Passed</th><th scope="col">Input</th><th scope="col">Output</th></tr></thead>
-            <tbody>{part.map(({name,pilot,rate})=><tr>
-              <th scope="row">{rate ? <a href={rate.source} aria-label={name+" price source"}>{name}{rate.offPeak?"*":rate.discount?"†":""}</a> : name}</th>
-              <td>{pilot ? <a href={"/completion#"+pilot.model} aria-label={name+" results, "+pilot.passed+" of "+pilotTasks.length+" tasks passed"}>{pilot.passed}/{pilotTasks.length}</a> : "—"}</td>
-              <td>{rate ? usd(rate.input) : "—"}</td>
-              <td>{rate ? usd(rate.output) : "—"}</td>
-            </tr>)}</tbody>
-          </table>
-        </div>)}
+        <table>
+          <caption class="sr">Tasks passed at each requested output limit and published API rates per million tokens</caption>
+          <thead>
+            <tr>
+              <th scope="col" rowspan="2">Model</th>
+              <th scope="colgroup" colspan="2">Tasks passed</th>
+              <th scope="colgroup" colspan="2" class="rates">USD per 1M tokens</th>
+              <th scope="col" rowspan="2" class="stacked">USD per 1M<br/>In / Out</th>
+            </tr>
+            <tr><th scope="col">32,768</th><th scope="col">8,192</th><th class="rates" scope="col">Input</th><th class="rates" scope="col">Output</th></tr>
+          </thead>
+          <tbody>{current.map(({name,extended,original,rate})=><tr>
+            <th scope="row"><a href={rate.source} aria-label={name+" price source"}>{name}{rate.offPeak?"*":rate.discount?"†":""}</a></th>
+            <td>{extended ? <a href={"/completion#extended-"+extended.cell} aria-label={name+" at 32,768 tokens, "+extended.passed+" of "+extended.cells.length+" tasks passed"}>{extended.passed}/{extended.cells.length}</a> : "—"}</td>
+            <td>{original ? <a href={"/completion/8192#api-"+original.cell} aria-label={name+" at 8,192 tokens, "+original.passed+" of "+original.cells.length+" tasks passed"}>{original.passed}/{original.cells.length}</a> : "—"}</td>
+            <td class="rates">{usd(rate.input)}</td>
+            <td class="rates">{usd(rate.output)}</td>
+            <td class="stacked"><span class="sr">Input </span>{usd(rate.input)}<br/><span class="sr">Output </span>{usd(rate.output)}</td>
+          </tr>)}</tbody>
+        </table>
       </div>
-      <p class="notes">* Weekend rate. † Includes the published provider discount. Model names link to price sources where available. <a href="/pricing">Estimate costs by business process →</a></p>
+      <p class="notes">Model names link to <a href="/pricing#rates">published rates</a> recorded on {dateLabel(checked)} for uncached input and output tokens. * Weekend rate. † Includes a provider discount. <a href="/pricing">Estimate costs by business process →</a></p>
+      <h2>Codex CLI pilot</h2>
+      <p class="pilot-note">We tested these models separately on the same {pilotTasks.length} tasks through a Codex subscription. The subscription provided no per-task charges. <a href="/completion#cli">See the pilot →</a></p>
+      <ul class="pilot-links">{pilotRows.map(row=><li><a href={"/completion#"+row.model}>{row.name}<strong>{row.passed}/{row.cells.length} passed</strong></a></li>)}</ul>
     </section>
     <section id="historical">
       <h2>File task benchmarks · September 2026</h2>
@@ -97,22 +109,36 @@ const jsonld = [{
   .intro { padding:40px 0 24px; border-bottom:1px solid var(--line); flex-wrap:wrap; gap:16px; }
   h1 { font:500 clamp(36px,4.1vw,60px)/1.08 var(--serif); margin:0; padding:0; border:0; letter-spacing:-.045em; }
   .intro>div:first-child { flex:1 1 540px; }
-  .intro p, #coverage>p:first-of-type, #historical>p:first-of-type { color:var(--ink-2); font-size:16px; max-width:890px; line-height:1.6; }
+  .intro p, #coverage>p:first-of-type, .pilot-note, #historical>p:first-of-type { color:var(--ink-2); font-size:16px; max-width:890px; line-height:1.6; }
   .intro p { margin:12px 0 0; }
   h2 { margin:36px 0 14px; padding:0; border:0; font:500 clamp(28px,3.25vw,34px)/1.14 var(--serif); letter-spacing:-.045em; }
   #coverage { padding-bottom:12px; border-bottom:1px solid var(--line); }
-  .coverage { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; align-items:start; }
-  .coverage>div { border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  .coverage { border:1px solid var(--line); border-radius:12px; overflow:hidden; }
   table { border-collapse:collapse; width:100%; }
-  th,td { text-align:right; padding:10px 13px; font-size:14px; line-height:1.4; font-weight:450; }
-  th:first-child { text-align:left; overflow-wrap:anywhere; }
+  th,td { text-align:right; padding:10px 16px; font-size:14px; line-height:1.4; font-weight:450; }
+  thead tr:first-child th:first-child, tbody th { text-align:left; overflow-wrap:anywhere; width:34%; }
   thead th { font-size:13px; font-weight:550; color:var(--ink-2); background:#f6f7fa; }
+  thead tr:first-child th[colspan] { text-align:center; padding-bottom:4px; }
+  thead tr:nth-child(2) th { padding-top:4px; width:16.5%; }
+  thead tr:nth-child(2) th:nth-child(-n+2), tbody td:nth-child(-n+3) { text-align:center; }
+  thead tr:first-child th[colspan], thead tr:nth-child(2) th:nth-child(odd), tbody td:nth-child(even):not(.stacked), .stacked { border-left:1px solid var(--line); }
   tbody th,td { border-top:1px solid var(--line); }
   tbody th { font-weight:550; }
   th a { color:inherit; }
-  td a { font-weight:600; }
+  td a { display:block; font-weight:600; }
   tbody tr:hover { background:#f6f9ff; }
-  @media(max-width:1040px) { .coverage { grid-template-columns:1fr; gap:12px; } }
+  .stacked { display:none; }
+  .pilot-links { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:10px; margin:14px 0; padding:0; list-style:none; }
+  .pilot-links li { margin:0; }
+  .pilot-links a { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:14px; color:var(--ink); font-size:14px; font-weight:550; border:1px solid var(--line); border-radius:9px; }
+  .pilot-links strong { font-size:13px; letter-spacing:normal; color:#5d39bd; }
+  @media(max-width:650px) {
+    .rates { display:none; }
+    .stacked { display:table-cell; white-space:nowrap; }
+    thead tr:first-child th:first-child, tbody th { width:auto; }
+    thead tr:nth-child(2) th { width:16%; }
+    tbody td a { padding-block:8px; }
+  }
   .models { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:16px; }
   article { border-radius:12px; border:1px solid var(--line); padding:20px; display:flex; flex-direction:column; min-width:0; }
   h3 { padding:0; border:0; margin:0 0 20px; font:600 21px/1.25 var(--sans); letter-spacing:-.035em; }
@@ -131,7 +157,7 @@ const jsonld = [{
   .more { margin-top:28px; font-size:14px; font-weight:500; flex-wrap:wrap; }
   @media(max-width:650px) {
     .intro { padding:26px 0 20px; }
-    .intro p, #coverage>p:first-of-type, #historical>p:first-of-type { font-size:14px; }
+    .intro p, #coverage>p:first-of-type, .pilot-note, #historical>p:first-of-type { font-size:14px; }
     th,td,thead th { padding:9px 6px; font-size:12px; }
     h2 { margin-top:26px; }
     article { padding:16px; }

@@ -1,6 +1,6 @@
 ---
 import Base from "@/layouts/Base.astro";
-import { frontierRows } from "@/lib/frontier";
+import { extendedRows, frontierRows } from "@/lib/frontier";
 import { readRepoFile, REPO, SITE, ORG, AUTHORS } from "@/lib/data";
 import { renderMarkdown } from "@/lib/markdown";
 import PaperFigure from "@/components/PaperFigure.astro";
@@ -19,7 +19,7 @@ const desc = "Read the Business Bench research paper on evaluating AI agents: bu
   <p class="meta"><a href="/research">Research</a><span class="sep">·</span>Historical paper revised 27 September 2026</p>
   <h1>Business Bench: Evaluating Agents on Business Deliverables</h1>
   <p class="muted" style="margin-top:8px">Somesh Misra, Somnath Misra, Shashank Dixit · ERP AI Research · September 2026</p>
-  <p class="lede">December’s {frontierRows.length > 0 && <><a href="/completion">OpenRouter study</a> and </>}<a href="/completion#cli">Codex CLI pilot</a> used single responses without tools. The manuscript predates this work. Its figures and tables describe the <a href="/results#historical">16 September 2026 agent comparison</a>.</p>
+  <p class="lede">This manuscript reports the <a href="/results#historical">16 September 2026 agent comparison</a>. Later December studies used one response per task without tools. See the OpenRouter results for <a href="/completion">{extendedRows.length} models at 32,768 tokens</a> and <a href="/completion/8192">{frontierRows.length} models at 8,192 tokens</a>, plus the separate <a href="/completion#cli">Codex CLI pilot</a>.</p>
   <div class="article-links">
     <a href={`${REPO}/blob/main/docs/business-harness-bench-spec.pdf`} rel="noopener">PDF</a>
     <a href={`${REPO}/blob/main/SPEC.md`} rel="noopener">Markdown source</a>

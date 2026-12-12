@@ -1,7 +1,8 @@
 import { CATEGORIES, CATEGORY_LABEL, buildTasks, deskTasks, processTasks, FAMILY_LABEL } from "@/lib/data";
 import { comparison, groupHref, modelSlug } from "@/lib/model-comparison";
 import { processGroups } from "@/lib/process-rankings";
-import { frontierRows } from "@/lib/frontier";
+import { extendedRows, frontierRows } from "@/lib/frontier";
+import { pilotRows } from "@/lib/direct-pilot";
 import { rates } from "@/lib/pricing";
 import { matchups } from "@/lib/matchups";
 
@@ -16,10 +17,11 @@ export function GET() {
   }
   const entries = [
     ["/", "Business Bench", "Leaderboard", "rankings performance speed time all file tasks"],
-    ["/completion", "AI task completion rankings", "Leaderboard", frontierRows.map(r=>r.name).join(" ")+" GPT-6.2 Sol GPT-6 Luna cost time"],
+    ["/completion", "AI task completion · 32,768 tokens", "Leaderboard", extendedRows.map(r=>r.name).join(" ")+" 32768 rankings cost time"],
+    ["/completion/8192", "AI task completion · 8,192 tokens", "Leaderboard", frontierRows.map(r=>r.name).join(" ")+" 8192 rankings cost time"],
     ["/research", "Frontier model research", "Research", "Claude Fable 5.2 Gemini 4 Neon GPT-6.3 agent open weight"],
     ["/pricing", "GPT-6.3 Astra and AI model pricing", "Costs", rates.map(r=>r.name).join(" ")],
-    ["/models", "Model coverage", "Models", "directory"],
+    ["/models", "Model coverage and Codex CLI pilot", "Models", "directory token limits "+pilotRows.map(r=>r.name).join(" ")],
     ["/tasks", "Business task library", "Tasks", "browse"],
     ["/cost-calculator", "Cost calculator", "Tool", "pricing budget estimate"],
     ...Array.from(models, model => ["/models/" + modelSlug(model), model, "Model"]),

@@ -1,7 +1,7 @@
 ---
 import Base from "@/layouts/Base.astro";
 import { pilotTasks, singlePilot } from "@/lib/direct-pilot";
-import { frontierRows } from "@/lib/frontier";
+import { extendedRows, frontierRows } from "@/lib/frontier";
 import { readRepoFile, REPO, processCampaign, PROCESS_PILOT } from "@/lib/data";
 import { renderMarkdown } from "@/lib/markdown";
 const readme = readRepoFile("README.md");
@@ -32,9 +32,13 @@ const desc = "Verify Business Bench scores from public records, run new AI agent
 
   <h2 id="public-accounting">1. Verify public accounting without a model</h2>
   {frontierRows.length > 0 && <>
-    <h3 id="api-study">Recalculate the OpenRouter ranking</h3>
-    <p>The <a href="/frontier.csv">task-level CSV</a> and <a href="/frontier.json">JSON ledgers</a> contain the primary study. The <a href="/extended.csv">higher-limit CSV</a> and <a href="/extended.json">higher-limit ledgers</a> contain fresh attempts. Analyze each study separately. Group by model and check that each group contains one response for each of the {pilotTasks.length} distinct tasks.</p>
-    <p>Count responses that met every required check. Rank by that count, preserving ties. Divide all reported charges for the model, including failures, by its passes. Leave cost per pass blank if none passed. Compare the results with the <a href="/completion">ranking</a> and <a href="/completion#api-method">API protocol</a>.</p>
+    <h3 id="api-study">Recalculate the OpenRouter rankings</h3>
+    <ul>
+      <li><a href="/completion">32,768 tokens · {extendedRows.length} models</a> · <a href="/extended.csv" download>CSV</a> · <a href="/extended.json" download>JSON</a> · <a href="/extended.png" download>Chart</a></li>
+      <li><a href="/completion/8192">8,192 tokens · {frontierRows.length} models</a> · <a href="/frontier.csv" download>CSV</a> · <a href="/frontier.json" download>JSON</a> · <a href="/frontier.png" download>Chart</a></li>
+    </ul>
+    <p>Use one CSV at a time. Group by <code>model_id</code> and confirm one record per model for each of the {pilotTasks.length} tasks. Count passes, including cutoffs as failures. Rank by pass count, preserving ties.</p>
+    <p>Sum <code>reported_usd</code> across all attempts, including failures, then divide by passes. Leave cost per pass blank when none passed. The <code>total_usd</code> column repeats the model total on every row. Compare against the <a href="/completion#api-evidence">task records</a> and <a href="/completion#api-method">API protocol</a>.</p>
     <p>After setting up the repository below, run this offline test to check every published model ledger, including both output limits. Regrading files requires the private answers.</p>
     <pre><code>python -m unittest discover -s tests -p 'test_direct_evidence.py'</code></pre>
   </>}

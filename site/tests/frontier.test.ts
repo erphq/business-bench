@@ -4,7 +4,8 @@ import { SITE } from "../src/lib/data";
 import { pilotTasks, singlePilot } from "../src/lib/direct-pilot";
 import {
   awaiting, frontierAttempts, frontierDate, frontierLedgers, frontierRows, money,
-  summarizeFrontier, type Receipt,
+  summarizeFrontier, type Receipt, processCsv, extendedRows, extendedLedgers,
+  originalStudy, latestStudy, allStudies, filteredStudies, extendedStudies,
 } from "../src/lib/frontier";
 import { rates } from "../src/lib/pricing";
 import { routeChart } from "../src/lib/route-chart";
@@ -142,23 +143,46 @@ test("comparison charts cover all measured models and preserve a model-specific 
   await expect(routeChart(frontierRows, frontierDate, {highlight:singlePilot.attempts[0].model})).rejects.toThrow();
 });
 
-import { processViews, filteredStudies, processCsv, extendedRows, extendedLedgers } from "../src/lib/frontier";
+import { GET as latestCard } from "../src/pages/extended-preview.png";
+import { GET as latestHighlight, getStaticPaths as latestPaths } from "../src/pages/extended/[cell].png";
+import { GET as studyCsv } from "../src/pages/studies/[key].csv";
 import { limitChart } from "../src/lib/limit-chart";
 
-test("process and open-weight shares select the correct task subset and ranking",()=>{
-  expect(processViews.map(g=>g.rows[0].cells.length)).toEqual([8,4,2,1,1]);
-  expect(filteredStudies.length).toBe(9);
-  for(const s of filteredStudies){
-    if(s.key.endsWith("-open")) expect(s.rows.every(r=>r.open)).toBeTrue();
-    const lines=processCsv(s.rows).trim().split("\r\n").slice(1);
-    expect(lines.length).toBe(s.rows.length*s.rows[0].cells.length);
-    if(!s.key.startsWith("all")) expect(lines.every(l=>l.includes('"'+s.label.split(" · ")[0]+'"'))).toBeTrue();
-    for(const r of s.rows){
-      const base=processViews.find(v=>v.id===s.key.replace(/-open$/,""))!;
-      expect(r.rank).toBe(1+base.rows.filter(m=>m.passed>r.passed).length);
+test("study filters keep ranks, charges and task IDs from the selected run",async()=>{
+  expect(new Set(allStudies.map(s=>s.key)).size).toBe(18);
+  for(const [study,filtered] of [[originalStudy,filteredStudies],[latestStudy,extendedStudies]] as const){
+    expect(study.views.map(g=>g.rows[0].cells.length)).toEqual([8,4,2,1,1]);
+    expect(filtered.length).toBe(9);
+    for(const s of filtered){
+      const key = s.key.slice(study.filterPrefix.length);
+      const view = study.views.find(v=>v.id===key.replace(/-open$/,""))!;
+      expect(s.rows).toEqual(view.rows.filter(r=>!key.endsWith("-open") || r.open));
+      const output = await studyCsv({props:{study:s}}).text();
+      expect(output).toEqual(processCsv(s.rows,study.limit));
+      const lines=output.trim().split("\r\n").slice(1);
+      expect(lines).toHaveLength(s.rows.length*s.rows[0].cells.length);
+      expect(lines.every(line=>line.split('","')[3]===String(study.limit))).toBeTrue();
+      if(!key.startsWith("all")) expect(lines.every(l=>l.includes('"'+s.label.split(" · ")[0]+'"'))).toBeTrue();
+      for(const r of s.rows){
+        expect(r.rank).toBe(1+view.rows.filter(m=>m.passed>r.passed).length);
+        const source = study.rows.find(model=>model.cell===r.cell)!;
+        expect(source.cells).toEqual(expect.arrayContaining(r.cells));
+        expect(r.totalUsd).toBeCloseTo(r.cells.reduce((sum,c)=>sum+c.reported_usd,0),10);
+      }
     }
   }
 });
+
+test("the higher-limit leaderboard and highlights cover the seven fresh runs", async()=>{
+  const paths = latestPaths();
+  expect(paths).toEqual(extendedRows.map(r=>({params:{cell:r.cell},props:{model:r.model}})));
+  expect(extendedRows.map(r=>r.passed)).toEqual([8,8,8,7,7,7,5]);
+  expect(extendedRows.map(r=>r.rank)).toEqual([1,1,1,4,4,4,7]);
+  const image = await latestHighlight(paths.find(p=>p.params.cell==="neon")!);
+  expect(await sharp(await image.arrayBuffer()).metadata()).toMatchObject({width:2400,height:1540});
+  expect(await sharp(await (await latestCard()).arrayBuffer()).metadata()).toMatchObject({width:1200,height:630});
+});
+
 test("a second pass at the same prompts stays separate from the original ranking",async()=>{
   expect(extendedRows.length).toBe(7);
   expect(()=>summarizeFrontier(extendedLedgers)).toThrow();

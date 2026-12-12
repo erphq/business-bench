@@ -29,62 +29,116 @@ def check(browser, site, width):
         return [cell.strip() for cell in page.locator(
             f".scores tbody tr td:nth-child({column})").all_inner_texts()]
 
+    board = page.locator('#completion')
+
+    def check_board(count, neon, asset):
+        assert board.locator('tbody tr').count() == count
+        assert board.get_attribute('data-limit') == ('32768' if asset == 'extended' else '8192')
+        assert board.locator('[data-cutoffs]').inner_text() == ('2 of 56' if asset == 'extended' else '70 of 184')
+        assert board.locator('[data-cell=neon] td:nth-child(4)').text_content() == neon
+        assert board.locator('a.primary').get_attribute('href').endswith(f'/{asset}.png')
+        assert board.locator('a[download]').first.get_attribute('href').endswith(f'/{asset}.csv')
+        passed = [int(v.split('/')[0]) for v in board.locator('tbody tr td:nth-child(4)').all_text_contents()]
+        assert passed == sorted(passed, reverse=True)
+        assert board.locator('tbody tr td:first-child').all_inner_texts() == [str(passed.index(v)+1) for v in passed]
+        for name in ['GPT-6.3 Astra','Gemini 4 Neon','Claude Fable 5.2','Kimi K3.1 Pro']:
+            assert name in board.inner_text()
+        assert board.locator('.segments').first.evaluate(
+            "el => el.getBoundingClientRect().right <= el.closest('td').getBoundingClientRect().right")
+
+    def check_csv(path, models, limit=None, tasks=8):
+        with page.expect_download() as event:
+            page.locator(f'a[download][href="{path}"]').first.click()
+        attempts = list(csv.DictReader(io.StringIO(event.value.path().read_text())))
+        assert len(attempts) == models * tasks
+        if limit:
+            assert {row['max_tokens_requested'] for row in attempts} == {str(limit)}
+            assert len({row['model_id'] for row in attempts}) == models
+            assert len({row['task'] for row in attempts}) == tasks
+            assert all(float(row['reported_usd']) >= 0 for row in attempts)
+        else:
+            assert all(row['cost_usd'] == '' for row in attempts)
+
+    def check_filters(count, prefix, limit):
+        board.locator('button[data-order=cost]').click()
+        priced = [float(t[1:]) for t in board.locator('tbody tr td:last-child').all_inner_texts() if t.startswith('$')]
+        assert priced and priced == sorted(priced)
+        board.locator('button[data-group="1"]').click()
+        assert all(t.endswith('/4') for t in board.locator('tbody tr td:nth-child(4)').all_text_contents())
+        board.locator('input[data-open]').check()
+        visible = board.locator('tbody tr:visible').count()
+        assert 0 < visible < count
+        assert board.locator('[data-cutoffs]').inner_text().endswith(f' of {visible*4}')
+        for tab in board.locator('a[data-study]').all():
+            assert parse_qs(urlparse(tab.get_attribute("href")).query) == {'study':['accounting-open'], 'by':['cost']}
+        asset = f'/studies/{prefix}accounting-open'
+        assert board.locator('a.primary').get_attribute('href') == asset + '.png'
+        assert board.locator('a[download]').first.get_attribute('href') == asset + '.csv'
+        check_csv(asset + '.csv', visible, limit, tasks=4)
+        with page.expect_download() as event:
+            board.locator('a.primary').click()
+        assert event.value.path().read_bytes().startswith(b"\x89PNG")
+        board.locator('[data-embed-chart]').click()
+        board.get_by_text('Copied', exact=True).wait_for()
+        embed = page.evaluate('navigator.clipboard.readText()')
+        assert asset + '.png' in embed
+        assert board.get_attribute('data-path') + '?study=accounting-open' in embed
+        board.locator('[data-copy-page]').click()
+        board.get_by_text('Link copied', exact=True).wait_for()
+        link = page.evaluate('navigator.clipboard.readText()')
+        assert parse_qs(urlparse(link).query) == {'study':['accounting-open'], 'by':['cost']}, link
+        assert urlparse(link).fragment == 'completion'
+        page.goto(link)
+        page.reload()
+        assert board.locator('input[data-open]').is_checked()
+        assert board.locator('button[aria-pressed=true]').inner_text().startswith('Accounting')
+        assert board.locator('[aria-sort=ascending] button').get_attribute('data-order') == 'cost'
+        assert board.locator('a.primary').get_attribute('href') == asset + '.png'
+        board.locator('input[data-open]').uncheck()
+        board.locator('button[data-group="0"]').click()
+
+    def check_model(route, anchor, chart, count):
+        target = f'{route}#{anchor}'
+        board.locator(f'a[href="{target}"]').click()
+        page.wait_for_url('**' + target)
+        panel = page.locator(f'#{anchor}[open]')
+        panel.wait_for()
+        panel.locator('[data-share-model]').click()
+        panel.get_by_text('Link copied', exact=True).wait_for()
+        assert page.evaluate('navigator.clipboard.readText()').endswith(target)
+        assert panel.locator('a[download]').get_attribute('href') == chart
+        assert panel.locator('tbody tr').count() == 8
+        assert page.locator('#api-evidence details').count() == count
+
     visit("/")
     assert page.inner_text('h1') == "Business Bench"
     assert 'tests AI agents on everyday business work' in page.inner_text('.introduction .lede')
-    board = page.locator('#completion')
-    count = board.locator('tbody tr').count()
-    assert count >= 3
-    passed = [int(v.split('/')[0]) for v in board.locator('tbody tr td:nth-child(4)').all_text_contents()]
-    assert passed == sorted(passed, reverse=True)
-    assert board.locator('tbody tr td:first-child').all_inner_texts() == [str(passed.index(v)+1) for v in passed]
-    for name in ['GPT-6.3 Astra','Gemini 4 Neon','Claude Fable 5.2','Kimi K3.1 Pro']:
-        assert name in board.inner_text()
-    assert board.locator('.segments').first.evaluate(
-        "el => el.getBoundingClientRect().right <= el.closest('td').getBoundingClientRect().right")
-    board.locator('button[data-order=cost]').click()
-    priced = [float(t[1:]) for t in board.locator('tbody tr td:last-child').all_inner_texts() if t.startswith('$')]
-    assert priced == sorted(priced)
-    board.locator('button[data-group="1"]').click()
-    assert all(t.endswith('/4') for t in board.locator('tbody tr td:nth-child(4)').all_text_contents())
-    board.locator('input[data-open]').check()
-    assert 0 < board.locator('tbody tr:visible').count() < count
-    assert board.locator('a.primary').get_attribute('href').endswith('/studies/accounting-open.png')
-    assert board.locator('a[download]').first.get_attribute('href').endswith('/studies/accounting-open.csv')
-    board.locator('[data-embed-chart]').click()
-    assert '/studies/accounting-open.png' in page.evaluate('navigator.clipboard.readText()')
-    board.locator('[data-copy-page]').click()
-    link = page.evaluate('navigator.clipboard.readText()')
-    assert parse_qs(urlparse(link).query) == {'study':['accounting-open'], 'by':['cost']}, link
-    page.goto(link)
-    assert board.locator('input[data-open]').is_checked()
-    assert board.locator('button[aria-pressed=true]').inner_text().startswith('Accounting')
-    assert board.locator('[aria-sort=ascending] button').get_attribute('data-order')=='cost'
-    board.locator('input[data-open]').uncheck()
-    board.locator('button[data-group="0"]').click()
-    board.locator('a[href="/completion#api-astra"]').click()
-    page.wait_for_url('**/completion#api-astra')
-    page.locator('#api-astra[open]').wait_for()
-    page.locator('#api-astra [data-share-model]').click()
-    assert page.evaluate('navigator.clipboard.readText()').endswith('/completion#api-astra')
-    assert page.locator('#api-astra a[download]').get_attribute('href')=='/frontier/astra.png'
-    assert page.locator('#api-astra tbody tr').count() == 8
-    assert page.locator('#api-evidence details').count() == count
+    check_board(7, '7/8', 'extended')
+    check_filters(7, 'extended-', 32768)
+    check_model('/completion', 'extended-astra', '/extended/astra.png', 7)
+    check_board(7, '7/8', 'extended')
     assert page.locator('#limits tbody').count() > 0
     assert page.locator('#cli tbody tr td:first-child').all_inner_texts() == ["1","1","3"]
     assert page.locator('.breakdown tbody tr').count() == 8
     assert page.locator('.breakdown td strong.passed').count() == 17
-    for link,n,priced in [('frontier',count,True),('completion',3,False)]:
-        with page.expect_download() as event:
-            page.locator('a[href="/'+link+'.csv"]').first.click()
-        attempts = list(csv.DictReader(io.StringIO(event.value.path().read_text())))
-        assert len(attempts) == n*8
-        if priced:
-            assert all(float(row['reported_usd']) >= 0 for row in attempts)
-        else:
-            assert all(row['cost_usd'] == '' for row in attempts)
+    check_csv('/extended.csv', 7, 32768)
+    check_csv('/completion.csv', 3)
+
+    board.locator('a[href="/completion/8192"]').click()
+    page.wait_for_url('**/completion/8192')
+    check_board(23, '1/8', 'frontier')
+    check_csv('/frontier.csv', 23, 8192)
+    check_filters(23, '', 8192)
+    check_model('/completion/8192', 'api-neon', '/frontier/neon.png', 23)
+    page.goto(site + '/completion#api-neon', wait_until='commit')
+    page.wait_for_url('**/completion/8192#api-neon')
+    page.locator('#api-neon[open]').wait_for()
+    check_board(23, '1/8', 'frontier')
+
     visit('/research')
     assert page.locator('.evidence .row').count() == 3 and page.locator('.difficulty a').count() == 8
+    assert page.locator('a[href="/completion#extended-neon"]').count()
+    assert page.locator('a[href="/completion/8192#api-neon"]').count()
     visit("/")
     assert page.locator(".scores tbody tr").count() == 5
     assert page.locator("[data-metric=cost] .column").count() == 2
@@ -144,6 +198,8 @@ def check(browser, site, width):
     page.locator(".poster img").scroll_into_view_if_needed()
     page.wait_for_function("document.querySelector('.poster img').naturalWidth === 2120")
     visit("/models")
+    assert page.locator('#coverage a[href="/completion#extended-neon"]').text_content() == '7/8'
+    assert page.locator('#coverage a[href="/completion/8192#api-neon"]').text_content() == '1/8'
     page.keyboard.press("Control+k")
     page.fill("#site-query", "gpt6 sol")
     page.locator("#site-matches a").first.wait_for()
@@ -207,11 +263,12 @@ if __name__ == "__main__":
         for width in (1440, 390):
             check(browser, site, width)
         page = browser.new_page(java_script_enabled=False, viewport={"width": 390, "height": 890})
-        page.goto(site + "/completion")
-        assert page.locator('#completion tbody tr').count() >= 3
-        assert page.locator('#completion .controls').is_hidden()
-        page.locator('#api-neon summary').click()
-        assert page.locator('#api-neon table').is_visible()
+        for route, anchor, count in [('/completion', 'extended-neon', 7), ('/completion/8192', 'api-neon', 23)]:
+            page.goto(f'{site}{route}#{anchor}')
+            assert page.locator('#completion tbody tr').count() == count
+            assert page.locator('#completion .controls').is_hidden()
+            page.locator(f'#{anchor} summary').click()
+            assert page.locator(f'#{anchor} table').is_visible()
         page.goto(site + "/compare/inventory")
         assert page.locator(".metric:visible").count() == 3
         assert page.get_attribute("#download-chart", "href") == "/charts/inventory-all.png"

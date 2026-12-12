@@ -19,7 +19,7 @@ const examples = [
   ...proc.filter((t) => t.id === "payment-run").map((t) => ({ title: t.title, path: `/process/${t.id}`, summary: t.summary })),
 ];
 const dc = deskCampaign(DESK_CAMPAIGN), dcRank = [...dc.arms].sort((a, b) => dc.summary[b.id].passed - dc.summary[a.id].passed);
-const desc = `Which AI models complete real business tasks? Compare completion, time and cost per pass for ${frontierRows.length} models including GPT-6.3 Astra, Claude Fable 5.2 and Gemini 4 Neon, explore ${desk.length} file tasks and read the frontier model research.`;
+const desc = `Compare completion, time and cost per pass on eight business tasks for ${extendedRows.length} models at 32,768 tokens and ${frontierRows.length} at 8,192, including GPT-6.3 Astra, Claude Fable 5.2 and Gemini 4 Neon.`;
 // Latest results: per system, share of attempts accepted and share of tasks accepted every time, with 95% ranges over tasks.
 const latest = dcRank.map((a) => {
   const perTask = desk.map((t) => dc.matrix[t.id][a.id]);
@@ -51,7 +51,7 @@ const jsonld = [
   },
 ];
 ---
-<Base title="Business Bench" description={desc} path="/" previewPath="/frontier-preview.png" jsonld={jsonld}>
+<Base title="Business Bench" description={desc} path="/" previewPath="/extended-preview.png" jsonld={jsonld}>
   <header class="introduction">
     <h1>Business Bench</h1>
     <p class="meta">Public tasks, automatic checks and every recorded attempt<span class="sep">·</span>MIT licence</p>

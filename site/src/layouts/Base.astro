@@ -10,7 +10,7 @@ interface Props { title: string; description: string; path: string; jsonld?: obj
 const { title, description, path, preview, previewPath, jsonld = [], crumbs = [], noindex = false, ogType = "website" } = Astro.props;
 const leaderboard = path === "/" || path.startsWith("/compare/");
 const models = path === "/models" || path.startsWith("/models/") || path.startsWith("/vs/");
-const compare = leaderboard || models || path === "/completion" || path === "/research" || path === "/cost-calculator" || path === "/pricing";
+const compare = leaderboard || models || path.startsWith("/completion") || path === "/research" || path === "/cost-calculator" || path === "/pricing";
 const shareImage = SITE + (previewPath ?? (preview ? `/previews/${preview}.png` : "/og.png"));
 const imageAlt = previewPath ? title : preview ? `${title} – pass rates and median time per attempt` : "Business Bench – evaluating AI agents on business deliverables";
 const url = SITE + (path === "/" ? "/" : path);
@@ -69,7 +69,7 @@ const fullTitle = title === "Business Bench" ? "Business Bench | AI Task Complet
     </a>
     {compare ? <>
       <nav class="primary" aria-label="Primary">
-        <a href="/" aria-current={(leaderboard || path === "/completion") && !path.startsWith("/compare/erp") ? "page" : undefined}>Leaderboard</a>
+        <a href="/" aria-current={(leaderboard || path.startsWith("/completion")) && !path.startsWith("/compare/erp") ? "page" : undefined}>Leaderboard</a>
         <a href="/models" aria-current={models ? "page" : undefined}>Models</a>
         <a href="/pricing" aria-current={current("/pricing")}>Model pricing</a>
         <a href="/tasks">Tasks</a>

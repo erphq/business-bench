@@ -4,7 +4,7 @@ import Figure from "@/components/Figure.astro";
 import DotChart from "@/components/DotChart.astro";
 import Hist from "@/components/Hist.astro";
 import { pilotRows, pilotTasks, pilotDate } from "@/lib/direct-pilot";
-import { frontierRows, frontierDate } from "@/lib/frontier";
+import { extendedRows, frontierRows, frontierDate } from "@/lib/frontier";
 import { ARMS, SUMMARY_BY_ID, findings, crossArm, scorerDelta, provenance, intervals, matrix, deskComparison, REPO, REPS, fmt } from "@/lib/data";
 const F = Object.fromEntries(ARMS.map((a) => [a.id, findings(a.id)]));
 const I = Object.fromEntries(ARMS.map((a) => [a.id, intervals(a.id)]));
@@ -27,7 +27,7 @@ const outcomes = (rows: readonly { cells: readonly { task: string; passed: boole
   const counts = pilotTasks.map(task => rows.filter(row => row.cells.some(c => c.task === task.id && c.passed)).length);
   return [counts.filter(n => n === rows.length).length, counts.filter(n => n > 0 && n < rows.length).length, counts.filter(n => n === 0).length];
 };
-const api = outcomes(frontierRows), cli = outcomes(pilotRows);
+const extended = outcomes(extendedRows), api = outcomes(frontierRows), cli = outcomes(pilotRows);
 const desc = "See where December task outcomes differ across models and what the historical September agent runs tell us about repeatability, scoring and cost.";
 ---
 <Base title="AI Agent Reliability and Benchmark Findings" description={desc} path="/analysis">
@@ -37,15 +37,16 @@ const desc = "See where December task outcomes differ across models and what the
   <nav slot="contents" class="toc" aria-label="On this page"><span class="toc-h">On this page</span><a href="#pilot">December results</a>{sections.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}</nav>
 
   <h2 id="pilot">Where model outcomes differ</h2>
-  {frontierRows.length > 0 && <p>In the <a href="/completion">OpenRouter study on {frontierDate}</a>, <strong>{frontierRows.filter(row => row.passed === pilotTasks.length).length} of {frontierRows.length} models</strong> passed every task. Models with the same pass rate can differ in cost per pass. The <a href="/frontier.csv">reported charges</a> include failures.</p>}
+  <p>At <a href="/completion">32,768 tokens on {frontierDate}</a>, <strong>{extendedRows.filter(row => row.passed === pilotTasks.length).length} of {extendedRows.length} models</strong> passed every task. The <a href="/completion/8192">8,192-token study</a> covered a larger group, with {frontierRows.filter(row => row.passed === pilotTasks.length).length} of {frontierRows.length} models passing every task.</p>
+  <p>Use the <a href="/completion#limits">same-model comparison</a> to see how results differed between runs. A model can cost more in total and less per pass if it completes more tasks. <a href="/research">See Gemini 4 Neon’s results</a>.</p>
   <p>In the <a href="/completion#cli">Codex CLI pilot on {pilotDate}</a>, <strong>{pilotRows.filter(row => row.passed === pilotTasks.length).length} of {pilotRows.length} requested models</strong> passed every task. The <a href="/completion.csv">CLI records</a> omit cost because the subscription provided no per-task charges.</p>
   <div class="tbl-wrap"><table class="tbl">
-    <caption>Number of tasks by outcome within each study</caption>
-    <thead><tr><th>Outcome</th>{frontierRows.length > 0 && <th class="n">OpenRouter</th>}<th class="n">Codex CLI</th></tr></thead>
+    <caption>Tasks by outcome within each study. OpenRouter columns show the requested token limit.</caption>
+    <thead><tr><th>Outcome</th><th class="n">32,768</th><th class="n">8,192</th><th class="n">Codex CLI</th></tr></thead>
     <tbody>{["Every model passed", "Some models passed", "No model passed"].map((outcome,i) =>
-      <tr><td>{outcome}</td>{frontierRows.length > 0 && <td class="n">{api[i]}</td>}<td class="n">{cli[i]}</td></tr>)}</tbody>
+      <tr><td>{outcome}</td><td class="n">{extended[i]}</td><td class="n">{api[i]}</td><td class="n">{cli[i]}</td></tr>)}</tbody>
   </table></div>
-  <p>Each model answered {pilotTasks.length} public tasks once without tools. One task moves its completion rate by {(100 / pilotTasks.length).toFixed(1)} percentage points. The sample cannot establish repeatability or performance on unseen inputs.</p>
+  <p>Each model received {pilotTasks.length} public tasks once per study without tools. One task moves its completion rate by {(100 / pilotTasks.length).toFixed(1)} percentage points. The sample cannot establish repeatability or performance on unseen inputs.</p>
 
   <h2 id="definitions">Repeatability in the September 2026 study</h2>
   <p>The remaining analyses use the <a href="/results">16 September release</a> (<code>{prov.campaign}</code>). Two agent setups made {fmt.int(attemptsTotal)} attempts, with {REPS} runs per task and setup. The <a href="/paper">historical paper</a> defines the measures below.</p>

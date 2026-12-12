@@ -26,7 +26,7 @@ const cutoffs = (limit: "base" | "high") => pairs.reduce((sum, pair) => sum + pa
       </tr></thead>
       {pairs.map(({base, high}) => <tbody>
         {[base, high].map((row, i) => <tr>
-          {i === 0 && <th scope="rowgroup" rowspan="2"><a href={"/completion#api-" + row.cell}>{row.name}</a></th>}
+          {i === 0 && <th scope="rowgroup" rowspan="2"><a href={"/completion#extended-" + row.cell}>{row.name}</a></th>}
           <th scope="row">{i === 0 ? "8,192" : "32,768"}</th>
           <td>
             <div class="passes">
