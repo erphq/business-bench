@@ -5,9 +5,13 @@ Requires the Python playwright package and its Chromium browser.
 import argparse
 import csv
 import io
+import json
 from urllib.parse import urlparse, parse_qs
 
 from playwright.sync_api import sync_playwright
+
+STUDY_MODELS = 7
+CHART_TASKS = 104
 
 
 def check(browser, site, width):
@@ -46,18 +50,150 @@ def check(browser, site, width):
         assert board.locator('.segments').first.evaluate(
             "el => el.getBoundingClientRect().right <= el.closest('td').getBoundingClientRect().right")
 
-    def check_csv(path, models, limit=None, tasks=8):
+    def download(path):
         with page.expect_download() as event:
             page.locator(f'a[download][href="{path}"]').first.click()
-        attempts = list(csv.DictReader(io.StringIO(event.value.path().read_text())))
+        return event.value.path().read_bytes()
+
+    def check_csv(path, models, limit=None, tasks=8):
+        attempts = list(csv.DictReader(io.StringIO(download(path).decode())))
         assert len(attempts) == models * tasks
         if limit:
-            assert {row['max_tokens_requested'] for row in attempts} == {str(limit)}
+            field = 'requested_limit' if path.startswith('/study-104') else 'max_tokens_requested'
+            assert {row[field] for row in attempts} == {str(limit)}
             assert len({row['model_id'] for row in attempts}) == models
             assert len({row['task'] for row in attempts}) == tasks
             assert all(float(row['reported_usd']) >= 0 for row in attempts)
         else:
             assert all(row['cost_usd'] == '' for row in attempts)
+        return attempts
+
+    def copied(button):
+        button.click()
+        button.get_by_text('Copied', exact=True).wait_for()
+        return page.evaluate('navigator.clipboard.readText()')
+
+    def check_study():
+        chart = page.locator('#chart')
+        ranking = page.locator('#study-104')
+        points = json.loads(chart.get_attribute('data-frontier'))
+        chart_sizes = {p['tasks'] for p in points}
+        assert chart_sizes == {CHART_TASKS}, f'Expected {CHART_TASKS} tasks on #chart, found {chart_sizes}'
+        assert {p['id'] for p in points} == {'astra', 'neon', 'fable', 'sonnet', 'kimi', 'deepseek-flash', 'qwen-35b'}
+        assert chart.locator('[data-point]:visible').count() == 7
+        assert chart.locator('[data-fallback]').is_hidden()
+        assert chart.locator('[data-axis=cost]').get_attribute('aria-pressed') == 'true'
+        assert chart.locator('[data-download]').get_attribute('href') == '/study-104.png'
+        assert download('/study-104.png').startswith(b'\x89PNG')
+        chart.locator('[data-axis=time]').click()
+        chart.locator('[data-point=deepseek-flash]').click()
+        speed = '/study-104-speed.png'
+        assert chart.locator('[data-download]').get_attribute('href') == speed
+        assert download(speed).startswith(b'\x89PNG')
+        assert speed in copied(chart.locator('[data-embed-chart]'))
+        link = copied(chart.locator('[data-copy]'))
+        assert parse_qs(urlparse(link).query) == {'axis': ['time'], 'focus': ['deepseek-flash']}, link
+        assert link.startswith(site + '/completion/104?') and link.endswith('#chart')
+        visit(link[len(site):])
+        assert chart.locator('[data-axis=time]').get_attribute('aria-pressed') == 'true'
+        assert chart.locator('[data-point=deepseek-flash]').get_attribute('aria-pressed') == 'true'
+        point = next(p for p in points if p['id'] == 'deepseek-flash')
+        assert chart.locator('[data-passes]').inner_text().startswith(f"{point['n']}/{CHART_TASKS} ")
+        assert chart.locator('[data-quality]').inner_text() == f"{point['met']} / {point['required']}"
+        assert chart.locator('[data-speed]').inner_text() == f"{point['time']:.1f} s"
+        assert abs(float(chart.locator('[data-price]').inner_text().rstrip('¢')) - 100*point['cost']) < .0051
+        panels = page.locator('#study-evidence details').count()
+        assert panels == STUDY_MODELS, f'Expected {STUDY_MODELS} models in the study, found {panels}'
+        assert page.locator('#study-evidence tr[data-task]').count() == STUDY_MODELS * 104
+        ledger = json.loads(download('/study-104.json'))['rows']
+        check_csv('/study-104.csv', STUDY_MODELS, 32768, 104)
+        assert [(r['id'], r['passed'], r['median'], r['costPerPass']) for r in ledger] == [
+            (p['id'], p['n'], p['time'], p['cost']) for p in points]
+        chart.locator('.selected-model').click()
+        panel = page.locator('#model-deepseek-flash[open]')
+        panel.wait_for()
+        panel.locator('[data-failures-only]').check()
+        failures = 104 - int(panel.locator('[data-passed]').inner_text().split('/')[0])
+        assert panel.locator('tr[data-task]:visible').count() == failures
+        assert not panel.locator('tr[data-status=pass]:visible').count()
+        panel.locator('[data-failures-only]').uncheck()
+        panel.locator('[data-task-search]').fill('address-standardize')
+        assert panel.locator('tr[data-task]:visible a').get_attribute('href') == '/tasks/address-standardize'
+        assert download('/study-104/deepseek-flash.png').startswith(b'\x89PNG')
+
+        visit('/#study-104')
+        assert ranking.locator('tbody tr:visible').count() == STUDY_MODELS
+        passed = ranking.locator('td[data-count]').all_text_contents()
+        assert passed == [f"{r['passed']}/104" for r in ledger]
+        assert ranking.locator('tbody td:first-child').all_text_contents() == [str(r['rank']) for r in ledger]
+        ranking.locator('[data-order=median]').click()
+        times = [float(v.split()[0]) for v in ranking.locator('tbody td:nth-child(5)').all_text_contents()]
+        assert times == sorted(times)
+        ranking.locator('[data-order=cost]').click()
+        if mobile:
+            ranking.locator('[data-study-category]').select_option('accounting')
+        else:
+            ranking.locator('[data-process=accounting]').click()
+        ranking.locator('[data-open]').check()
+        visible = ranking.locator('tbody tr:visible')
+        assert visible.count() == 3
+        assert all(v.endswith('/30') for v in visible.locator('td[data-count]').all_text_contents())
+        prices = [float(v[1:]) for v in visible.locator('td:last-child').all_text_contents()]
+        assert prices == sorted(prices)
+        asset = '/study-104/views/accounting-open'
+        attempts = check_csv(asset + '.csv', 3, 32768, 30)
+        assert {a['process'] for a in attempts} == {'Accounting'}
+        assert download(asset + '.png').startswith(b'\x89PNG')
+        assert asset + '.png' in copied(ranking.locator('[data-embed-chart]'))
+        link = copied(ranking.locator('[data-study-share]'))
+        assert link.startswith(site + '/completion/104?') and link.endswith('#study-104')
+        assert parse_qs(urlparse(link).query) == {'process': ['accounting'], 'weights': ['open'], 'order': ['cost']}
+        visit(link[len(site):])
+        assert ranking.locator('[data-open]').is_checked() and visible.count() == 3
+        assert ranking.locator('[aria-sort=ascending] button').get_attribute('data-order') == 'cost'
+        assert ranking.locator('[data-download=csv]').get_attribute('href') == asset + '.csv'
+        ranking.locator('[data-study-category]' if mobile else '[data-file-category]').select_option('reports')
+        assert all(v.endswith('/1') for v in visible.locator('td[data-count]').all_text_contents())
+        assert 'one task' in ranking.locator('.scope').inner_text()
+        ranking.locator('a[href="/completion/104#model-kimi"]').click()
+        page.locator('#model-kimi[open]').wait_for()
+
+    def check_pairs_and_cases():
+        visit('/#head-to-head')
+        pair = page.locator('#head-to-head')
+        assert pair.locator('.matrix a').count() == 104
+        assert pair.locator('strong').all_text_contents() == ['18', '67', '18', '1']
+        pair.locator('[data-group="0"]').click()
+        assert pair.locator('#paired-list a').count() == 18
+        pair.locator('select').first.select_option('neon')
+        pair.locator('select').last.select_option('astra')
+        assert sum(map(int, pair.locator('strong').all_text_contents())) == 104
+        assert pair.locator('#paired-list').is_hidden()
+        assert download('/study-104/pairs/astra-vs-neon.png').startswith(b'\x89PNG')
+        shared = copied(pair.locator('[data-share-pair]'))
+        assert shared == site + '/completion/104?pair=neon-vs-astra#head-to-head'
+        visit(shared[len(site):])
+        assert pair.locator('select').first.input_value() == 'neon'
+        assert pair.locator('select').last.input_value() == 'astra'
+        visit('/tasks/10000')
+        assert page.locator('[data-sample]').count() == 7
+        assert page.locator('tr[data-case]').count() == 20
+        assert len(list(csv.DictReader(io.StringIO(download('/case-index.csv').decode())))) == 10000
+        page.select_option('#case-process', 'accounting')
+        assert '1,429' in page.locator('#case-count').inner_text()
+        page.locator('[data-next]').first.click()
+        assert page.locator('#case-page').input_value() == '2'
+        page.locator('#case-reset').click()
+        page.select_option('#case-split', 'development')
+        with page.expect_download() as event:
+            page.locator('#case-export').click()
+        data = list(csv.DictReader(io.StringIO(event.value.path().read_text())))
+        assert len(data) == 2022 and {r['split'] for r in data} == {'development'}
+        sample = page.locator('[data-sample]').first
+        sample.locator('summary').click()
+        assert sample.locator('blockquote').is_visible()
+        assert download(sample.locator('a[download]').get_attribute('href')).startswith(b'PK')
+        assert page.evaluate("document.body.scrollWidth <= innerWidth")
 
     def check_filters(count, prefix, limit):
         board.locator('button[data-order=cost]').click()
@@ -113,6 +249,9 @@ def check(browser, site, width):
     visit("/")
     assert page.inner_text('h1') == "Business Bench"
     assert 'tests AI agents on everyday business work' in page.inner_text('.introduction .lede')
+    check_study()
+    check_pairs_and_cases()
+    visit('/completion')
     check_board(7, '7/8', 'extended')
     check_filters(7, 'extended-', 32768)
     check_model('/completion', 'extended-astra', '/extended/astra.png', 7)
@@ -263,6 +402,17 @@ if __name__ == "__main__":
         for width in (1440, 390):
             check(browser, site, width)
         page = browser.new_page(java_script_enabled=False, viewport={"width": 390, "height": 890})
+        for route in ['/', '/completion/104']:
+            page.goto(site + route)
+            assert page.evaluate("document.body.scrollWidth <= innerWidth")
+            fallback = page.locator('#chart [data-fallback] img')
+            assert fallback.is_visible() and fallback.evaluate("img => img.naturalWidth > 0")
+            assert page.locator('#chart .interactive').is_hidden()
+            assert page.locator('#study-104 tbody tr:visible').count() == STUDY_MODELS
+            assert page.locator('#study-104 .controls').is_hidden()
+        page.locator('#model-astra summary').click()
+        assert page.locator('#model-astra tr[data-task]:visible').count() == 104
+        assert page.locator('#model-astra .controls').is_hidden()
         for route, anchor, count in [('/completion', 'extended-neon', 7), ('/completion/8192', 'api-neon', 23)]:
             page.goto(f'{site}{route}#{anchor}')
             assert page.locator('#completion tbody tr').count() == count

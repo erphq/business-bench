@@ -1,0 +1,12 @@
+<!-- Preserve previously shared eight-task filters on / and /models. -->
+<script is:inline>
+  (() => {
+    const old = new URL(location.href);
+    if (old.hash === "#completion" || (old.searchParams.has("study") && !old.hash)) {
+      const next = new URL("/completion", old.origin);
+      for (const key of ["study", "by"]) if (old.searchParams.has(key)) next.searchParams.set(key,old.searchParams.get(key));
+      next.hash = "completion";
+      location.replace(next.href);
+    }
+  })();
+</script>

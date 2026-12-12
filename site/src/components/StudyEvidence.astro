@@ -1,0 +1,248 @@
+---
+import type { StudyRow } from "@/lib/study104";
+import { CATEGORY_LABEL, deskTasks } from "@/lib/data";
+import Icon from "./Icon.astro";
+
+interface Props { rows: StudyRow[] }
+const { rows } = Astro.props;
+
+const titles = new Map(deskTasks().map(t => [t.id, t.title]));
+const outcomes: Record<string, string> = {
+  pass: "Pass", fail: "Fail", format: "Format error", cutoff: "Cutoff",
+};
+const dollars = new Intl.NumberFormat("en-US", {
+  style: "currency", currency: "USD", maximumFractionDigits: 5,
+});
+const usd = (amount: number) => amount > 0 && amount < 0.00001 ? "<$0.00001" : dollars.format(amount);
+const summaries = rows.map(model => {
+  const attempts = model.attempts;
+  const passed = attempts.filter(a => a.passed).length;
+  const required = attempts.reduce((n,a) => n + a.required, 0);
+  const verified = attempts.reduce((n,a) => n + (a.met ?? 0), 0);
+  const ungraded = attempts.reduce((n,a) => n + (a.met === null ? a.required : 0), 0);
+  const missed = required - verified - ungraded;
+  const spend = attempts.reduce((n,a) => n + a.reported_usd, 0);
+  return { model, passed, required, verified, missed, ungraded, spend };
+});
+---
+{summaries.length > 0 && <section class="nums" id="study-evidence" aria-labelledby="study-evidence-title">
+  <h2 id="study-evidence-title">Task results by model</h2>
+  <p>Open a model to inspect individual attempts. A task passes only when every required check passes.
+    Format errors and cutoffs count as failed tasks. Their checks remain ungraded. Spending includes all attempts.</p>
+  <div class="panels">
+    <div class="summary headings" aria-hidden="true">
+      <span>Model</span><span>Tasks passed</span><span>Checks verified</span>
+      <span>Missed</span><span>Ungraded</span><span>Total USD</span>
+    </div>
+    {summaries.map(({model, passed, required, verified, missed, ungraded, spend}) => {
+      const panel = "model-" + model.id;
+      const table = "attempts-" + model.id;
+      return <details id={panel}>
+        <summary class="summary">
+          <span class="name">{model.name}</span>
+          <span class="passed"><small>Tasks passed</small><span data-passed>{passed}/{model.attempts.length}</span></span>
+          <span class="verified">
+            <small>Checks verified</small>
+            <span class="measure">
+              <span class="bar" aria-hidden="true">
+                <i style={`flex:${verified}`}></i><i style={`flex:${missed}`}></i><i style={`flex:${ungraded}`}></i>
+              </span>
+              <span data-verified>{verified}/{required}</span>
+            </span>
+          </span>
+          <span><small>Missed<span class="sr"> checks</span></small><span data-missed>{missed}</span></span>
+          <span><small>Ungraded<span class="sr"> checks</span></small><span data-ungraded>{ungraded}</span></span>
+          <span class="spend"><small>Total USD</small><span data-spend>{usd(spend)}</span></span>
+          <Icon name="down" size={17}/>
+        </summary>
+        <div class="body">
+          <div class="metadata">
+            <span>{model.provider} · {model.model}</span>
+            <div class="model-links">
+              <a href={"#" + panel} aria-label={"Permanent link to " + model.name + " results"}>
+                <Icon name="link" size={14}/> Model link
+              </a>
+              <a data-model-chart href={`/study-104/${model.id}.png`}
+                 download={`business-bench-104-${model.id}.png`} aria-label={"Download " + model.name + " chart"}>
+                <Icon name="download" size={14}/> Chart PNG
+              </a>
+            </div>
+          </div>
+          <div class="controls" hidden>
+            <label class="search">
+              <span class="sr">Search {model.name} tasks by name, ID or process</span>
+              <input data-task-search type="search" aria-controls={table} placeholder="Task name, ID or process" />
+            </label>
+            <label class="filter">
+              <input data-failures-only type="checkbox" aria-controls={table} /> Failed tasks only
+            </label>
+            <span data-task-count role="status">{model.attempts.length} of {model.attempts.length} tasks</span>
+          </div>
+          <div class="records" tabindex="0" role="region" aria-label={model.name + " task evidence"}>
+            <table id={table}>
+              <caption class="sr">{model.name} outcomes, mandatory checks, elapsed seconds and USD charged per attempt</caption>
+              <thead><tr>
+                <th scope="col">Task</th><th scope="col">Result</th><th scope="col">Checks passed</th>
+                <th scope="col">Time</th><th scope="col">Cost (USD)</th>
+              </tr></thead>
+              <tbody>{model.attempts.map(a => <tr data-task={a.task} data-status={a.status}>
+                <th scope="row">
+                  <a href={"/tasks/" + a.task}>{titles.get(a.task) ?? a.task}</a>
+                  <small>{a.process || CATEGORY_LABEL[a.category] || a.category} · {a.task}</small>
+                </th>
+                <td><span class="outcome">{outcomes[a.status]}</span></td>
+                <td>{a.met === null ? <span class="ungraded">{a.required} ungraded</span> : `${a.met}/${a.required}`}</td>
+                <td>{a.seconds.toFixed(1)} s</td>
+                <td title={"$" + a.reported_usd}>{usd(a.reported_usd)}</td>
+              </tr>)}</tbody>
+            </table>
+            <p data-empty hidden>No tasks match these filters.</p>
+          </div>
+        </div>
+      </details>;
+    })}
+  </div>
+</section>}
+
+<script>
+  const evidence = document.getElementById("study-evidence");
+  if (evidence) {
+    const reveal = () => {
+      const model = document.getElementById(location.hash.slice(1));
+      if (!(model instanceof HTMLDetailsElement) || !evidence.contains(model)) return;
+      model.open = true;
+      requestAnimationFrame(() => model.scrollIntoView({ block: "start" }));
+    };
+    window.addEventListener("hashchange", reveal);
+    reveal();
+
+    for (const model of evidence.querySelectorAll("details")) {
+      const search = model.querySelector<HTMLInputElement>("[data-task-search]")!;
+      const failed = model.querySelector<HTMLInputElement>("[data-failures-only]")!;
+      const count = model.querySelector<HTMLElement>("[data-task-count]")!;
+      const empty = model.querySelector<HTMLElement>("[data-empty]")!;
+      const records = model.querySelector<HTMLElement>(".records")!;
+      const tasks = Array.from(model.querySelectorAll<HTMLTableRowElement>("tr[data-task]"), row => ({
+        row, text: row.cells[0].textContent!.toLowerCase(), pass: row.dataset.status === "pass",
+      }));
+      function filter() {
+        const terms = search.value.trim().toLowerCase().split(/\s+/);
+        let shown = 0;
+        for (const {row, text, pass} of tasks) {
+          row.hidden = (failed.checked && pass) || !terms.every(term => text.includes(term));
+          if (!row.hidden) shown++;
+        }
+        count.textContent = shown + " of " + tasks.length + " tasks";
+        empty.hidden = shown !== 0;
+        records.scrollTop = 0;
+      }
+      model.querySelector<HTMLElement>(".controls")!.hidden = false;
+      search.addEventListener("input", filter);
+      failed.addEventListener("change", filter);
+      filter();
+    }
+  }
+</script>
+
+<style>
+  #study-evidence { margin:36px 0; }
+  h2 { margin:0; padding:0; border:0; font:500 clamp(26px,3vw,34px)/1.15 var(--serif); letter-spacing:-.035em; }
+  p { margin:12px 0 18px; max-width:850px; color:var(--ink-2); font-size:15px; }
+  [hidden] { display:none !important; }
+  .panels { border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  .summary { display:grid; grid-template-columns:minmax(0,1.6fr) 1fr 1.55fr .7fr .8fr .9fr 17px;
+    align-items:center; gap:12px; text-align:right; padding:15px 18px; font-size:14px; }
+  .headings { background:#f6f7fa; color:var(--ink-2); font-size:13px; font-weight:550; padding-block:12px; }
+  .headings :first-child,.name { text-align:left; }
+  details { margin:0; border-top:1px solid var(--line); scroll-margin-top:72px; }
+  details summary { list-style:none; color:var(--ink); }
+  details[open] summary { margin:0; }
+  summary::-webkit-details-marker { display:none; }
+  summary:hover,details[open] summary { background:#f6f8fc; }
+  details:target summary { box-shadow:inset 3px 0 #6945cd; background:#f4f1ff; }
+  summary:focus-visible { outline-offset:-3px; }
+  summary :global(svg) { color:var(--ink-2); }
+  details[open] summary :global(svg) { transform:rotate(180deg); }
+  .name,.passed { font-weight:600; line-height:1.4; }
+  .name { overflow-wrap:anywhere; }
+  summary small { font-size:12px; font-weight:450; color:var(--ink-2); }
+  @media(min-width:901px) {
+    summary small { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  }
+  .measure,.bar,.metadata,.metadata a,.controls,.filter { display:flex; align-items:center; gap:8px; }
+  .measure { gap:12px; }
+  .bar { flex:1; gap:0; height:9px; border-radius:3px; overflow:hidden; }
+  .bar i { height:100%; background:#6341c9; }
+  .bar i:nth-child(2) { background:#d68664; }
+  .bar i:nth-child(3) { background:#ced6e2; }
+  .body { padding:0 18px 18px; }
+  .metadata,.controls { justify-content:space-between; flex-wrap:wrap; gap:10px 18px; font-size:13px; }
+  .metadata { padding:14px 0; overflow-wrap:anywhere; color:var(--ink-2); }
+  .model-links { display:flex; gap:16px; flex-wrap:wrap; }
+  .metadata a { font-weight:550; gap:5px; }
+  .controls { margin-bottom:14px; }
+  .search { flex:1; min-width:180px; max-width:360px; }
+  input[type=search] { width:100%; padding:8px 11px; border-radius:7px; background:white; color:var(--ink);
+    border:1px solid #cfd6e1; font:inherit; }
+  .filter { cursor:pointer; }
+  .filter input { margin:0; accent-color:#6040b9; width:15px; height:15px; }
+  [data-task-count] { margin-left:auto; color:var(--ink-2); }
+  [data-empty] { text-align:center; max-width:none; font-size:14px; padding:16px; }
+  .records { max-height:min(35rem,65vh); overflow:auto; scroll-padding-top:44px; border:1px solid var(--line); border-radius:8px; }
+  table { width:100%; border-spacing:0; line-height:1.45; font-size:14px; }
+  th,td { text-align:right; padding:10px 13px; white-space:nowrap; font-weight:400; }
+  th:first-child { width:48%; text-align:left; white-space:normal; overflow-wrap:anywhere; }
+  th a { font-weight:550; }
+  th small { display:block; font-size:12px; color:var(--ink-2); margin-top:2px; }
+  thead th { position:sticky; top:0; background:#f6f7fa; font-size:12px; font-weight:550; color:var(--ink-2); }
+  tbody tr > * { border-top:1px solid var(--line); }
+  tbody tr:hover { background:#fafbfe; }
+  .outcome { display:inline-block; border-radius:5px; padding:4px 8px; font-size:12px; font-weight:550; }
+  [data-status=pass] .outcome { color:#09624f; background:#def4eb; }
+  [data-status=fail] .outcome { color:#98391e; background:#fceae3; }
+  [data-status=format] .outcome { color:#825206; background:#fff1d6; }
+  [data-status=cutoff] .outcome { color:#465771; background:#e8eef6; }
+  .ungraded { color:var(--ink-2); font-size:12px; }
+  @media(max-width:900px) {
+    .headings { display:none; }
+    details:first-of-type { border:0; }
+    summary.summary { grid-template-columns:1fr 1.3fr .8fr .9fr 1fr 17px; gap:10px; text-align:left; padding:14px; font-size:13px; }
+    .name { grid-column:1/6; font-size:15px; }
+    summary :global(svg) { grid-column:6; grid-row:1; }
+    summary small { display:block; line-height:1.5; }
+    .bar { display:none; }
+    .spend { grid-column:5/7; text-align:right; }
+    .body { padding-inline:12px; }
+    th,td { padding:9px 8px; font-size:13px; }
+  }
+  @media(max-width:650px) {
+    p { font-size:14px; }
+    summary.summary { grid-template-columns:1fr 1fr 1fr 17px; gap:8px; }
+    .name { grid-column:1/4; }
+    summary :global(svg) { grid-column:4; }
+    .spend { grid-column:3/5; grid-row:2; }
+    .passed { grid-column:1/3; grid-row:2; }
+    .verified { grid-column:1; }
+    .verified + span { text-align:center; }
+    .verified + span + span { grid-column:3/5; text-align:right; }
+    .metadata,.controls { font-size:12px; gap:10px; }
+    .search { flex:1 1 100%; max-width:none; }
+    input[type=search] { font-size:16px; }
+    table,tbody,th,td { display:block; }
+    thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+    tr { display:grid; grid-template-columns:auto auto 1fr auto; gap:6px; align-items:center; border-top:1px solid var(--line); padding:10px; }
+    tbody tr:first-child { border-top:0; }
+    tbody tr > * { border:0; font-size:12px; padding:0; }
+    th:first-child { width:auto; grid-column:1/-1; font-size:13px; }
+    th small,.outcome,.ungraded { font-size:11px; }
+    .outcome { padding:4px 6px; }
+    td:nth-child(3):not(:has(.ungraded))::after { content:" checks"; }
+  }
+  @media(max-width:400px) {
+    .summary small { font-size:11px; }
+    .body { padding-inline:8px; }
+    tbody tr { padding:10px 7px; gap:5px; }
+    tbody td,.outcome,.ungraded { font-size:11px; }
+    td:nth-child(3):not(:has(.ungraded))::after { content:none; }
+  }
+</style>

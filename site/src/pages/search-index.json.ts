@@ -17,7 +17,9 @@ export function GET() {
   }
   const entries = [
     ["/", "Business Bench", "Leaderboard", "rankings performance speed time all file tasks"],
-    ["/completion", "AI task completion · 32,768 tokens", "Leaderboard", extendedRows.map(r=>r.name).join(" ")+" 32768 rankings cost time"],
+    ["/tasks/10000", "10,000 business cases", "Tasks", "153 workflow templates catalogue synthetic development samples evaluation accounting finance sales HR inventory manufacturing procurement"],
+    ["/completion/104", "AI task completion · 104 business tasks", "Leaderboard", extendedRows.map(r=>r.name).join(" ")+" 32768 cost per pass time completion"],
+    ["/completion", "Eight-task pilot · 32,768 tokens", "Leaderboard", extendedRows.map(r=>r.name).join(" ")+" 32768 rankings cost time"],
     ["/completion/8192", "AI task completion · 8,192 tokens", "Leaderboard", frontierRows.map(r=>r.name).join(" ")+" 8192 rankings cost time"],
     ["/research", "Frontier model research", "Research", "Claude Fable 5.2 Gemini 4 Neon GPT-6.3 agent open weight"],
     ["/pricing", "GPT-6.3 Astra and AI model pricing", "Costs", rates.map(r=>r.name).join(" ")],

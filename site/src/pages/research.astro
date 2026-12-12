@@ -1,4 +1,5 @@
 ---
+import {studyRows} from "@/lib/study104";
 import { createHash } from "node:crypto";
 import { extendedRows, frontierRows, frontierDate, money } from "@/lib/frontier";
 import LimitStudy from "@/components/LimitStudy.astro";
@@ -8,6 +9,15 @@ import Icon from "@/components/Icon.astro";
 import { pilotDate, pilotRows, pilotTasks, singlePilot } from "@/lib/direct-pilot";
 import { REPO, SITE } from "@/lib/data";
 
+const larger=(cell:string)=>studyRows.find(row=>row.id===cell)!;
+const processScore=(id:string,process:string)=>{
+  const tasks=larger(id).attempts.filter(a=>a.process===process);
+  return tasks.filter(a=>a.passed).length+"/"+tasks.length;
+};
+const sonnet104=larger("sonnet"), flash104=larger("deepseek-flash");
+const both104=sonnet104.attempts.filter((a,i)=>a.passed&&flash104.attempts[i].passed).length;
+const fast104=studyRows.slice().sort((a,b)=>a.median-b.median)[0];
+const low104=studyRows.slice().sort((a,b)=>a.costPerPass!-b.costPerPass!)[0];
 const neon=frontierRows.find(r=>r.cell==="neon")!;
 const neonHigh=extendedRows.find(r=>r.cell==="neon")!;
 const emptyHash = createHash("sha256").digest("hex");
@@ -27,7 +37,7 @@ const list=new Intl.ListFormat("en");
 const difficulty=pilotTasks.map((task,i)=>({...task,passed:extendedRows.filter(r=>r.cells[i].passed).length,cutoffs:extendedRows.filter(r=>r.cells[i].finish==="length").length})).sort((a,b)=>a.passed-b.passed);
 const hardest=difficulty[0];
 const title = "Which AI models finished the work, and at what cost?";
-const description = "Compare business task completion, time and cost at 32,768 and 8,192 tokens. See how Gemini 4 Neon used its reasoning budget and how caching affected GPT-6.3 Astra.";
+const description = "Compare completion, time and cost on 104 business tasks and our earlier eight-task study. See how Gemini 4 Neon used its reasoning budget and how caching affected GPT-6.3 Astra.";
 const note = REPO+"/blob/codex/model-comparison/docs/";
 const jsonld = [{"@context":"https://schema.org","@type":"Article",headline:title,description,url:SITE+"/research",datePublished:"2026-12-11",author:{"@type":"Organization",name:"Business Bench"}}];
 const stats = pilotRows.map(row=>{
@@ -37,7 +47,7 @@ const stats = pilotRows.map(row=>{
 const all = pilotTasks.filter((_,i)=>pilotRows.every(r=>r.cells[i].passed)).length;
 const chargeback = pilotTasks.findIndex(t=>t.id==="chargeback-tracker");
 ---
-<Base {title} {description} path="/research" {jsonld} previewPath="/limits-preview.png" ogType="article">
+<Base {title} {description} path="/research" {jsonld} previewPath="/study-104-preview.png" ogType="article">
   <article class="study nums">
     <div class="top">
       <div>
@@ -46,9 +56,21 @@ const chargeback = pilotTasks.findIndex(t=>t.id==="chargeback-tracker");
       </div>
       <ShareLink/>
     </div>
-    <p class="lead">At a requested limit of 32,768 tokens, {leaders.length} of {extendedRows.length} models completed every task. Each model had one response per task, without tools, to deliver seven CSV files and one written document.</p>
+    <p class="lead">We gave {studyRows.length} models the same 104 business tasks. {studyRows[0].name} completed {studyRows[0].passed} at {money(studyRows[0].costPerPass)} per pass and a median of {studyRows[0].median.toFixed(1)} seconds. <a href="/completion/104">Compare all {studyRows.length} models →</a></p>
     <section class="body">
-      <h2>Which models completed every task?</h2>
+      <a class="graphic" href="/study-104.png" download><img src="/study-104.png" width="3480" height="2540" alt="All models on 104 tasks by completion and cost per pass, with response times and checks met."/></a>
+      <h2>Does the same score mean the same work?</h2>
+      <p>Claude Sonnet 5.5 and DeepSeek V4.1 Flash 1017 each passed {sonnet104.passed} tasks. They agreed on {both104} successes. Each solved {sonnet104.passed-both104} tasks the other missed. <a href="/completion/104#head-to-head">See which tasks separated them →</a></p>
+      <p>Sonnet took {sonnet104.median.toFixed(1)} seconds at the median, compared with {flash104.median.toFixed(1)} for DeepSeek. DeepSeek cost {money(flash104.costPerPass)} per successful task, compared with {money(sonnet104.costPerPass)} for Sonnet. Both prices include failed attempts.</p>
+      <h2>Which model fits a tight deadline or budget?</h2>
+      <p>{fast104.name} responded fastest at the median ({fast104.median.toFixed(1)} seconds) and completed {fast104.passed}/104 tasks. {low104.name} had the lowest cost per pass ({money(low104.costPerPass)}) and completed {low104.passed}/104. These are observed request times and charges. Provider load and caching varied.</p>
+      <p>Each model got one attempt per task without tools. We checked all required files together. One extra success moves a model by just under one percentage point, and a single run cannot tell us whether a small lead will hold. See the <a href="/completion/104#protocol">protocol</a> or download the <a href="/study-104.csv" download>attempt records</a>.</p>
+      <h2>Does the leader change by process?</h2>
+      <p>Gemini 4 Neon completed <a href="/completion/104?process=accounting#study-104">{processScore("neon","Accounting")} accounting tasks</a>. Claude Fable 5.2 led <a href="/completion/104?process=hr#study-104">HR at {processScore("fable","HR")}</a>. Claude Sonnet 5.5 and DeepSeek V4.1 Flash 1017 each completed <a href="/completion/104?process=procurement#study-104">{processScore("sonnet","Procurement")} procurement tasks</a>.</p>
+      <p>The procurement result covers only six examples. To broaden the next study we built a <a href="/tasks/10000">catalogue of 10,000 synthetic cases</a> across seven business functions. The results above come from the 104 public file tasks.</p>
+      <h2>What did the eight-task pilot show?</h2>
+      <p>At a requested limit of 32,768 tokens, {leaders.length} of {extendedRows.length} models completed every task. Each model had one response per task, without tools, to deliver seven CSV files and one written document.</p>
+      <h3>Which models completed every task?</h3>
       <p>{list.format(leaders.map(r=>r.name))} tied on completion. Among these models, <strong>{cheapest.name}</strong> had the lowest cost per pass at {money(cheapest.costPerPass)}. {cheapest === fastest ? "It also" : fastest.name} had the shortest median time at {fastest.median.toFixed(1)} seconds.</p>
       <p>Among open-weight models, {list.format(extendedRows.filter(r=>r.open && r.passed===openModel.passed).map(r=>r.name))} completed {openModel.passed} of {pilotTasks.length} tasks. <a href="/completion">Compare the 32,768-token results →</a></p>
       <a class="graphic" href="/extended.png" download><img src="/extended.png" width="2400" height="1540" alt="Download the seven-model rankings at 32,768 tokens with task completion, median time and cost per pass."/></a>
@@ -94,7 +116,7 @@ const chargeback = pilotTasks.findIndex(t=>t.id==="chargeback-tracker");
       <h2>What this pilot measures</h2>
       <p>We selected eight public tasks that fit in a text prompt and require a single file. The <a href="/completion#method">pilot protocol</a> uses the same inputs and frozen grader for each model. A single task changes a score by 12.5 percentage points. With both leading models at the ceiling, this study cannot separate them on completion.</p>
       <p>We measured accounting, inventory, sales and HR tasks. Procurement, manufacturing and finance need further trials. The larger <a href="/#compare">September studies</a> used tools and repeated attempts. Their scores stay separate. Our subscription provided no per-task charge.</p>
-      <h2 id="coverage">Model coverage</h2>
+      <h2 id="coverage">Pilot model coverage</h2>
       <p>We repeated the <a href="/completion/8192">original {frontierRows.length}-model study</a> for a subset of {extendedRows.length} models at the higher limit. The two rankings cover different groups. Read the <a href={note+"direct-routes.md"}>cross-provider evaluation protocol</a> for task selection and cost controls.</p>
       <div class="plan">
         <h3>OpenRouter · 32,768 tokens · {extendedRows.length} models</h3>

@@ -5,12 +5,15 @@ No network requests: this checks the artifact that will be deployed, including a
 pages generated from task templates. Run after `bun run build`.
 """
 from collections import Counter
+from check_catalogue import check_catalogue
+from itertools import combinations
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
 import json
 import sys
 import struct
+from hashlib import sha256
 import xml.etree.ElementTree as ET
 
 SITE = 'https://businessbench.org'
@@ -158,9 +161,17 @@ def main():
             for target in (f'/charts/{slug}.png', f'/charts/{group}.csv'):
                 if target not in page.links:
                     failures.append(f'missing comparison download {target}')
-        if url in ('/', '/models', '/completion', '/completion/8192', '/research'):
+        if url in ('/', '/models', '/completion/104', '/research'):
+            image = SITE + '/study-104-preview.png'
+            if url != '/research':
+                for target in ('/study-104.csv', '/study-104.png'):
+                    if target not in page.links:
+                        failures.append(f'missing 104-task download {target}')
+            elif '/completion/104' not in page.links:
+                failures.append('missing current study')
+        if url in ('/completion', '/completion/8192', '/research'):
             study = 'frontier' if url == '/completion/8192' else 'extended'
-            image = SITE + ('/limits-preview.png' if url == '/research' else f'/{study}-preview.png')
+            if url != '/research': image = SITE + f'/{study}-preview.png'
             for target in (f'/{study}.csv', f'/{study}.png'):
                 if target not in page.links:
                     failures.append(f'missing task completion download {target}')
@@ -197,6 +208,33 @@ def main():
                 failures.append(f'missing local target {link}')
         errors.extend(f'{url}: {f}' for f in failures)
     errors.extend(f'{url}: no incoming related-task links' for url in sorted(task_routes) if not incoming_related[url])
+    paired = json.loads((DIST / 'study-104.json').read_text())
+    study_records = json.loads((DIST.parent / 'src/data/study104.json').read_text())
+    expected = json.loads((DIST.parent.parent / 'studies/text104/plan.json').read_text())
+    if len(paired['rows']) != 7 or set(r['id'] for r in paired['rows']) != set(expected['cells']):
+        errors.append('All seven paired runs are required for release')
+    if [a for r in sorted(paired['rows'],key=lambda r:expected['cells'].index(r['id'])) for a in r['attempts']] != study_records:
+        errors.append('Study export differs from verified source')
+    for row in paired['rows']:
+        if len(row['attempts']) != 104 or {a['task']:a['prompt_sha256'] for a in row['attempts']} != {k:v['prompt_sha256'] for k,v in expected['tasks'].items()}:
+            errors.append('Unmatched 104-task prompts')
+        chart = DIST / 'study-104' / (row['id'] + '.png')
+        if not chart.is_file() or chart.read_bytes()[16:20] != struct.pack('>I',2400):
+            errors.append(f'Missing or invalid chart {chart}')
+    for name, size in [('study-104.png', (3480,2540)), ('study-104-speed.png', (3480,2540)), ('study-104-preview.png',(1200,630))]:
+        chart = DIST / name
+        if not chart.is_file() or chart.read_bytes()[16:24] != struct.pack('>II',*size):
+            errors.append(f'Invalid dimensions for {name}')
+    study_dir = DIST.parent.parent / 'studies/text104'
+    hashes = json.loads((study_dir / 'study-104-hashes.json').read_text())
+    for asset in (study_dir/'frontier.cjs', DIST.parent/'src/data/study104.json', DIST/'study-104.png', DIST/'study-104-speed.png'):
+        if hashes.get(asset.name) != sha256(asset.read_bytes()).hexdigest():
+            errors.append(f'Stale 104-task publication, regenerate both charts and hashes for {asset.name}')
+    for a,b in combinations(sorted(expected['cells']),2):
+        chart = DIST/'study-104'/'pairs'/f'{a}-vs-{b}.png'
+        if not chart.is_file() or not chart.read_bytes().startswith(b'\x89PNG\r\n\x1a\n'):
+            errors.append(f'Missing or invalid matchup chart {chart}')
+    errors.extend(check_catalogue(DIST))
     direct = json.loads((DIST / 'completion.json').read_text())
     if direct != json.loads((DIST.parent / 'src/data/direct-pilot.json').read_text()):
         errors.append('Public task completion ledger differs from source')

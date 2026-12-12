@@ -1,15 +1,16 @@
 ---
 import Base from "@/layouts/Base.astro";
 import Leaderboard from "@/components/Leaderboard.astro";
-import Frontier from "@/components/Frontier.astro";
-import { frontierRows, extendedRows } from "@/lib/frontier";
+import StudyPair from "@/components/StudyPair.astro";
+import StudyChart from "@/components/StudyChart.astro";
+import StudyRanking from "@/components/StudyRanking.astro";
+import PilotLinks from "@/components/PilotLinks.astro";
+import {studyRows} from "@/lib/study104";
 import Figure from "@/components/Figure.astro";
 import DotChart from "@/components/DotChart.astro";
 import { taskExcerpt } from "@/lib/task-navigation";
 import { SUMMARY_BY_ID, deskTasks, buildTasks, processTasks, processCampaign, PROCESS_PILOT, deskCampaign, DESK_CAMPAIGN, REPO, SITE, ORG, AUTHORS, RELEASE, fmt, taskBootstrap } from "@/lib/data";
 const desk = deskTasks(), build = buildTasks(), proc = processTasks(), pilot = processCampaign(PROCESS_PILOT);
-const neon=frontierRows.find(r=>r.cell==="neon");
-const neonHigh=extendedRows.find(r=>r.cell==="neon");
 const examples = [
   ...["supplier-catalog-imperial", "bank-reconciliation", "weekly-kpi-dashboard"].map((id) => {
     const task = desk.find((t) => t.id === id)!;
@@ -19,7 +20,7 @@ const examples = [
   ...proc.filter((t) => t.id === "payment-run").map((t) => ({ title: t.title, path: `/process/${t.id}`, summary: t.summary })),
 ];
 const dc = deskCampaign(DESK_CAMPAIGN), dcRank = [...dc.arms].sort((a, b) => dc.summary[b.id].passed - dc.summary[a.id].passed);
-const desc = `Compare completion, time and cost per pass on eight business tasks for ${extendedRows.length} models at 32,768 tokens and ${frontierRows.length} at 8,192, including GPT-6.3 Astra, Claude Fable 5.2 and Gemini 4 Neon.`;
+const desc = `Compare ${studyRows.length} AI models on 104 business tasks. See how many tasks each completed, the cost per pass and median response time. Explore earlier AI agent and ERP studies.`;
 // Latest results: per system, share of attempts accepted and share of tasks accepted every time, with 95% ranges over tasks.
 const latest = dcRank.map((a) => {
   const perTask = desk.map((t) => dc.matrix[t.id][a.id]);
@@ -42,6 +43,7 @@ const cite = `@misc{businessbench2026,
   note         = {Version ${RELEASE.version}}
 }`;
 const jsonld = [
+  { "@context":"https://schema.org", "@type":"Dataset", name:"Business Bench · 104 business tasks", url:SITE+"/completion/104", description:desc, datePublished:"2026-12-11", isAccessibleForFree:true, distribution:[{"@type":"DataDownload",encodingFormat:"text/csv",contentUrl:SITE+"/study-104.csv"}] },
   { "@context": "https://schema.org", "@type": "WebSite", "@id": SITE + "/#website", name: "Business Bench", alternateName: "BusinessBench", url: SITE + "/", publisher: { "@type": "Organization", name: ORG.name, url: ORG.url } },
   { "@context": "https://schema.org", "@type": "Dataset", name: "Business Bench desk comparison", url: SITE + "/results", description: "Recorded outcomes and usage for the September 2026 business file task benchmark.",
     version: RELEASE.version, datePublished: RELEASE.date, isAccessibleForFree: true, license: `${REPO}/blob/main/LICENSE`,
@@ -51,18 +53,21 @@ const jsonld = [
   },
 ];
 ---
-<Base title="Business Bench" description={desc} path="/" previewPath="/extended-preview.png" jsonld={jsonld}>
+<Base title="Business Bench" description={desc} path="/" previewPath="/study-104-preview.png" jsonld={jsonld}>
   <header class="introduction">
     <h1>Business Bench</h1>
-    <p class="meta">Public tasks, automatic checks and every recorded attempt<span class="sep">·</span>MIT licence</p>
+    <p class="meta">Public tasks, automatic checks and every recorded attempt<span class="sep">·</span>MIT licence<span class="sep">·</span><a href="/tasks/10000">Explore 10,000 business cases →</a></p>
     <p class="lede">Business Bench tests AI agents on everyday business work: reconciling spreadsheets, preparing files for import, writing reports and handling routine finance tasks. Each task comes with its input files and a set of automatic checks, and an answer counts only if it passes all of them.</p>
   </header>
-  <Frontier/>
-  {neon && neonHigh && <aside class="research-link">
-    <div><strong>Gemini 4 Neon went from {neon.passed}/8 to {neonHigh.passed}/8. What changed?</strong>
-    <p>We ran seven models again with a higher output limit. Compare the files they finished and what each run cost.</p></div>
-    <a href="/research">Read the research →</a>
-  </aside>}
+  <PilotLinks/>
+  <StudyChart/>
+  <StudyRanking rows={studyRows}/>
+  <StudyPair/>
+  <section class="catalogue-link">
+    <div><h2>Explore 10,000 business cases</h2>
+    <p>Browse 153 workflow templates across accounting, procurement, inventory, manufacturing, sales, HR and finance. These synthetic cases are for future evaluations.</p></div>
+    <div><a href="/tasks/10000">Search the catalogue →</a><a href="/tasks/10000#samples">Try a sample case →</a></div>
+  </section>
   <Leaderboard />
   <section class="explore">
     <h2>What can AI do at work?</h2>
@@ -145,16 +150,19 @@ const jsonld = [
   .introduction { padding-top:32px; }
   .introduction h1 { font-size:clamp(34px,3.15vw,44px); font-weight:400; letter-spacing:-.02em; padding-bottom:10px; margin-bottom:13px; border-bottom:1px solid #9ea6b3; }
   .introduction .meta { font-size:14px; margin:0; color:#616b79; }
+  .introduction .meta a {font-weight:550;color:#5234ac;text-decoration:none}
+  .introduction .meta a:hover{text-decoration:underline}
   .introduction .lede { font:400 18px/1.62 var(--sans); letter-spacing:-.01em; max-width:1060px; margin:17px 0 0; }
-  .research-link { display:flex; gap:8px 32px; justify-content:space-between; align-items:center; padding:21px 22px; background:#f3f6fb; border-radius:10px; margin-top:24px; }
-  .research-link p { margin:5px 0 0; color:var(--ink-2); font-size:14px; max-width:800px; }
-  .research-link a { flex:none; font-size:14px; font-weight:550; }
   @media(max-width:700px) {
     .introduction { padding-top:21px; }
     .introduction .meta { font-size:12px; }
     .introduction .lede { font-size:15px; line-height:1.6; margin-top:12px; }
-    .research-link { flex-direction:column; align-items:start; padding:16px; }
   }
+  .catalogue-link{display:flex;flex-wrap:wrap;align-items:center;gap:14px 40px;background:#f3f6fb;padding:22px 24px;margin-top:28px;border-radius:10px}
+  .catalogue-link div:first-child{flex:1 1 570px}
+  .catalogue-link div+div{display:grid;gap:6px;font-size:14px;font-weight:590}
+  .catalogue-link h2{font:500 clamp(24px,2.1vw,31px)/1.2 var(--serif);margin:0;letter-spacing:-.034em;border:0;padding:0}
+  .catalogue-link p{font-size:15px;line-height:1.6;max-width:840px;color:var(--ink-2);margin:6px 0 0}
   .explore h2 { margin:36px 0 16px; font:500 clamp(25px,3vw,32px)/1.2 var(--serif); letter-spacing:-.035em; border:0; }
   .explore div { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:16px; }
   .explore a { padding:18px 20px; background:#f4f6fa; border-radius:10px; color:var(--ink); }

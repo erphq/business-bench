@@ -32,7 +32,9 @@ const desc = "Verify Business Bench scores from public records, run new AI agent
 
   <h2 id="public-accounting">1. Verify public accounting without a model</h2>
   {frontierRows.length > 0 && <>
-    <h3 id="api-study">Recalculate the OpenRouter rankings</h3>
+    <h3 id="study-104">Recalculate the 104-task rankings</h3>
+    <p>Download the <a href="/study-104.csv" download>attempt CSV</a> or <a href="/study-104.json" download>model records</a>. Confirm 104 unique tasks per model with matching prompt hashes across models. Count passes, divide total charges by passes, and take the median duration of all requests. Compare your numbers with the <a href="/completion/104">rankings</a>. The <a href="https://github.com/erphq/business-bench/tree/codex/model-comparison/studies/text104">study code</a> includes the frozen task plan and scorer controls.</p>
+    <h3 id="api-study">Recalculate the eight-task pilot rankings</h3>
     <ul>
       <li><a href="/completion">32,768 tokens · {extendedRows.length} models</a> · <a href="/extended.csv" download>CSV</a> · <a href="/extended.json" download>JSON</a> · <a href="/extended.png" download>Chart</a></li>
       <li><a href="/completion/8192">8,192 tokens · {frontierRows.length} models</a> · <a href="/frontier.csv" download>CSV</a> · <a href="/frontier.json" download>JSON</a> · <a href="/frontier.png" download>Chart</a></li>

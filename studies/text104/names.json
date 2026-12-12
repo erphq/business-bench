@@ -1,0 +1,9 @@
+{
+  "astra": "GPT-6.3 Astra",
+  "fable": "Claude Fable 5.2",
+  "sonnet": "Claude Sonnet 5.5",
+  "neon": "Gemini 4 Neon",
+  "deepseek-flash": "DeepSeek V4.1 Flash 1017",
+  "kimi": "Kimi K3.1 Pro",
+  "qwen-35b": "Qwen4 35B A3B"
+}

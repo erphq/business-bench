@@ -11,11 +11,23 @@ For a business process, which model and agent pass the most tasks, how long does
 
 ## Frontier models · 11 December 2026
 
-Use `/completion` and the homepage for the cross-provider task study. The unit is a complete file. Require all eight observations per model, identical input hashes, a fixed provider, recorded charges and the frozen scorer. Include length cutoffs as failed deliverables. Rank by completed tasks, preserve ties and calculate cost per pass from all charges including failures. Use elapsed request time for the median. The four filters cover four accounting tasks, two HR tasks, one inventory task and one sales task. State each denominator.
+Open the homepage, [model directory](https://businessbench.org/models) and [study](https://businessbench.org/completion/104) with the same 104-task comparison. Give all seven models one reply per task, no tools and a requested 32,768-token limit. Use the [study plan](../studies/text104/README.md) and [public records](../site/src/data/study104.json). Require 728 matched receipts. Rank models by tasks passing every required check, preserve ties and place the faster model first in a tie. Count cutoffs and format errors as missed tasks. Include failures in both median time and total spend per success.
 
-The homepage, [task rankings](https://businessbench.org/completion) and [models](https://businessbench.org/models) open with the 32,768-token follow-up. Only the seven retested models appear there. Use fresh responses from the [follow-up ledgers](../site/src/data/extended). The [original ranking](https://businessbench.org/completion/8192) contains 23 models at 8,192 tokens from the [primary ledgers](../site/src/data/frontier). Show each run’s cutoffs and cached input alongside its charges.
+Plot completion vertically. Use a reversed logarithmic horizontal axis for cost per pass or median seconds. The dashed curve connects models that no other observed model matches or beats on both displayed measures with at least one strict improvement. It does not predict intermediate performance. The green area is an illustrative target of 80% completion at up to 10 US cents per success or 30 seconds median time. Report mandatory checks as a separate measure. Never infer an IQ score.
 
-Use `/extended` for the latest exports and `/frontier` for the original. Filtered files under `/studies/` use the prefix `extended-` only for the follow-up. Preserve earlier model links by routing `/completion#api-{cell}` to the original ranking. Keep the cohorts separate. Link the [two-limit chart](https://businessbench.org/limits.png) to [research](https://businessbench.org/research). Provide downloadable charts for each model, scoped CSV and PNG downloads, share links, the scorer and the [study protocol](direct-routes.md).
+Offer one PNG per model, filtered charts and CSVs, and all 21 pair charts. Each pair compares the same task IDs and reports both successes, each model’s exclusive successes and shared misses. Keep the archive and pilot separate from these comparisons. The 104 file tasks cover five business processes with at least five examples each. The lone finance case contributes to the overall score. None of these 104 tasks covers manufacturing.
+
+### Case catalogue
+
+Use [the catalogue](https://businessbench.org/tasks/10000) for the index of 10,000 generated cases from 153 workflow templates across seven processes. Publish only the index and seven reviewed development packages. Reserve the 7,978 evaluation cases and their answers. The 2,022 development cases use separate templates. There are no model scores for this collection.
+
+### Eight-task pilot
+
+Use `/completion` for the earlier cross-provider task study. The unit is a complete file. Require all eight observations per model, identical input hashes, a fixed provider, recorded charges and the frozen scorer. Include length cutoffs as failed deliverables. Rank by completed tasks, preserve ties and calculate cost per pass from all charges including failures. Use elapsed request time for the median. The four filters cover four accounting tasks, two HR tasks, one inventory task and one sales task. State each denominator.
+
+The [pilot rankings](https://businessbench.org/completion) open with the 32,768-token follow-up. Only the seven retested models appear there. Use fresh responses from the [follow-up ledgers](../site/src/data/extended). The [original ranking](https://businessbench.org/completion/8192) contains 23 models at 8,192 tokens from the [primary ledgers](../site/src/data/frontier). Show each run’s cutoffs and cached input alongside its charges.
+
+Use `/extended` for the higher-limit pilot exports and `/frontier` for the original. Filtered files under `/studies/` use the prefix `extended-` only for the follow-up. Preserve earlier model links by routing `/completion#api-{cell}` to the original ranking. Keep the cohorts separate. Link the [two-limit chart](https://businessbench.org/limits.png) to [research](https://businessbench.org/research). Provide downloadable charts for each model, scoped CSV and PNG downloads, share links, the scorer and the [study protocol](direct-routes.md).
 
 ## Codex CLI pilot · 11 December 2026
 

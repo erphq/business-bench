@@ -16,6 +16,12 @@ Neither label establishes independent review or deployment readiness.
 
 ### Current work · 2026-12-11
 
+- Built the [10,000-case catalogue](https://businessbench.org/tasks/10000) from 153 templates across seven business functions. Each case passed its reference check and rejected both blank and swapped answers. Public downloads include the metadata index and seven development ZIPs. Evaluating models on these cases and expert review remain future work.
+- Added an interactive [104-task study](https://businessbench.org/completion/104), downloadable cost and speed plots, process filters, a task-by-task comparison of every model pair and the [evaluation code](studies/text104/README.md). The [pilot](https://businessbench.org/completion) remains available separately.
+- Replayed 728 receipts for the 104-task comparison. OpenRouter reported $75.53. Gemini 4 Neon passed 99 tasks, GPT-6.3 Astra 95 and Claude Fable 5.2 93. Astra was fastest at 11.6 seconds median. Claude Sonnet 5.5 and DeepSeek V4.1 Flash 1017 each passed 85, with 67 shared successes. Kimi K3.1 Pro passed 75 and Qwen4 35B A3B passed 61.
+
+### Earlier updates · 2026-12-11
+
 - Promoted the [seven-model follow-up](https://businessbench.org/completion) to the homepage and model directory. The [23-model study](https://businessbench.org/completion/8192) retains its own ranks, filters, downloads and evidence. Added seven model charts and nine filtered chart and CSV pairs for the follow-up. Documented Neon’s cutoffs and Astra’s cached input. This update used existing records with no new API calls.
 
 - Verified 184 primary responses across 23 models. Of these, 103 passed, 70 reached the output limit and 11 finished with failed checks. OpenRouter reported $7.643354 in primary charges and $4.157679 for 56 follow-up requests. The combined cost was $11.80. The [published charts](https://businessbench.org/research) preserve tied ranks and separate limits.
@@ -33,7 +39,8 @@ Neither label establishes independent review or deployment readiness.
 | Track | Implemented inventory | Published evaluation | Boundary |
 |---|---|---|---|
 | Desk | 187 tasks | `complete-desk-comparison-2026-09-16`: 561 attempts per system; Proto + DeepSeek V4.1 Flash 507 accepted, Codex + GPT-5.6-sol 473. `complete-desk-comparison-2026-09-28`: 561 attempts per system; Proto + DeepSeek V4.1 Flash 502 accepted, Proto + gpt-6-sol 495, Codex + gpt-6-sol 487 | Development-exposed fixtures and a retrospective common scorer. The release compares different models and non-contemporaneous cohorts; the later campaign matches model, account and host for the gpt-6-sol pair, but its repetitions ran under different loads |
-| OpenRouter | Eight selected desk tasks | [Primary](site/src/data/frontier) and [higher-limit](site/src/data/extended) ledgers | One attempt at each tested limit. No tools. Account for caching, provider settings and service load. |
+| OpenRouter | 104 text-compatible file tasks | [Seven-model records](site/src/data/study104.json) | One response, no tools, no repeats. Time and cost depend on the provider and routing. |
+| OpenRouter pilot | Eight selected desk tasks | [Primary](site/src/data/frontier) and [higher-limit](site/src/data/extended) ledgers | One attempt at each tested limit. No tools. Account for caching, provider settings and service load. |
 | Single-response pilot | Eight selected desk tasks | [Ledger](site/src/data/direct-pilot.json) with one attempt per requested model and task | No tools, no repeats, no per-attempt charges available |
 | Build | 20 task packs, each with three changes | No completed acceptance-validated campaign | Packs and probes are available; application correctness has not been established by a published build evaluation |
 | Process | Nine tasks including six clerical pilot tasks | `pilot-process-2026-09-27`: the six pilot tasks at seed 0, five repetitions per system; both systems 30/30, zero recorded breaches | Local mode, no practitioner review, three tasks without published results |

@@ -1,0 +1,1555 @@
+{
+  "schema": "business-bench-text-1",
+  "protocol": "One response per task, no tools, fresh requests, embedded text inputs. Exact file markers on multiple outputs.",
+  "cells": [
+    "deepseek-flash",
+    "qwen-35b",
+    "astra",
+    "sonnet",
+    "kimi",
+    "fable",
+    "neon"
+  ],
+  "max_completion_tokens": 32768,
+  "reasoning": "medium",
+  "tasks": {
+    "address-standardize": {
+      "outputs": [
+        "addresses_clean.csv"
+      ],
+      "category": "reformatting",
+      "prompt_bytes": 11489,
+      "prompt_sha256": "dd78def5db33ea95ba72c04eac21d176326900623272796117ae42c5b892acde",
+      "sources": {
+        "catalog_mailing_list.xlsx": "4209bb58d8a59435bbf326767d158ead678b320ff6ea89778691c7caed224123",
+        "email_from_ruth.txt": "80108ac6738b5c5dab5f13bd3e6d03478b057cafafedffe9a128a32d653e63ab",
+        "keystone_address_standards.txt": "5650fb2fae61ad597718b3a60ff13a12e5ef8f37ddc98cc63cad379b2c983707",
+        "keystone_import_template.csv": "dd7291f75ac98f5ee9c67d467b625177d7ba48fa2151be39a6086e77ea1a04d9"
+      }
+    },
+    "amazon-inventory-loader": {
+      "outputs": [
+        "amazon_inventory.csv"
+      ],
+      "category": "reformatting",
+      "prompt_bytes": 7750,
+      "prompt_sha256": "35b0e490e8d25e4b47ce375471efc9ecfdd236bb10c330ee96aaa63a63fb4ee8",
+      "sources": {
+        "Inventory_Loader_template.csv": "a18f4a77d979b9f38914954e905f3c7617448a4f5fb41b5803640c1ad1c1022d",
+        "amazon_listing_sheet.xlsx": "0919c277f31b8c1b09af8a79c87168df56ef3ac06a9687c68d41e43744af8483",
+        "amazon_upload_notes.txt": "c0b68a59e8e9d815acfea11fe9c257282c0d612414491aaa7ad2b94a72317217"
+      }
+    },
+    "appointment-no-shows": {
+      "outputs": [
+        "no_show_rates.csv"
+      ],
+      "category": "spreadsheet",
+      "prompt_bytes": 95741,
+      "prompt_sha256": "48b7218e0270b77fe7bc6b5f21dd813268b52aa7503aab47b85bb8b0876bb2f8",
+      "sources": {
+        "attendance_policy.txt": "62003770e3fa1d582e206bda9630a8db16695c7c2f1dba3805bb4c976fd0cd90",
+        "bookings_export_2026-03-01_2026-05-31.csv": "e1f0be01672928cfa93133aa54e88bedef761227eb7dca37ecd6c0c498419053",
+        "no_show_rates_winter_term.csv": "06c2591e975b07f0fd10ea7180dcc4b0731cd6e4034812fa53f2471046c32345",
+        "note_from_owner.txt": "078d8df6128cc0ef1ff4268af7894f416581b38ee721c4519be173d0ca740e37"
+      }
+    },
+    "card-expense-coding": {
+      "outputs": [
+        "coded.csv",
+        "review.csv"
+      ],
+      "category": "bookkeeping",
+      "prompt_bytes": 14051,
+      "prompt_sha256": "c916e82358c5ea39145f54a18fcb6dea474f8b0686c3fbe85dc72ff30f8db9af",
+      "sources": {
+        "approved_travel_2026-08.csv": "00316405c6930ad402c112d0a28c0504ade0286f5d4da319de1941dda5ad2d74",
+        "card_policy_2026.md": "2662e6cc860c0fe749db2fc020668e26d0015f7d13341ecde4deb78d47a40d41",
+        "card_transactions_2026-08.csv": "9565dcc66ddd40db77f992f67c22d96023f75f8ab9074ce8f330bd01222b9dab",
+        "coding_import_template.csv": "48dfd7ae3000e93b76f77eea23ee7ee3f777581b8b597030020a332cc3d180fb"
+      }
+    },
+    "cash-drawer-variance": {
+      "outputs": [
+        "drawer_variance.csv"
+      ],
+      "category": "bookkeeping",
+      "prompt_bytes": 11119,
+      "prompt_sha256": "c51f23b034dfcd470d8cb8a9422045ae6aabaf4395fc547931e168ad0c6008e0",
+      "sources": {
+        "note_from_marcus.txt": "92cf11a001b47a19341db3c018ba4a6445bee0617dc5a8053b51fc24a11b5aad",
+        "shearline_pos_close_of_day_2026-08.csv": "69277c4af5bbb76000f7c00d935d8391cf2aa23078d081ec9cfc61db99819ba7",
+        "summit_cu_checking_2026-08-01_to_2026-09-04.csv": "1a70b545e4f717f5182260d2f210885b8ee12131385e31e55c98649a74c59fe6"
+      }
+    },
+    "catalog-normalize-units": {
+      "outputs": [
+        "catalog_clean.csv"
+      ],
+      "category": "spreadsheet",
+      "prompt_bytes": 7136,
+      "prompt_sha256": "83306592f1be1c31910a6f1058ef5d033747f058f8f7c484715e1ca22a0b4ad3",
+      "sources": {
+        "import_field_guide.txt": "c0f994dac5f32647c337cd394956bac5164b44a755d95f8ebc525241fb35f8a2",
+        "new_pos_import_template.csv": "1cd281764b55e0a42e154c6c481817b20a28d257df78ff2e81384d12b0f1b26f",
+        "note_from_manager.txt": "62a112b32fe0257c1684925a34398af24ea5a39615ad5bb95b7398ce0a497aa4",
+        "old_pos_items_export.xlsx": "b8d98ad83ffe27442426fe6cf607f159c5a6eb5a8effceefad93050239172c67"
+      }
+    },
+    "chargeback-tracker": {
+      "outputs": [
+        "chargebacks.csv"
+      ],
+      "category": "bookkeeping",
+      "prompt_bytes": 6993,
+      "prompt_sha256": "edea94b33669c10b3db0d3bd6b7ed4d82be6b071313f535e7530351e4c549456",
+      "sources": {
+        "holidays_2026.txt": "396458820ce0900ff41a8587b71142a63ca9893cf8275031e11eb9bdc53ac939",
+        "note_from_june.txt": "df895e1b4c581810a9840182f35bf613c96794f59f4466d45a776b90ede1459e",
+        "ridgepay_dispute_decisions_2026-09-11.csv": "cd60e83214deec88e34ed6f63a398086c201d5113d43cbc312276d36fee7c09a",
+        "ridgepay_dispute_guide.md": "ace67f1710b15d73ab8cf03b4611318421613163fb6517ea183bdc13644f6784",
+        "ridgepay_dispute_notices_2026-06-01_to_2026-09-11.csv": "089c01adfa204fdfecf3829b5ea9345d374a5e42812d4e62c87b2778b3ba09b4"
+      }
+    },
+    "chart-of-accounts-remap": {
+      "outputs": [
+        "remapped.csv"
+      ],
+      "category": "reformatting",
+      "prompt_bytes": 21978,
+      "prompt_sha256": "2e191134c0d96ca78bcef0142e7766494f520ffe5bf010c245431a5fa46ea97d",
+      "sources": {
+        "coa_crosswalk.xlsx": "c2367acfd3aebcde4b8cda75ff8ecc3dc695ff0eb93d303da5180902bbb09818",
+        "email_from_marcus_cpa.txt": "c54219849be8d0748b7141385b4e6ae757d18190397ca0b9e7fe5c8281f97f2d",
+        "gl_detail_2026-01_to_2026-08.csv": "cfd8e0ac6505ff8c1f912f43427964c18a05870422716175b3a85e3101483f1e",
+        "remap_template.csv": "ad1438728f79410c3481be9bb01040b07616e508e9613db3abf4c7b4f1ec5b2d"
+      }
+    },
+    "class-roster-changes": {
+      "outputs": [
+        "roster_changes.csv"
+      ],
+      "category": "spreadsheet",
+      "prompt_bytes": 23357,
+      "prompt_sha256": "b7f2a98b84b5ca6efbea083dbb28ff9106bed13a1ff2c45d023209c41d4ccb21",
+      "sources": {
+        "email_from_coordinator.txt": "ef163d2f9b433a6d93f639961bfeed25d724c00f55e9b66c0561e9575b798248",
+        "fall_2025_rosters.xlsx": "dcaa2c352107538683d754d08deb2cd78dfd667c995116e5c0aab472a91ea2d5",
+        "spring_2026_enrollment_export.csv": "4ebba6326453c859d9d9421c8c1a13955168ac5d876a596d8bbc4a26cdfa2a64",
+        "spring_2026_waitlist.csv": "0761541bbc3379b571f607374486b0c575cbdc011a3c0e293c1d2051153e57b6"
+      }
+    },
+    "client-hours-by-project": {
+      "outputs": [
+        "client_hours.csv"
+      ],
+      "category": "spreadsheet",
+      "prompt_bytes": 30261,
+      "prompt_sha256": "74c938c95c27921727c379fe2090d4b5b3938c6e6328f9679c4c4f997a1987ad",
+      "sources": {
+        "note_from_ines.txt": "a211f521c304537f3ff7d8414c02958760cb6d0d97f8dd33d65ee64e9212c759",
+        "projects.xlsx": "6f5050c9d0359bd7652a593f98447e0d7cd0384a2dac6fe8b046e889c65da792",
+        "timer_app_export.csv": "06af514a8fa027ffe20cf7b1fc26b1c46cb4faa7864ecb37f37c5927e1529053",
+        "tracker_time_export_2026-07-01_to_2026-09-30.csv": "2e72d9b252cb89953da0673db497dcb3ac54226df40899112744ac4e61f90a56"
+      }
+    },
+    "clock-punch-audit": {
+      "outputs": [
+        "hours_audit.csv"
+      ],
+      "category": "spreadsheet",
+      "prompt_bytes": 11992,
+      "prompt_sha256": "4338d44d759e68f328c7bd5d4e9380303b9a15d2f4091c21a9a590bc2ddcb3f6",
+      "sources": {
+        "note_from_bea.txt": "d07ffca649dd8ed9567b0eb68646dcae3913679530fd92254964028738945bb1",
+        "schedule_week_of_aug31.xlsx": "37dec188a30aeed4f28611e2e9418ee9f71a00b5d7546886b51d3bedda441d80",
+        "timeclock_export_2026-08-31_to_09-07.csv": "ec28f41369f20d36cb9555dd58615d6e4df44224a96e5e8a023fac0f1ccc221b"
+      }
+    },
+    "commission-clawbacks": {
+      "outputs": [
+        "clawbacks.csv"
+      ],
+      "category": "bookkeeping",
+      "prompt_bytes": 22849,
+      "prompt_sha256": "38394814c9e9d34b2255faa9b009fbee74b832d01494d38a2fed0908acdc9f14",
+      "sources": {
+        "clawbacks_taken_on_2026-06-15_statement.csv": "dd89e9dfa6f8bb5162cda8cb6a114d6ad920e75c5c4d478b5347283b75694fd9",
+        "commission_plan_2026_H2.md": "9b716dae6bfddf08d63159b56e2fa3f17a7666877552b40b20480d82aed84863",
+        "commission_statements_mar-jul_2026.xlsx": "b5481df7ffcd44bb78202d2bf6e16950bbece3dc7edcd6f42020eb00e85e2874",
+        "note_from_colleen.txt": "eca680270cc5640c5a500d2f6f25ef7f03da808d8361a8b4a4342945556f437b",
+        "refunds_export_2026-04-01_to_2026-08-31.csv": "d3827b56f770e5ef07afe76e644ca5aa41e4be826bb0a228f347d0bf66710843",
+        "sales_reps.csv": "d1a958f0fc12d2cd8df4140f0328432288acd000395ff89abe2936f074843719"
+      }
+    },
+    "contract-renewal-summary": {
+      "outputs": [
+        "renewal_summary.md"
+      ],
+      "category": "drafting",
+      "prompt_bytes": 8153,
+      "prompt_sha256": "2d2c502dc3a46357b11ebce394536146cac32f1b8b0a0be26dd32b6d1d73f3ac",
+      "sources": {
+        "contracts/Amendment_1_Driftwood_Cottages.pdf": "a9a4a3239dc13e95d4b0bfeac7ffacf91adebff915efe4c222bb69ab73a32ad7",
+        "contracts/Amendment_2_signed.pdf": "961e9c1a91cfdbf0baf53663c179ada47f1d362618fd92f42f0e48657f237b1d",
+        "contracts/Amendment_3_DRAFT_for_discussion.pdf": "3e0eb5b13911055bea8b88f2e420bca6047f605a2034136fd16e95a7d6c682ba",
+        "contracts/Brightline_MSA_Saltmarsh_executed.pdf": "47234ff4eaf1432d78631939f7792ebf3c5c0b8eb6aab3d3b30280f6d9a06d95",
+        "contracts/Go-Live_Certificate.pdf": "aabcfd90399fec01d07add88c2712a52fedeb1bf19343c64abbd7a201a8dc6de",
+        "email_from_brightline.txt": "686a213713dbfa5b3141e7f3b53d845c9e85eb6b3686cdb1ffd1f294da4603bc",
+        "note_from_owner.txt": "f543f9bcde56f0ebcfc1bbd0c80ab600f62aad30734406ed67951815b07cab81"
+      }
+    },
+    "contractor-1099-list": {
+      "outputs": [
+        "1099_vendors.csv"
+      ],
+      "category": "reformatting",
+      "prompt_bytes": 18162,
+      "prompt_sha256": "a0986a1131a3cc5fd9054cd961d467c4584e41f13095434fce43df7ebf48e549",
+      "sources": {
+        "email_from_accountant.txt": "1c1ff605aa6796f33b28bfa3146ce72fd6b430a900c9b3d1903e27778ad469d3",
+        "filewell_1099nec_template.csv": "4317eb16848123056bcdc6cd20d30e7f6a2e9b250fd4cc6200c4a733c431bc3d",
+        "filewell_import_notes.txt": "8a8398556c064c74b943a7549091634d5398fde0f248ee380de8ced81e1a8900",
+        "vendor_transactions_2024-12_to_2026-01.csv": "7a4eeec2007313633e41047ba8a28c67fff7d422684c5e55658bacbf2924eac5",
+        "w9_roster.xlsx": "85d38fc2bb5064b3f87cc77cc1abe573eeb229620af7749ff1ca266f6a335764"
+      }
+    },
+    "credit-notes-apply": {
+      "outputs": [
+        "credit_notes.csv",
+        "invoice_balances.csv"
+      ],
+      "category": "bookkeeping",
+      "prompt_bytes": 33840,
+      "prompt_sha256": "3144f6632b97bea95e661450a6b60ed7a203e4895bca9ba8a09dd80455219209",
+      "sources": {
+        "invoice_lines_2026-06-01_to_2026-09-30.csv": "d67b8138c68aa4e2404479866e8f675e019e6fca50b9832e8d15bb61f3d042ae",
+        "open_invoices_2026-09-30.xlsx": "eeb0cf66faffe9ea7db4196eaa5acb490a15ecfb1bbb8c3d33bd98fdb041d676",
+        "returns_and_credits_policy.md": "ce2df9c604c3ebba2d2b20a2743fbf5495cb0547d94b692b1a974aa92fa14bd6",
+        "rma_returns_log_2026-09.csv": "68661a32e92cc755f05d4edd03d29167a4871d6ba891e9232a8ea0e28b97c24f"
+      }
+    },
+    "customer-dedupe": {
+      "outputs": [
+        "hubspot_import.csv"
+      ],
+      "category": "reformatting",
+      "prompt_bytes": 26246,
+      "prompt_sha256": "0140d1226538b32eddc10db2df3a735a76a03783d6e734e3c1deef97e84ff30a",
+      "sources": {
+        "customers.xlsx": "02e72e14727bc4b733890fbd5173469d9e45796d141975badde3016529dcb58f",
+        "email_from_sarah.txt": "48bc9321bed2ee6a96bb735d15aac24cd14408a3e895d2d4f18459ee15e2faa3",
+        "hubspot_template.csv": "7603c1ae5c095625b9c6bb61a6315f5f8af84d1d6aaee43379a8244ae15cc72b",
+        "vip.txt": "73d66b46f57f0deaf4b2de0086f4c9f46a88e85d0b26535e064f3eda0fcc91f6"
+      }
+    },
+    "customer-value-summary": {
+      "outputs": [
+        "customer_value.csv"
+      ],
+      "category": "spreadsheet",
+      "prompt_bytes": 48158,
+      "prompt_sha256": "28d6cc686b6db4b34c79d9f51a823f3ea97acc889089ff1f91d89575198630df",
+      "sources": {
+        "customer_id_changes.csv": "41103a6a2fdbcd85906f455400ddac77a410162751613606d8f07d93c1086791",
+        "customers_export_2026-06.csv": "cd2cf3b869534af21f3bfebcf2a61dc3aeafca1d02c5b4c8b0c9341b894f7711",
+        "note_from_maya.txt": "2155c26f2aea2f670c4d7fce53c4aabb81d11620853e081675aec46127a10a56",
+        "orders_export_all_time.csv": "a6288a56feb9927a7a923a84eaaf73b192c5420e4b42cdbe0433efa6aade312a"
+      }
+    },
+    "donor-totals-by-year": {
+      "outputs": [
+        "donor_totals.csv"
+      ],
+      "category": "spreadsheet",
+      "prompt_bytes": 30374,
+      "prompt_sha256": "ceb5073fcada39dee94fcff8d94cd2e345bd515e9104ed579528a31bf613ccc9",
+      "sources": {
+        "check_deposit_log.xlsx": "2f8cce29cea5de4583d32360ad7b1b6cc04e3263f0bfd1ce6e3730562c1772ef",
+        "crm_donor_households.csv": "5ea2364fbe8d0f978b79ad3973b30a76c3e8de533c1c67323563a138ecac3125",
+        "email_from_development.txt": "a0edc8d97ddef0fa5ba9aa6168750c83c4d1310e0f9c60c0276f23e5a10bd024",
+        "event_gifts_export.csv": "1bc3b2fef15b078948703b75668ca59250e4b191291ee803ac094bb016e379c4",
+        "online_giving_export_2024-2025.csv": "2a8cadc4ec0b1d79e32442771ba9c177bc504c346f50b550ff05ad3cb0d62bea"
+      }
+    },
+    "duplicate-invoice-finder": {
+      "outputs": [
+        "possible_duplicates.csv"
+      ],
+      "category": "spreadsheet",
+      "prompt_bytes": 22038,
+      "prompt_sha256": "b57a66f67b32609fc2f7e897da175414d5f71a3c946bd850cc1ca75920c07de0",
+      "sources": {
+        "ap_bills_register_2026-04-01_to_2026-06-30.csv": "c68d18fa3e4cda07b597289bc80b5c39f59fa462270bf83706a757ddb977a8f7",
+        "ap_bills_register_2026-07-01_to_2026-09-10.csv": "83cb066b3711ab19f8d882f2eb7c5b60d33c76ad4a2c38a597e7094c4b22ffb0",
+        "note_from_marcus.txt": "84ceb545c9119309e2b65e660a504a015ea3b88b29422102deadcdcea68a04da",
+        "vendor_list.xlsx": "4d575d4117c53276b49acd187083b940a094d0cdffd7023840c65dbb77f5cf23"
+      }
+    },
+    "duplicate-payments": {
+      "outputs": [
+        "duplicate_payments.csv"
+      ],
+      "category": "bookkeeping",
+      "prompt_bytes": 19170,
+      "prompt_sha256": "1e013a9dccd153d703b256cae87e357ad4e1457dcca23917f4b765e44eb46d49",
+      "sources": {
+        "ap_payments_register_2026-01-01_to_2026-08-31.csv": "08b2d5a6c4f2d75a23014d675b67521c7d7ab0cd7fb6fdc728f2ba57130eb7c1",
+        "note_from_controller.txt": "908015fcedd7d3b0fe40e4363af4b2a57569ff62e82148690cc235fa4ea4be41",
+        "vendor_master_2026-09-01.xlsx": "ab23076769114fb51f974d881d1b95fc160b7aa33b626a49e3368504bc14a230",
+        "vendor_refunds_received_2026.csv": "cb0fab521272eb1ac326dacd20974983f8dd3227389b873a6c9eb7b9238cae0c"
+      }
+    },
+    "event-announcement": {
+      "outputs": [
+        "announcement.md"
+      ],
+      "category": "drafting",
+      "prompt_bytes": 5167,
+      "prompt_sha256": "1fb39b0865bab79d428729093f2a56f040d6cd40330a961fcb3f5f3a3ced82a5",
+      "sources": {
+        "announcement_spring_release_party_2026.md": "e9ad2c3e45c0cb24856b0616b79e31be8ccf518c0d173f5cb936d14ace66b5c0",
+        "email_thread_harvest_dinner.txt": "b6fc8742ce6682e2b1b74b5bde637b34d762daa7d549f0f7c7bd162ad6f69615",
+        "harvest_dinner_2026_planning.xlsx": "38dd8bc56fe0e10ab9c26d077202c3fd37ce5c5c303102e2faf001dcbe056092"
+      }
+    },
+    "event-attendee-merge": {
+      "outputs": [
+        "attendees.csv"
+      ],
+      "category": "spreadsheet",
+      "prompt_bytes": 12957,
+      "prompt_sha256": "cc9bb9ef0ac613ac0c7fce2dd1f1ad7b8cc7e6540ae425453de5be6636c396d4",
+      "sources": {
+        "email_thread_door_list.txt": "d0193132efdeee1af6f18808b48dff990b63b282cd86b1c83734219476d82f30",
+        "eventbrite_attendees_report.csv": "168e175848e4e54cce9339c1c90fe2bed87f9b89bc6866a2f6fabf989f249e89",
+        "signup_sheet_at_till.xlsx": "52b5733a8c47ffe918e5508d36b8d6bc6f7e607976213654ea674d5b7fd2a54a",
+        "waitlist_form_responses.csv": "7af6555ec478fa2ef439c0fa7f41ce2e78269fa7f6bafa13c4e4b08d41da7a3b"
+      }
+    },
+    "event-schedule-page": {
+      "outputs": [
+        "index.html"
+      ],
+      "category": "tooling",
+      "prompt_bytes": 8508,
+      "prompt_sha256": "94d411f74e4ad896925f82e02bab825295d620018bf66f4acfa3145ca8b78592",
+      "sources": {
+        "fall_conference_sessions.xlsx": "92efa0b292e225906dd6f366e9f8e2dc564ddddadfd5b9c1c7e7bb01ec6dbf04",
+        "note_from_ingrid.txt": "eed4fcfc144813312fcca225d18df9c2dd52d3bcd65b4f76fc00cdf3996b8f2a",
+        "room_capacity.csv": "3ec948b2b423efe59759f9cd323a1037b87dcf2aaa8247a4d08e591f1ffc56ef"
+      }
+    },
+    "eventbrite-attendee-import": {
+      "outputs": [
+        "eventbrite_attendees.csv"
+      ],
+      "category": "reformatting",
+      "prompt_bytes": 8243,
+      "prompt_sha256": "991b82eb6119126ab275b353fa279b91b6c456bee3f2e2f61694a51f0f7dde82",
+      "sources": {
+        "concert_signups_form_responses.xlsx": "9bc6c9b0082abe537c5f9945285028f72d96bb4da46e6d5768b05b9f6cf71862",
+        "email_from_june.txt": "8e348e9470d0d1be4d1782945870232a501b7f70004e9906daa530dd8fa95cf3",
+        "eventbrite_attendee_import_template.csv": "2512de8e8f08058bc00b332d676f769798ca2ce7a3efe6716b638bfcaefb3c1d",
+        "eventbrite_ticket_types.csv": "924909528a51b9936373af015ab8ae3b5bb1aac91c7d529927dc16281c6d8224"
+      }
+    },
+    "expense-categorize": {
+      "outputs": [
+        "categorized.csv"
+      ],
+      "category": "bookkeeping",
+      "prompt_bytes": 12013,
+      "prompt_sha256": "c556987f057b04270db9e538f4e8acabc0828d4219e9fd534a3a43619b2a077f",
+      "sources": {
+        "expense_policy.md": "8550d0102b201bc10bc8a4549133b65ab0048b6c8eebb4ac086a33b8efc23169",
+        "thread.txt": "e45ab0d162b42880606f453d7f72a5568fffad2a06f09ff174a3fa17715a5a6c",
+        "transactions.csv": "0318ede122391fffb60f3c77afad90ee51e583dc8d9f5b4db5267011bc37116c"
+      }
+    },
+    "expense-report-audit": {
+      "outputs": [
+        "violations.csv"
+      ],
+      "category": "bookkeeping",
+      "prompt_bytes": 13094,
+      "prompt_sha256": "5293022ef62402ff6e8ea3b183b4183e909ba12af3e579f945c843dbd4d1b447",
+      "sources": {
+        "approved_trips_jul-sep_2026.xlsx": "3abed37b0bf82f8c78cf8bec5c4451b9182b1a71c28e4c72fb8bf6a4333d9d7a",
+        "email_from_ingrid.txt": "c1f288379fec1b79597bbe2b89dd7262ea8ed51bec52bb6ea87ed77e836c5f29",
+        "expensly_report_lines_2026-07-31_to_2026-09-04.csv": "86e68b9ce3871dda935a2ea24bd4e59ed847c1aa5f5584fd437e7a8dc91a7bc1",
+        "travel_and_expense_policy_2026.md": "4931883e90b224458280ada366c830fb51d7bc039258902928ea39262eaababc"
+      }
+    },
+    "faq-from-tickets": {
+      "outputs": [
+        "faq.md"
+      ],
+      "category": "drafting",
+      "prompt_bytes": 47247,
+      "prompt_sha256": "8b3ae93ae7df6a40808354c48538e6952b80ee6a2c966ba81b69bcdc66a59d98",
+      "sources": {
+        "helpdesk_tickets_2026-07-01_to_2026-08-31.csv": "429b4b00324322e4e8147028ddda5f68d4707099acd8b7ef9d5b740d68088380",
+        "note_from_dana.txt": "8683aee91d75ac324f55538a18c3398e223a42f75c020226a305e2bad524aa88",
+        "saved_replies_2026-03.txt": "3cc5b399b8ba57868db84696fd2e29ec3097874b91e8b9aa5f69b2f8612b1ab7",
+        "subscription_policies.md": "577f14b4beed33f8db13510a6dc18f18143f7c4e8d1c15af4e760c2f3a4d5d72"
+      }
+    },
+    "fleet-mileage-monthly": {
+      "outputs": [
+        "mileage.csv"
+      ],
+      "category": "spreadsheet",
+      "prompt_bytes": 41890,
+      "prompt_sha256": "de0b509596e65ffa220f40e888df1cf1b882bc7fb1e1961a367a289bc8f0dc2b",
+      "sources": {
+        "fuel_card_export_2026-01-01_2026-07-02.csv": "21b2e334beadf92bc722b8a75deecb6343ffe2b1450437199d89f0d7dc1cef32",
+        "note_from_ops.txt": "813ea779555748b44c2fc113a30a8cf4f391d35f5090d2f63c96e90c6c1c112e",
+        "shop_log_2026.csv": "e9244b2a65d871f220d8267b0eca139be918761fcdb0cc7fc6d833f0b4d12f0a",
+        "vehicle_list.xlsx": "e0cfc7a9802f52a2980a94e15906a0c89efdaf4348ded9c89ed0159c48a7c597"
+      }
+    },
+    "fundraiser-progress-page": {
+      "outputs": [
+        "index.html"
+      ],
+      "category": "tooling",
+      "prompt_bytes": 16274,
+      "prompt_sha256": "781f471908ed2d717182d6344fa05ce7dc72e2f10b0054efb145f4f32e1a7cb8",
+      "sources": {
+        "givewell_platform_export_2026-09-12.csv": "0bf17f032354a36df0b446f492dce2fcfc1c9650ed17442f9f6900f41a3e63df",
+        "note_from_treasurer.txt": "1fc7fed269afb01213b0bb965b6216a7484b8b5a18f8a8f004c1b95e6e41e832",
+        "treasurer_checks_and_cash_log.xlsx": "dd058bb941dc253c205a67d3e651dba59a5cf66d5b9e42a9618736430b9745aa"
+      }
+    },
+    "fundraising-appeal": {
+      "outputs": [
+        "appeal.md"
+      ],
+      "category": "drafting",
+      "prompt_bytes": 11007,
+      "prompt_sha256": "39cdc239da6f8f7fc58abc6276b4e870ddcfafbffbcef27eb3dc436295713d10",
+      "sources": {
+        "appeal_letter_2025_yearend.md": "62d8ff684922e2641a720e93fef8dce823bbf36b52d3a1d362e9881c9080a22c",
+        "campaign_notes_hatch_farm.md": "0afb19294284356ac440fe4cd070a79e10bdf33098f705cf45b2cf2d9ece3291",
+        "gifts_export_2026-09-10.csv": "cb7fd3d5c420e7a4ca0ec30a85ce1755359f20caf85b255e15d9728622549cdc",
+        "osei_foundation_match_letter.pdf": "c588d90df8721ec26e46fb346f0cf1f6f51376bb9ad68b0018c07ac4c39951a0"
+      }
+    },
+    "fx-invoice-gains": {
+      "outputs": [
+        "fx_results.csv"
+      ],
+      "category": "bookkeeping",
+      "prompt_bytes": 12161,
+      "prompt_sha256": "e7d6ddd57199cbb64cba818e9a2d167fa0c562100286c93c11c8f9f99677823f",
+      "sources": {
+        "ar_invoice_register_2026-H1.xlsx": "0d0ceb5937494d345eb7c9065b3a5dcbfd095904a928ce01bf69e45a4f3683aa",
+        "ecb_reference_rate_usd_2026.csv": "d9f41785d14664a8baf50edcdc5db87525034164907f03865e63a3ec9aedcf4b",
+        "harbor_trust_incoming_wires_2026-01-01_to_2026-08-31.csv": "44727afcd268c261c3615656ac5ff89d3a2e37652f5c0dcc0ef4d259eb79d8b4",
+        "note_from_miriam_controller.txt": "9579a9826b92d0ffca8609a7babbfe10e17a538610e7a01f8938802e96f0f0b5"
+      }
+    },
+    "gift-card-liability": {
+      "outputs": [
+        "gift_cards.csv"
+      ],
+      "category": "bookkeeping",
+      "prompt_bytes": 13109,
+      "prompt_sha256": "3ab656ad9215dd1b0e83bba786f72b17e00f9ac20a9fc3614ab922a5e6884fdc",
+      "sources": {
+        "cedarline_giftcard_activity_2023-04-01_to_2026-08-31.csv": "243a94da03c945115ba327100560d0fd48b05705905431d59877440710cdee65",
+        "cedarline_giftcard_balances_2026-06-30.csv": "15a44f91bab54fe069bf6dbaaad75dabe9bbbaad03fec295809ca2b9b1665629",
+        "email_from_hannah_cpa.txt": "00ff3454e69778c84e7115bf1dc75b6b4e70c4cb90d54916731ff88516e58596",
+        "gift_card_terms.md": "60afc4ef06d3bf0f61aa6e24a31c31a6bb88f2f37d971967311d7cafb6b84539",
+        "oakleaf_spabook_giftcards_at_migration.xlsx": "710d9d1db80f8e8f71dfba1c02eada82f6b40dd2555b33b827515305d6e47bf5"
+      }
+    },
+    "google-contacts-import": {
+      "outputs": [
+        "google_contacts.csv"
+      ],
+      "category": "reformatting",
+      "prompt_bytes": 7492,
+      "prompt_sha256": "5369354d47c2970b1f0a53ee6a81e2906062ce0c73fc57ea5f1b88c44b6747d1",
+      "sources": {
+        "google_contacts_template.csv": "5935cd82152c636a3c61c61b11c9eda3cd99302da94c19438739260265fb4023",
+        "notes_for_google_import.txt": "bbed77fee4474cc4892d674eff3327fd96acdd50f03c1107fe99e44d2bae69e1",
+        "phone_list.xlsx": "572137496cd9f909d2b73d23dfb7f92c715238515eba6ce23d9471a506d9915c"
+      }
+    },
+    "gusto-employee-import": {
+      "outputs": [
+        "gusto_employees.csv"
+      ],
+      "category": "reformatting",
+      "prompt_bytes": 12890,
+      "prompt_sha256": "2538014c4e0c9c34951e1d9d60d97070dc9ce12966a0cb59413f5e8acc2b3709",
+      "sources": {
+        "HR_master_roster.xlsx": "e58727a94eb0e3e4e7bebaeaf6d8782df8cf1e364cb523431066630c451f0a67",
+        "email_from_dana.txt": "298007a6c409ff8f24ccfd90ec3b1fb0382a8a69e90aa0e6e80cd698faadfb65",
+        "gusto_employee_upload_template.csv": "f57a4fd9ad3cc0ed577c6834d912feb46addf1d33a1c8533ac3c1269613283b2"
+      }
+    },
+    "hubspot-deals-import": {
+      "outputs": [
+        "hubspot_deals.csv"
+      ],
+      "category": "reformatting",
+      "prompt_bytes": 17305,
+      "prompt_sha256": "a923dd118e24c05f8bcda894345d0c3685151880fc69ff4eef82b96e82a8b403",
+      "sources": {
+        "hubspot_companies_export.csv": "ae97c2e4bed82e7e8a91892325652a7bd12e9899326cf7abba245e01cc1e16b3",
+        "hubspot_deals_import_template.csv": "377a1811e93ca9bed405627c9cbf0174bb48c31d736291e5dd5e316dbdd391d4",
+        "hubspot_setup_notes.md": "64086e4e44238ff936399c73ea07fb1cc9e07043c5e26ee420d32a36a5199e39",
+        "pipeline_2026.xlsx": "ab337c5153dc405d0f82adb6a293cf66a495f4e4710986438f87e422ffc121fd"
+      }
+    },
+    "incident-report": {
+      "outputs": [
+        "incident_report.md"
+      ],
+      "category": "drafting",
+      "prompt_bytes": 9322,
+      "prompt_sha256": "9b904609ec4a776722db93eeb40e07bb5d7d423d26c5ac22e68a035da613b76e",
+      "sources": {
+        "conveyor_estop_events_wk36.csv": "6b57319eb2904c7556eb288deaf5e0551202db877b282c3d27ad4e80516bb7ba",
+        "email_thread_safety.txt": "eaecceec5d5c1261daaada16ba3e3088a99614c4a7c9a08b7dc3822c4f7f60fd",
+        "first_aid_log_2026.csv": "bef07d8bf87bf4c9835925f958374f0a1e281fd18bddfbd67d86c6b4dd9ac299",
+        "incident_report_template.md": "2fdae1535cba603984fb5d5f56316b792a6da976becf9369d5efa049c8ccdf01",
+        "shift_notes_thu_Bshift.txt": "0bd2782f91944471deb85bf9815d502de241209c48b8b4e651f75664f9823d94",
+        "witness_statements.txt": "54320aca33996e282abbe8f6a52f5c3b968cf470eaba7caafdf3809c690775be"
+      }
+    },
+    "inventory-count-reconcile": {
+      "outputs": [
+        "variances.csv"
+      ],
+      "category": "spreadsheet",
+      "prompt_bytes": 6317,
+      "prompt_sha256": "2b519c5cea1872ab02ebda2c7242067d3511082a39bb9999cbdbd7076b08b998",
+      "sources": {
+        "count_devon_aisleB.csv": "2c3e70be6d7636d1b59fc710140bce57db3e518bb1a3f785100174cd6f759405",
+        "count_sheet_maria_aisleA.xlsx": "e0bf35a8da73f8533a14a10b4d63be7c1f94b7dd65c3fb053c333cdabcb33959",
+        "email_from_rosa.txt": "3af90343dd6b90539e0b8ceaca1aeed6e8fb18a5d1a42e34b9c8ee12abfa6c72",
+        "sku_relabel_aug2026.csv": "62fccdf49f6affcf298629cd0806dd704dd5c4f8b02f2f32b3be046008ffc318",
+        "stock_on_hand_export_2026-09-12.csv": "c2eca64282efc0427f27352160c3aa8385f0a10948e19fae726577df47478657"
+      }
+    },
+    "inventory-tracker-page": {
+      "outputs": [
+        "index.html"
+      ],
+      "category": "tooling",
+      "prompt_bytes": 5713,
+      "prompt_sha256": "fc7c49038807f847f798a4f050cec331890b2e0cfa077352446f7a37d3cab369",
+      "sources": {
+        "note_from_marta.txt": "7fee44509d61e4eb1fdf5f5e32f1eb08e6d73fa40c1b6e0abb886e2610ccf26a",
+        "stock_on_hand_2026-08-14.csv": "467bcb0d744c4124f97be9c9639a645e2e709a94546d49e55d1a36b4d3bf6b46",
+        "stock_on_hand_2026-09-12.csv": "f71bf1d2705f7ef09697bb7710cc9d03f1cc6b54968fbef75c10f5145301ff43"
+      }
+    },
+    "investor-update": {
+      "outputs": [
+        "update.md"
+      ],
+      "category": "drafting",
+      "prompt_bytes": 3996,
+      "prompt_sha256": "910cc108041b40db211ec3b34427f29698d12ccfb96283d776f58e610a44fd1c",
+      "sources": {
+        "email_from_priya_finance.txt": "dcfc87dbc01917911d44dd9fc2d7f9ad5705193788609e01cb3109af77b1b9ef",
+        "investor_update_q1_2026.md": "9bf49976559baa5ec83cca77e3298bf5b272e900d23a62d46d7928e94d816fbb",
+        "kpi_tracker_2026.xlsx": "706fbb95d5b3dbe94294dc87af3572defe40fb809c469e2caa2025a1a1dd27e8",
+        "note_from_marcus.txt": "ed3483d9669e0789dc79f49e35d797ad45d7926e56b99e00ec1c6656188cc39f"
+      }
+    },
+    "job-posting-from-notes": {
+      "outputs": [
+        "posting.md"
+      ],
+      "category": "drafting",
+      "prompt_bytes": 3676,
+      "prompt_sha256": "e9bec7fd15545cc39b4b8509d98465bc5303a3e9caec083e20024a4cb8206272",
+      "sources": {
+        "email_thread_front_desk_posting.txt": "1151d26cc4c32b715487f849aedff9b973e9b643541ab626d312d51f3cc8f743",
+        "hiring_kickoff_notes.txt": "cf1de0b88ad71ab17dbda3c5ae213dfc144ff189a8483f098d526fcc67fc4104",
+        "posting_2024_front_desk.md": "dcba3235ecd8693ebdeaab19997667a5e11b36faf11d739101549405374b86f0"
+      }
+    },
+    "kpi-scorecard-page": {
+      "outputs": [
+        "index.html"
+      ],
+      "category": "tooling",
+      "prompt_bytes": 5096,
+      "prompt_sha256": "bf9f333ec472d6eef53ac6dd6d47e03781ef0ae473e14172aebb9f6f4b960d56",
+      "sources": {
+        "note_from_ruth.txt": "610f78b1291a1fcfc919fa4b47739a36ed46b638ded87dc13d3697351bfb59dd",
+        "ops_tracker_export.csv": "1795087ebeecc9eb0f1c52d5c7c0297894001821506bf68e7dad32cbf6488852",
+        "scorecard_targets_2026.xlsx": "01c902fd05a6a6336cd907f95f8b25f80c925b3a599256f6d5be89cec9ea8c9d"
+      }
+    },
+    "lead-source-rollup": {
+      "outputs": [
+        "lead_sources.csv"
+      ],
+      "category": "spreadsheet",
+      "prompt_bytes": 38672,
+      "prompt_sha256": "eb25c994d01e7d195ed5e01139908be594c9f7b95d8e390c6d2f0cb09b1bf2bc",
+      "sources": {
+        "campaign_codes_2026.xlsx": "d897307260f6ab882abbb54734a187ada8a00ea3336297873622e1a11d459dfd",
+        "crm_leads_export_2026-07-02.csv": "4a929d1a50ab7f0dd345bbe009ed98f75e8bfdbd02ecd1a765e756ca1ec55a51",
+        "email_from_sofia.txt": "e3266be7ae4888a56fb7ed9194d853782e68aebbf1141d3097c2550a5be0a6b3"
+      }
+    },
+    "lockbox-apply": {
+      "outputs": [
+        "applied.csv",
+        "unapplied.csv"
+      ],
+      "category": "bookkeeping",
+      "prompt_bytes": 11350,
+      "prompt_sha256": "ee10636fda0bbe1f1cac2c271e7e7e49a13dcfb95b0dd20897a50fa0d19d8abd",
+      "sources": {
+        "LBX2291_20260909.csv": "ac26944d48bdd24d13a31b4b4e0bd2611e96db51a839600f9f48c38765fdb81a",
+        "LBX2291_20260910.csv": "22d97a76cbbff6a4207a90b6cc0e048145601e6d4e1b1b753cf81ef9b6c5fc2a",
+        "email_from_lucia.txt": "865784417cc15815c0e420d236ca2118d72bd8ff2e4b03dc4931db3cfdb5a2c3",
+        "lockbox_file_layout.txt": "bf2ff5bbc9bf542ced854c600606502fe8256afcb1fb1b0f1d159f0e7cc69998",
+        "open_ar_2026-09-09.xlsx": "55138de0046f030e1d157d17de62f94915e37ee48b48b9cd66281d9f85c92288"
+      }
+    },
+    "long-to-wide-attendance": {
+      "outputs": [
+        "attendance_grid.csv"
+      ],
+      "category": "reformatting",
+      "prompt_bytes": 18203,
+      "prompt_sha256": "8d479461fcd9d7ca3a9eb874f1fc3dbdc66b4057e834c9c2f1d65ad9b813d035",
+      "sources": {
+        "coach_absence_sheet.xlsx": "295c829d01211ca828affaa8e7827ec5779851064dc595b0029182b62385865f",
+        "district_attendance_instructions.txt": "8e1d457d5969b77fa13893add3f92aeb388f73453249c373368eacf115a920cc",
+        "district_attendance_template.csv": "38ffd907a54fb4e6299e79af27436c7a20ff1fddbc3c19ececf1f7b4305dc0f8",
+        "kiosk_checkins_fall.csv": "0372bd8276c16e03cf8ca90f0f26e42bedc8af70a8616e31c47291880832af48",
+        "roster_fall_2026.xlsx": "dd0b6b43952e2a67b0ffeee3a822c8e4a2360c819276ec3f77c3570d08ec85ac"
+      }
+    },
+    "mailchimp-audience-import": {
+      "outputs": [
+        "mailchimp_import.csv"
+      ],
+      "category": "reformatting",
+      "prompt_bytes": 12335,
+      "prompt_sha256": "ef047b971a8e5ade72409fcbb18bfaf5faeb5238664ffb5b050f24197e8c99fa",
+      "sources": {
+        "farmers_market_signups_aug.csv": "5b2f24360ab4e6aa52e7be79dc8372bf282596e9bb78213a40cc675b7028a214",
+        "mailchimp_import_template.csv": "84016593a475891f4ded547fbbd2f9db1051c65cce63930517293f4c542bd89f",
+        "mailchimp_unsubscribed_2026-09-01.csv": "6daefd69422e6d106c0ffe3a0f2e05b1c46e12a6a79acbcfc545f6b458c5a8e7",
+        "note_from_ines.txt": "c859086c2bc69c69da1d21953fc813a9673d788b0347a3c14210d4d50a4282ed",
+        "website_popup_form_export.csv": "dd31d0dad81dd2cd5bc4b8529c99223158a78304deb654f5dc734d16fb3eaa73",
+        "workshop_registrations_summer.xlsx": "10d011cb1316c8f497c546a6ccc10313c8722a53705ef8b7f71c8e8799d2d3c8"
+      }
+    },
+    "membership-renewals": {
+      "outputs": [
+        "renewals.csv"
+      ],
+      "category": "spreadsheet",
+      "prompt_bytes": 22483,
+      "prompt_sha256": "e90fc377b879ae205e1a93caf58f3a04ca30244f90a5b0cc30906edbab8a9c3a",
+      "sources": {
+        "members_export_2026-09-15.csv": "97747ca2fbfe9f9acbd927c1a5daa9f3df22da12b76dc7f6a4a66f3057856970",
+        "note_from_leila.txt": "22e80b0b9cf704d5deb69adf7739c66c1f0143bcd8d3567fe2a95c910e88b105",
+        "renewal_letters_mailed_2026-08-14.csv": "b65ca21caf52b2b7bee04e2adccc249a9c55036c41beed58a42aa9299ca33f03"
+      }
+    },
+    "menu-page-allergens": {
+      "outputs": [
+        "index.html"
+      ],
+      "category": "tooling",
+      "prompt_bytes": 4852,
+      "prompt_sha256": "eeaf16c48abdf3d330ff37a35a66f59138d3596ef08e7c4fe2b893f1cb3bc420",
+      "sources": {
+        "86_list_from_chef.txt": "7db058e52bf27a0ca27bd67dd889289a79f924fcd847fb21ef9532cb1cd6dcf1",
+        "menu_master_fall_2026.xlsx": "903f4994c0ae03e1a67eb2aec1373ffd683b22812c0fccd8c47fc81cef4c9342",
+        "note_from_mei.txt": "4479b22fc303fe390d2d4fa221f079999a3e4c726039dbed409ffe076c9877aa"
+      }
+    },
+    "mileage-reimbursement": {
+      "outputs": [
+        "reimbursement.csv"
+      ],
+      "category": "bookkeeping",
+      "prompt_bytes": 95776,
+      "prompt_sha256": "11d37ce9a631e3eef9321710407df88adc8302363504eaed9d47d0eb376110ba",
+      "sources": {
+        "field_staff.xlsx": "f22d86b4d61dfdbd981b3b3145b803dc715b4738b0d184d6b20fcf77ed94c165",
+        "mileage_policy_emails.txt": "3c4a58596cb98be32cfd830d44a4c1f6b2a4732c07840197a794b238cfe37296",
+        "miletrack_export.csv": "6aeaf5b0497c1e596c3daf6b6f05b286cc8b212fc30029da5e513c03c3b8016d",
+        "odometer_log_howard_jul-sep.xlsx": "b9a64b8173d4b2fcfa8ee67e6cbea52d5feb65b102865b43de5bfa8db72ee62f"
+      }
+    },
+    "minutes-from-transcript": {
+      "outputs": [
+        "minutes.md"
+      ],
+      "category": "drafting",
+      "prompt_bytes": 7443,
+      "prompt_sha256": "a42f4a6642638313593b01f6e1cf42ac2732921b5ee4ac3c9450a77e2e588039",
+      "sources": {
+        "leadership_meeting_invite.ics": "1971b4cf5b13126b58bbf11ab6fa57a7bc1926065e3b21ca1fa4e53a343a1d87",
+        "minutes_guidelines.txt": "d57aafd0961b7d21bfb703b788df1104d44779aa82f17c9c2894e7a120cbad0b",
+        "staff_directory.csv": "8b6ad7130397b38b0ba5f84dae94fd1fe3000a909cc9c19c7121c32fa93befd1",
+        "transcript_2026-10-12.txt": "dc5836b938ebd7055e41202733b045b3ea553266a475e27b449b1a07af0d1c41"
+      }
+    },
+    "month-end-accruals": {
+      "outputs": [
+        "accruals.csv"
+      ],
+      "category": "bookkeeping",
+      "prompt_bytes": 8285,
+      "prompt_sha256": "48620c7c0c60b4c3cf9e8cfd79a869a7136194c17de130813622095e48874f0f",
+      "sources": {
+        "accrual_entry_2026-07.csv": "60a2692458ddda3d1024190d395218495a9453dd05e3267480fb5b1e9a756c05",
+        "ap_bill_register_entered_2026-08-01_to_2026-09-12.csv": "0954eba707bc044d0ffe458e5903d87c1328236a59ab11079ae45f9c20baf25c",
+        "email_from_renata.txt": "8efe773934478faf7c9bee349e0378f61dacee7976962668e8d319bdec0b3c26",
+        "received_not_invoiced_log_aug2026.xlsx": "096069c7e2dbc2a3b74951334ed075bdf444c8a7d83917468d78868fc6e30afa"
+      }
+    },
+    "notes-to-activities": {
+      "outputs": [
+        "activities.csv"
+      ],
+      "category": "reformatting",
+      "prompt_bytes": 9103,
+      "prompt_sha256": "fa6e93121e881dc0a73c5466cac01ce14051c43ab99c29dbadfb5d44e23fc779",
+      "sources": {
+        "accounts_tracker.xlsx": "051442891411d99cd06c1d97ff7a1e3df08f55ab781fc2c49a392bb85cba750a",
+        "crm_move_notes.md": "ed16d1bc60a2d927140a1a96481095b388659176809588565098bbb0cf5fd61b",
+        "pipedrive_activities_template.csv": "37b1991d3854bc3fe6e103afe7f20553a881f8ec8cfe89ee3266cb2c558e51a7",
+        "pipedrive_users_export.csv": "b83cad8e3b9c22278ece006798733f0d75dadf48b6e98b9b94fbb92d21e06ffe"
+      }
+    },
+    "onboarding-welcome-email": {
+      "outputs": [
+        "welcome.md"
+      ],
+      "category": "drafting",
+      "prompt_bytes": 5284,
+      "prompt_sha256": "b3554d67dfc97af16f1520418db6d40ccc0c325dfc80e7c2559189724067f979",
+      "sources": {
+        "email_thread_onboarding.txt": "219c266f0e3bebebceebeaa6d44d9d3d2a898ea5fb7be0a161a0a383d3e1e2eb",
+        "first_day_info.md": "a5770afb92ede98dd1c5eb6807026d2032e3469dd85912cb85ba326166857f30",
+        "it_equipment_kits.csv": "b5a6b52a5398f072f8ebb54b7f21c268c55472b8820bbd81e73e0a6cd5b8a64f",
+        "new_hire_form_Garcia.xlsx": "c25333bfc75cedbdbf2011e328ff3e3573b39fd0b0604db2a06445fd8a00a23f"
+      }
+    },
+    "open-purchase-orders": {
+      "outputs": [
+        "open_po_lines.csv"
+      ],
+      "category": "spreadsheet",
+      "prompt_bytes": 12417,
+      "prompt_sha256": "105862be3a1b1166b9208fcc856d79d80f5083aa91f679aac5fcaafa2cc3990f",
+      "sources": {
+        "dock_receiving_log.xlsx": "a4d58982d2a5df623e823ee712e29275c0dbf858a85c9b62e8941b68533fe40d",
+        "email_thread_purchasing.txt": "85af86aec4e08e16f92cfc8e8b222ac616f07c104ceebbcda7a8ba80e6ff6672",
+        "item_master.csv": "311797f21d88bdc20768e8fe0f6484b7564fe223d56cbc30e69da790a687b321",
+        "open_po_report_2026-09-10.csv": "172b7329e051f2545b2fd59c8717a4354a0d03806052833015b63554086b86d0"
+      }
+    },
+    "orders-status-page": {
+      "outputs": [
+        "index.html"
+      ],
+      "category": "tooling",
+      "prompt_bytes": 12546,
+      "prompt_sha256": "0cb486e48b5a3a8aab31e82c25913979f3d21ea4a0e1702645294705c8eb622d",
+      "sources": {
+        "note_from_hana.txt": "40b5e7ab40d6b9f257f364e52f97f71701c750d05dc873c30ae62360be8f8fd5",
+        "orders_export_2026-08-31_to_2026-09-06.csv": "bb88914089fa47ae445b236c735d7e6ef44216a2d2306faaa4d80b27d582b797",
+        "orders_export_2026-09-07_to_2026-09-13.csv": "2f691d466531a885f3f07594363ee57d0fbbe54a339d61f75f426defbcd49e25"
+      }
+    },
+    "payments-match": {
+      "outputs": [
+        "matches.csv",
+        "unpaid.csv"
+      ],
+      "category": "bookkeeping",
+      "prompt_bytes": 8920,
+      "prompt_sha256": "a7108a0e60b40679794c985b9423f1e0d3215e7e5ab1ca1b264f5029041e98b6",
+      "sources": {
+        "bank_export.csv": "b6bd8f80a4bb9c7fdefa565fe51c08d86cc91f33d01b73902401a7476008d5fb",
+        "note.txt": "e5a4456a19e0bb901b0644a2b850893c11ca2ebfec6003233c2764458b3260a0",
+        "open_invoices.csv": "9646b01c3ca4f785ea24457c1cb46bf6800efdf77a139bb058e9ab156c5ccd52"
+      }
+    },
+    "payments-match-v2": {
+      "outputs": [
+        "matches.csv",
+        "unapplied.csv",
+        "unpaid.csv"
+      ],
+      "category": "bookkeeping",
+      "prompt_bytes": 9868,
+      "prompt_sha256": "cf9d67c5cdeaae852ad3c8d1eeaf2c85e94e99b29550e2f1919f619a98f1a5d4",
+      "sources": {
+        "bank_export.csv": "ac0015252dc0d9da660e2d307bf393208ab969b6ca9ff1246d2461ff529aeb5c",
+        "note.txt": "57b1cddd62ddd6a5dd2f326c636559085ae8b9ffbe5b99103064e7c0a4f7cb25",
+        "open_invoices.csv": "9646b01c3ca4f785ea24457c1cb46bf6800efdf77a139bb058e9ab156c5ccd52"
+      }
+    },
+    "payroll-journal-entry": {
+      "outputs": [
+        "payroll_je.csv"
+      ],
+      "category": "bookkeeping",
+      "prompt_bytes": 8197,
+      "prompt_sha256": "8baaa5b92846eb4982fa8493dd391a59a91b4c18ed5845cd4049a6dd58200730",
+      "sources": {
+        "chart_of_accounts.csv": "64c20e2b3d436e0739d18667824ad99bf534eef1676c77f831a8133ae5f02a73",
+        "email_from_grace.txt": "2d7a21025124aa9709b95d675a0c4714b0a2834962002745d5ebe9f171278bc6",
+        "payroll_register_2026-09-04.xlsx": "7c140cb8d287ebaa1657d7ea08cd999adfbd31eec7f7fbebd1fb80b6c4c5925d"
+      }
+    },
+    "payroll-tax-deposits": {
+      "outputs": [
+        "deposits.csv"
+      ],
+      "category": "bookkeeping",
+      "prompt_bytes": 34967,
+      "prompt_sha256": "9afab8655f11e2d68d4fdf0c3f3a48da7cbf25ec06d4af03cf2e7bec13f995b8",
+      "sources": {
+        "email_thread_walter_cpa.txt": "86b2a9dc1bf2a8162b282ff5ea75219b63591abdc0e28ad2d9e1d09b835d6725",
+        "holidays_2025-2026.txt": "d8cdb37a6e98079a598f7019c1d0fa13d58e5135f95c7aab6f04f784e30c9985",
+        "tallyrun_offcycle_payrolls.xlsx": "2de39ae956772a79e4307efac66d8dbda8555ab1f47088cf6a03f87cf62e229f",
+        "tallyrun_payroll_register_2025-12-01_to_2026-03-31.csv": "60fa5d8ffdf8c4a14a3a75e3ddc2effa25890ffa731be96a4c013e55f8a5cb8e"
+      }
+    },
+    "phones-to-e164": {
+      "outputs": [
+        "contacts_e164.csv"
+      ],
+      "category": "reformatting",
+      "prompt_bytes": 13463,
+      "prompt_sha256": "08f0860672030fba4ac27856d625ad275e54b335630e3717ddcc386c8373defd",
+      "sources": {
+        "contacts_export.xlsx": "2d6d3fe1d3eca76a2ceb339fb07ec93ef470a5b61b1e683dedc6c383c8336a4b",
+        "ringline_import_notes.txt": "5440f9f085729f2e7f759b60f5f1e5b12a5b50e86808b03c664fbb845faa4955",
+        "ringline_import_template.csv": "73b4e32039d98cecc6c6d3c90a2f3ae74ddda0e9262abf56227243e729cccbcb"
+      }
+    },
+    "plan-change-proration": {
+      "outputs": [
+        "prorations.csv"
+      ],
+      "category": "bookkeeping",
+      "prompt_bytes": 6588,
+      "prompt_sha256": "19290d1a2af469b454170a002ecde1802f4085e48dd4ae288dceb6c7b623d9e5",
+      "sources": {
+        "accounts_export_2026-05-02.xlsx": "a97672ef4dc5eca65ab99677999f48eb824982cdda92f50ecfb4c3ead1a18c62",
+        "plan_change_events_2026-02-01_to_2026-04-30.csv": "1c6fa234663800f5ac1b771eaaccbc51c9eda48071e49986150d28aa3641f354",
+        "price_book_2026.csv": "b7c006b182401d014a7d0f6a7869570328761cbd876004ff5f57129f0475c3c4",
+        "proration_rules_from_jonah.md": "2f848a4f2df2e18c75086bc8be5630119229709605bfc1ea4c834ff6c8b08bc2"
+      }
+    },
+    "policy-update-memo": {
+      "outputs": [
+        "memo.md"
+      ],
+      "category": "drafting",
+      "prompt_bytes": 7092,
+      "prompt_sha256": "d03ca25ea8bdfb07b2e5e8298cc05514fc748076773efbc974a84e1049ea7b27",
+      "sources": {
+        "crew_policies_2025.md": "851730036d5685759f14947450f487b0db2c9c59eac1672c0d444c1be9145b93",
+        "crew_policies_2026_FINAL.pdf": "657722e78736cfc24b686ba46f7851f0e97380a7b0cf393d2e41ec57e98c7a35",
+        "crew_policies_2026_draft_v1.pdf": "90dc9f3884846ff9b22f61c27b62d43467f77d2c32949b4f4ec52bbf2275a4d5",
+        "email_from_owner.txt": "5f9e8ac99d00899a5d7affacf1fd49d8eff0d7df1129f637381d32594206b32e"
+      }
+    },
+    "pos-menu-import": {
+      "outputs": [
+        "pos_menu.csv"
+      ],
+      "category": "reformatting",
+      "prompt_bytes": 6444,
+      "prompt_sha256": "b27e5721f89fb2527f2f031137a1f4b80f53714a863fa0393306f59aab90f72a",
+      "sources": {
+        "tidewater_fall_menu.xlsx": "971edc0d932ca6af65bcf38b65a51a8f60c13d85e01265dc01cabdd32c26ff14",
+        "tilltap_menu_import_template.csv": "c9f0febc5891c04fdaabbc187f314ca4a881a34a0ab881ebaca62d805accbf45",
+        "tilltap_setup_notes.txt": "4f764b08bb0c5913bb7fe93d743262fb26a21de5b0cfbc973d03f2257600976a"
+      }
+    },
+    "price-increase-notice": {
+      "outputs": [
+        "notice.md"
+      ],
+      "category": "drafting",
+      "prompt_bytes": 5542,
+      "prompt_sha256": "dbe1382b3269538b9cc7a1006d68d802578c6ba2592a5a8ee4aa9bb98c32f256",
+      "sources": {
+        "email_price_increase.txt": "0268601f39ea3d6018a6683dd8b4eba8d60976531051bf94826f337102720b0b",
+        "new_price_schedule_2026.xlsx": "d732d263d60af9b10575eee713d00767b24f7aab8a5636af7ad3bad8dcd54f7d",
+        "price_notice_2025.md": "5bb0ee988d46371c8dc1556a07bb59b30f0d8e5c50d1bf9e354c9f57352f45b8",
+        "standing_order_customers.csv": "9734fea786361b178a2ce27e352ba8b2251d6b21a496fc8df63e59f42fe22a8a"
+      }
+    },
+    "price-list-page": {
+      "outputs": [
+        "index.html"
+      ],
+      "category": "tooling",
+      "prompt_bytes": 4526,
+      "prompt_sha256": "85b5c26da292b0e33ec4d054f1a4ad9ae345ad89d5239c59e94533c62997d320",
+      "sources": {
+        "note_from_nadia.txt": "776fbdf37f2905324bb05de942d7c9f3df4686a1d9fd4bc84f889b6cd508c8f4",
+        "shop_catalog_export_2026-09-10.csv": "cca59a704f3df2e6969aeff72f7085ffa0cb7890b96172609e8441cdd4156fe4",
+        "wholesale_prices_fall_2025.csv": "69b2bc602e121d1eab57edacfc97c6a7cb999e05e99fdd22ab523dc08108aa7b"
+      }
+    },
+    "project-status-board": {
+      "outputs": [
+        "index.html"
+      ],
+      "category": "tooling",
+      "prompt_bytes": 5385,
+      "prompt_sha256": "1d4826004f820bd5f2aa4e8a717267a996cf041c0ae5026511a5b28bf54934ec",
+      "sources": {
+        "crew_phone_list.csv": "820301d7dcd0e5b731061c5e4333762305cbfb9ef3b31b005db8de1663290fbc",
+        "note_from_rosa.txt": "a73f940a094084c970a2cf5922a41d510fe0436ab06f572bcbf15be486e97a2e",
+        "project_tasks_export_2026-09-11.csv": "2fe4f7cbbea29b9d34ddd3f6b2717c97b2230589177de16f735f23ae09ba6470"
+      }
+    },
+    "promo-code-analysis": {
+      "outputs": [
+        "promo_summary.csv"
+      ],
+      "category": "spreadsheet",
+      "prompt_bytes": 38735,
+      "prompt_sha256": "b543ded528373dd406566547db8004c407d89a458bdae34c814587a4deac285b",
+      "sources": {
+        "email_from_hannah.txt": "1af3bfd626f77aa64f9e8c4efbeab22f8db8cf5ed4a2ff6e38a9949b5c96d5fc",
+        "orders_2026-08.csv": "b139764caf5eb1f21d11434088067fc78b803381bd3cb2a3fc21cd23eb75ff58",
+        "promo_codes_2026.xlsx": "5aa34302d0d997346c4d8cb3f7c8a7d4bd6d29c318be716123ef6af919588a50"
+      }
+    },
+    "proposal-from-notes": {
+      "outputs": [
+        "proposal.md"
+      ],
+      "category": "drafting",
+      "prompt_bytes": 4339,
+      "prompt_sha256": "9ac7ca596ca0a0492c4e5f6f33453e754c3244ca1367b1a1d6a0d14e353df528",
+      "sources": {
+        "call_notes.txt": "c22d71a55e38b7fef0177e853a440175668b16d83d4995b228abbb482a27f73f",
+        "proposal_ironwood_2025.md": "77e7acd273b3bee10307c49dbfa619c9a37e136c2eef2d906f060dcff3fc4e6f",
+        "rate_card.xlsx": "988ae29884ef5ea1639fb923eae238b19d64a7b062cdbc059c7b9afabe8b1a3a",
+        "site_walk_notes_2026-09-03.txt": "3342a15d96a1fd4ea8d2fc7e71fe5f1b0b2d62e8b22aa8d6f50134a83061fc70"
+      }
+    },
+    "quickbooks-customer-import": {
+      "outputs": [
+        "qbo_customers.csv"
+      ],
+      "category": "reformatting",
+      "prompt_bytes": 9845,
+      "prompt_sha256": "94617f66be85dc07d1bcb6ff6c48955e046f90ab4a527cbc03ed74e15a4b1b8c",
+      "sources": {
+        "QBO_Customer_Import_Template.csv": "099e3667fcada5c706d3e7d1b320b5cfd6819b0ba03a580d6c1e1c339fa30e51",
+        "crm_accounts_export_2026-09-10.xlsx": "8fe0ca61e20bead81c59686737194462644a587afcd5a79333fc721e74792934",
+        "qbo_import_rules_from_marisol.txt": "335fb8275c7d54e55d4869efae0a9981a857bcd11bf38a9e42040577b172b026",
+        "qbo_vendor_list.csv": "3b8f0544402aac0ae40dedf8a43f45a0a5098e710a430836f5836db98e7baeea"
+      }
+    },
+    "refund-apology-letter": {
+      "outputs": [
+        "response.md"
+      ],
+      "category": "drafting",
+      "prompt_bytes": 10496,
+      "prompt_sha256": "5652e1d33148ef58410c724cd22319382d347bfdfab14b6ae6ea4f8fcd6ef6ca",
+      "sources": {
+        "email_customer_complaint.txt": "7d569bde5b78e90f53d1c6f07b4560b70d9a9ed5b040a928e6394710dd67ea18",
+        "orders_export_2026-08-24_to_2026-09-02.csv": "1dda73a47ce33466ab5295cd688463bebf65bed477beae37d6b5ccbd9aef20cd",
+        "returns_and_refunds_policy.md": "feddfdbae1687993995f94f5c5e9c29f4b317f3e84b01f6ee7a73c0d8e6c0ab6",
+        "support_saved_replies_2025.txt": "acf96164eb335071146cd895e6541c012ea3fdf1fb9a30151ee1b8affd46d6bf"
+      }
+    },
+    "refund-reconciliation": {
+      "outputs": [
+        "refund_recon.csv"
+      ],
+      "category": "bookkeeping",
+      "prompt_bytes": 14592,
+      "prompt_sha256": "17cbeea82f5e4df7ab8ad6a6d07f52dcd515c94f74d4aa9bf14edfd3168b8855",
+      "sources": {
+        "clearpath_balance_activity_2026-08-01_to_2026-09-05.csv": "07e4e1f5b5292e284318a64e886aefdc14115c437028cceee2226ca479cb57b8",
+        "note_refund_recon.txt": "cdd8f9cb82a8ea41fea3f6b323fc79541aeaafd343ba9325afc38794faf1b8df",
+        "pms_refunds_2026-08.csv": "c7767bad2e1b214c9f1e013ca66a90cfbab80fc32730b7cf6974d279b6af91eb",
+        "refund_recon_2026-07.csv": "0abcd0d784a6cd179fef651096d6ce24d91a77558b2417519c469fa8aa7f39e9"
+      }
+    },
+    "rental-utilization": {
+      "outputs": [
+        "utilization.csv"
+      ],
+      "category": "spreadsheet",
+      "prompt_bytes": 44665,
+      "prompt_sha256": "3bdc133819e8f67ee9ce51a82733dbf4327dc558b60ae246c2a74607976ab7b2",
+      "sources": {
+        "equipment_list.xlsx": "2a5b8341809e299441df9fc1a0a0832738ac09fa02e24bb4c3ec471263ea33e5",
+        "note_from_hank.txt": "1657d2e9591468e8045c97923f5a4434cd6c443047fbecfe678a93c1ce1a0b2c",
+        "rental_contracts_export_2026-07-01.csv": "48932111603e7610270dadf9975ca599abfc7c9ebf72c3c7025c661b27157f83"
+      }
+    },
+    "reorder-list": {
+      "outputs": [
+        "reorder.csv"
+      ],
+      "category": "spreadsheet",
+      "prompt_bytes": 7101,
+      "prompt_sha256": "cbb8e171ec4194ea52ab2b365360561121e7bb6427022ca64c0c97ae6c32cfdd",
+      "sources": {
+        "item_settings_export.csv": "9191a15df8b751dbc518a6170c7077816abe97cefdcb15928d90dd717995bfd4",
+        "note_from_nadia.txt": "6de95a50af0861960483794621d8a82edbfe396b69fc848c1bfb614c093ce99b",
+        "open_purchase_orders.csv": "035a415eec3f4033ea1315b1bc3d29e732c8ca81ed9abf954a082886dab2c4f1",
+        "stock_on_hand_2026-09-12.xlsx": "ba67ab0ca7269aff19b1feb48d6ed2b08384ee2f6d3b751ccd876564137fba8e",
+        "vendor_lead_times.csv": "2d98eaad43495528fa8865432e83dd4032f80e2a233867f6cedb0a46996b1baa"
+      }
+    },
+    "rfq-email": {
+      "outputs": [
+        "rfq.md"
+      ],
+      "category": "drafting",
+      "prompt_bytes": 5810,
+      "prompt_sha256": "291ada5d226513174be1275dbb62343c46dbf0c7608d85a128c4530989469921",
+      "sources": {
+        "RB-48_rolling_bench_spec_sheet.xlsx": "2b6ef572406f783eefb42cdc2de2c9ce3f9ea09302a2033129a19b1b47104f29",
+        "email_from_purchasing.txt": "3ad244464f631078bb066044e9050b57240ec7a2da2719ee8ec3e93f33e7f676",
+        "job_ticket_HG-2677.pdf": "6e3d8646044700eb1a2db52a680a189bfe66dfe9e5fc632422acff0fdeba8c55",
+        "note_from_engineering.txt": "22b09f8cbf8ab1f805ac8ba6c66fd987cea8ea7cb5828cd4f7192ce7fefdcf26"
+      }
+    },
+    "sales-tax-by-address": {
+      "outputs": [
+        "orders_tax.csv"
+      ],
+      "category": "spreadsheet",
+      "prompt_bytes": 13372,
+      "prompt_sha256": "d934b1fdfa95777bd5209e88773609d2a06154134e8ef0444513360e74804bc7",
+      "sources": {
+        "note_from_carmen.txt": "b41a3123f5b5becbf7bfa12a9b7e372f3ee7b0922672cc28ca6c9a2000c7eb7b",
+        "orders_2026-09-01_to_2026-09-12.csv": "b9724223a75c369a736335564733646e40a0506bf5ec89a3b9dfe9b37828d490",
+        "sales_tax_table_2026.xlsx": "5e7ea84edb7f5520712690b20f12f92cedcbe3663687df7840eb8bd279013e24"
+      }
+    },
+    "sales-tax-liability": {
+      "outputs": [
+        "tax_liability.csv"
+      ],
+      "category": "bookkeeping",
+      "prompt_bytes": 28019,
+      "prompt_sha256": "84269a9d2156b6c68d3fbbad04b82f3770411d1a9f35e276accc4665602774b0",
+      "sources": {
+        "dor_local_rates_2026.csv": "2627111b0e627ddc63f1a2c6bc2528cf7aeea06fa2540d928043accd6b4d017a",
+        "email_from_hannah.txt": "a1e17609528b60210f530f98bdea0a47f1154c2764d570739b03e89922307f3b",
+        "exemption_certificates.xlsx": "f5c3078269ce005ac0fa95fe3e26ba4fd1da046c0ed999eb85a71489737556e2",
+        "pos_sales_detail_2026-Q2.csv": "904738b8205e069eadbed8d84cbb6a916975495d2dd8dc4a63bbd9c4fd3079f2",
+        "return_upload_template.csv": "d8d57b7634777d5e91ea2da577b778d834f3b585ee4cbb5c577392b375d02b4d"
+      }
+    },
+    "salesforce-lead-import": {
+      "outputs": [
+        "sf_leads.csv"
+      ],
+      "category": "reformatting",
+      "prompt_bytes": 15550,
+      "prompt_sha256": "3df3c1a7478f65a58fff216d0585df815cea69060b0ac7a554b014b942899f83",
+      "sources": {
+        "leads_master_Q3.xlsx": "f3580add72326d6ac382e0bb667baf3bc93ed39d7153cfa045ed01f2f60a3758",
+        "salesforce_admin_notes.txt": "fee8c960f9c9f29ec0d51a243785ad82bc21695519b0d3317f1aff31ac4bc6af",
+        "salesforce_users_export.csv": "544d377b6c45008f53be95d3664de3049cc47e08b2ccc4174f298129504f7017",
+        "sf_lead_import_template.csv": "e7fb8b050cefdb31ae0c4fd1d00e1b542d6bddb74ca5873b2b3a54cb1edcf543"
+      }
+    },
+    "schedule-to-ics": {
+      "outputs": [
+        "schedule.ics"
+      ],
+      "category": "reformatting",
+      "prompt_bytes": 5704,
+      "prompt_sha256": "0878aacdd76569d8f28a84b1a2b8671a79c3d94a07c08a0b102148862dba8ca5",
+      "sources": {
+        "class_schedule_2026.xlsx": "5f136dd9b8bc8c7a98f6c7623f3309878ff7eef43780b1c119395128a3b4f5ea",
+        "note_from_jess.txt": "99b8f70a2b863800185e42bf65967ed8347c9a8e790be62836a0bcc971411360",
+        "spring_2026_classes.ics": "9574d60f6aec1d7d35ae3077a3617fca019b5e800f1f237014f41d50f20cd986"
+      }
+    },
+    "shift-coverage-gaps": {
+      "outputs": [
+        "coverage_gaps.csv"
+      ],
+      "category": "spreadsheet",
+      "prompt_bytes": 6979,
+      "prompt_sha256": "e85e7c075f1b2b908076ff18e0e500e0f473fbe384188151a55bea3ee2770c81",
+      "sources": {
+        "minimum_coverage.xlsx": "91a9a89cc74182a1edcad51cd6b5a4b9f5049ee87d949c44d3bcc9e8d5d732ce",
+        "note_from_gwen.txt": "acf5b9c5bd6066e78aef6eb1afc564b8dc720f7b5ea842f2885af5a68b82d604",
+        "published_schedule_2026-10-04_to_2026-10-11.csv": "bf21b6dcd95151fb46d80634db9877d4184eeff9e5f2d52898c5c9ea99c67eeb"
+      }
+    },
+    "shipping-rate-lookup": {
+      "outputs": [
+        "orders_shipping.csv"
+      ],
+      "category": "spreadsheet",
+      "prompt_bytes": 18083,
+      "prompt_sha256": "c08f116317a56c8e7d371cb9e3cf5320323817e9ecbbf69133491b5ece8b27e3",
+      "sources": {
+        "cascade_parcel_rate_card.xlsx": "281f451503e59c6d8194dc36bd7e91c925a3f490a0643eea70fa9aef963764b6",
+        "email_cascade_residential.txt": "3fdf0a38680fd43cbce664e6c56f7b719047dc0e89816ae6549ef0f73f2d2722",
+        "orders_to_ship_2026-09-11.csv": "645bfe248d32008dcaebd41a2788a4a64e00ee9c34041d748abef887255dc099"
+      }
+    },
+    "shopify-product-import": {
+      "outputs": [
+        "shopify_products.csv"
+      ],
+      "category": "reformatting",
+      "prompt_bytes": 12242,
+      "prompt_sha256": "545ee909994da00d64bd76b7d1ba14f5803736194beb70302ad0ddae22b9b3bf",
+      "sources": {
+        "catalog_fall_2026.xlsx": "b1a1b488740ae03bba964234872928a56781c8cc51e9692713b900efca4a2f52",
+        "import_notes_from_jess.txt": "a16e836b9ac49a7d791626f59b9157b927ca5812921d48fa78d4c4a1dc82b343",
+        "product_template.csv": "8587500a7abdd9c18770ee3c86d63f4ac0eb53a9ed35b00d3c1fa1f663ed4c8c",
+        "shopify_products_export_2025-11.csv": "d7eeb2c1e0b233e0322bf47dd8baf1be0a3f5983ca7f02175f223dceaa1ec2fc"
+      }
+    },
+    "sku-crosswalk-migration": {
+      "outputs": [
+        "catalog_new.csv"
+      ],
+      "category": "spreadsheet",
+      "prompt_bytes": 16124,
+      "prompt_sha256": "94d09272f427baabec4a412ca6163c2a239e879ac4462e9970635d9b4935f78c",
+      "sources": {
+        "note_from_carlos.txt": "a076936db7b61e269672508cab1170c865c6e6b038ef3808ed80271e3d588b99",
+        "pos_inventory_by_location.csv": "46897067edfd9b6fb331b7496d7b30ae1a5ee8bbde9e2bcf875f2c02656646dc",
+        "sku_crosswalk_DRAFT_july.csv": "3fae905d6420f58f963dbd86ce298e7bce13066253752b1d1ed1df66cb598545",
+        "sku_crosswalk_final_2026-09-09.csv": "9ff6fac4da37ec87706a852c76382801a39a78d6829eb0ab358a32c08977ed76"
+      }
+    },
+    "sop-from-thread": {
+      "outputs": [
+        "procedure.md"
+      ],
+      "category": "drafting",
+      "prompt_bytes": 4013,
+      "prompt_sha256": "f48f07904c87d2bfe32c871ef07f07c0d9485728ae0468c5f3d8ecb99f977b5b",
+      "sources": {
+        "email_thread_refunds.txt": "592165094e907233811e1575f1003805e8686519bd251c76fe666087f12ea510",
+        "return_policy_posted.pdf": "9a3397f4476d8f8f368b1e8636e588e7c945bec427321c6cc3b6d92a43720f88"
+      }
+    },
+    "square-inventory-import": {
+      "outputs": [
+        "square_items.csv"
+      ],
+      "category": "reformatting",
+      "prompt_bytes": 7025,
+      "prompt_sha256": "7257e99ca8a00e1e61488a4e9d5b2c673ba7264d7a4a8bfa02e9eecf965ca9c6",
+      "sources": {
+        "registerone_price_export.csv": "58f83c485d8b65798bcfee116319bd3282dea64067293270eab5449ef19ab76c",
+        "square_item_import_template.csv": "d5e968d202929c562e44c4923c5613874dca2904488c79d67ad2cb2541e95ebf",
+        "square_setup_notes.txt": "772614d35da0b24d015949f1344d0b6d5761c0aaab59e470fe3196458924d891",
+        "stock_count_2026-09.xlsx": "37874e931517bec74d82dda21227ad1f3d32d5ca2fb3ce38cc6e3c679350df18"
+      }
+    },
+    "staff-directory-merge": {
+      "outputs": [
+        "directory.csv"
+      ],
+      "category": "spreadsheet",
+      "prompt_bytes": 12233,
+      "prompt_sha256": "09187cceadec6fe1747d239d21bd45df8f1101a2ec568a59174e37fbb0aee0f3",
+      "sources": {
+        "google_workspace_users.csv": "077032cd7bf88fb160e8411b9df014fc3f2946b73a921a1a4f9ef29f1edac68a",
+        "hr_employee_export_2026-09-10.csv": "f8314f87c01e296143c036c5fb251e4715c59287218524402789abdfa4d358d3",
+        "note_from_colleen.txt": "7ef1a5860c8fdbd09496c5b62fa79b463c3f5ceb82de012bfc033b69ab0badc6"
+      }
+    },
+    "stripe-customer-import": {
+      "outputs": [
+        "stripe_customers.csv"
+      ],
+      "category": "reformatting",
+      "prompt_bytes": 14291,
+      "prompt_sha256": "d3e86fb36c9c53abbef0d5e13a6a35c8f7bac550fc69568dd01563eb52aa892f",
+      "sources": {
+        "billing_customers_export.xlsx": "45e3a139441d7afe216f0c4ee23aadb0c8b28017b509d6b9993b58959588fd50",
+        "stripe_customer_import_template.csv": "31172886b4a1f434bb9e90171f29f0929b2f1e6461c210e46e66bc3cb107e6cb",
+        "stripe_migration_notes.md": "6922e0eb2be9bc06f61440060088803de3d62d40e025d5f3fafd281eade87dfd"
+      }
+    },
+    "supplier-catalog-imperial": {
+      "outputs": [
+        "catalog_us.csv"
+      ],
+      "category": "spreadsheet",
+      "prompt_bytes": 5748,
+      "prompt_sha256": "f8cc76139666e3bcf072a25458fc163ddbd5bb74b45620433efe9780775a3cb9",
+      "sources": {
+        "catalog_us_2025.csv": "d371e9cd8f7522acc672090c2e19c828a5df6709a4d19af83f5d0ac43ba4771c",
+        "nordwerk_dealer_pricelist_2026_USD.xlsx": "20a2d929ffaa40e36c05ec71b38cecfe6fcc67815635616dfb8b48d78b27851f",
+        "note_from_josie.txt": "3ab8c9d54caadea0110e4abc00153c97d0d10fc97a3db279fa4f95bbe139ec54"
+      }
+    },
+    "supplier-dispute-letter": {
+      "outputs": [
+        "dispute.md"
+      ],
+      "category": "drafting",
+      "prompt_bytes": 7909,
+      "prompt_sha256": "2a3b95bd56c42aa2d6ae332727e5c936253f8a1788543999923cd2a21bba532d",
+      "sources": {
+        "Cascade_invoice_INV-86187.pdf": "3b43155025a98c5133acea9c61332d083ddb24be2a35b27d5db936ffa110cdac",
+        "PO-2026-0509.xlsx": "a1c9c76f49968de7477d3bbcdffdbcff86b4998425016a8e9e0ed1376f2df4d4",
+        "note_from_ops.txt": "e8df3dc2487e58c4d513fae460f3b42fc9eab9dd6f130940f9d09e57989a3841",
+        "price_increase_notice_july2026.txt": "8c3586abba0d54e8affd62343978ef575b07d83c1dc4fe5bf2f0ee34b73e39fb",
+        "receiving_log_aug2026.csv": "11d74847f9517172d53a6c6af86fb6fb0f8930d0bcc0823be01cbb598065b191",
+        "supply_agreement_SA-2025-11_excerpt.md": "22dcbe01b208768e33f2be0ce05b2429722561505a28c800d036336805916c83"
+      }
+    },
+    "survey-tally": {
+      "outputs": [
+        "survey_summary.csv"
+      ],
+      "category": "spreadsheet",
+      "prompt_bytes": 22086,
+      "prompt_sha256": "6bc0a2cf1acf7cfcc8ec7e81a0b7891fb6990a2045cbaa144cc8f2729d9a21ce",
+      "sources": {
+        "member_survey_2026_responses.csv": "d6d0f6d8b3772ae3e3221915e53051f8dd83ba29ab795007db0ef497bf1b9ac2",
+        "note_from_amara.txt": "308539cd234d8fa6ab1b6dd32e3c53d1458d3ea12027c7e0183770c3725b3ac6",
+        "survey_summary_2025.csv": "34d5f87335140ddd7a55c1353e93d8e014a1b941930a1506cd03b9e9090ac21f"
+      }
+    },
+    "table-double-bookings": {
+      "outputs": [
+        "conflicts.csv"
+      ],
+      "category": "spreadsheet",
+      "prompt_bytes": 31084,
+      "prompt_sha256": "068a1dddd26d71b284e2a5c11c4e034ecadd868f1ac9f5374d2aba45ef6ce2ca",
+      "sources": {
+        "note_from_gm.txt": "2ec4009f094291489b71b9e0b0b4be2544c89761e82622397d6a8f73ce236bb8",
+        "reservations_export_2026-09-15_to_09-27.csv": "c5a10ea63351a83a0256cb6a3fa43255cd1743e7bd502eb41e6c9b4aa0d44dba",
+        "tables.csv": "d8b6540a8ae81753dcef6f8fdc2d8598a6ef14c4ff10320685014fa371405c87"
+      }
+    },
+    "team-directory-page": {
+      "outputs": [
+        "index.html"
+      ],
+      "category": "tooling",
+      "prompt_bytes": 5719,
+      "prompt_sha256": "99df5203857c1fc31bb5a8c4dd7b4ed6613c04719040db2b4f871769238454bf",
+      "sources": {
+        "department_codes.csv": "1f60659a04b9d2e3b6890bc97e54713eed935464de4150f6585e116ab3dea4da",
+        "hris_jobs_export_2026-09-14.csv": "496e194526a842f4147b6bb821520ca8ca150b78d4914a8adafa8a3ba60c57e5",
+        "note_from_managing_director.txt": "8c0540999d94c59dd59fba490a9d26db644d2ef614d65bbd893ccb25e6505515"
+      }
+    },
+    "tenant-ledger-balances": {
+      "outputs": [
+        "tenant_balances.csv"
+      ],
+      "category": "bookkeeping",
+      "prompt_bytes": 14019,
+      "prompt_sha256": "4472643adf23e53080403d22e120a5afbc16b5a1749236799b03840737c4a807",
+      "sources": {
+        "community_rules_rent_section.txt": "134b2e66f1ab1e6f32b49c77346637fa95bd4a6612b8f8f41d18175e68a674da",
+        "email_from_denise.txt": "636b547286b9b5b2f3049c21a362118429ba60e8bb784af8cb1827d5217386a7",
+        "lot_roster_2026-09-01.xlsx": "b206634403f4fd816f6dbbf05f44238b5d513139507e10b44ee46f731b5ad00c",
+        "parkledger_resident_ledger_2026-07-31_to_2026-09-03.csv": "ec2b1e5858acc5e50037498a6fc5886b5676fa38ba296ccb060c27fdebf6f3a1"
+      }
+    },
+    "timesheet-consolidate": {
+      "outputs": [
+        "hours.csv"
+      ],
+      "category": "spreadsheet",
+      "prompt_bytes": 8771,
+      "prompt_sha256": "eb3b68316837277a0b3db572e7c4e6a32e54d3694d4ef65fd78086a1d2617d8b",
+      "sources": {
+        "install_crew_timesheet_0830.xlsx": "8e81c6a5c4333adbfe57fccaff78813dd93908032874847b0e170eb6631ea82e",
+        "install_crew_timesheet_0906.xlsx": "0670e5938a716c58742bb773d1a1ebeca16114364262f10853bf8e0d2d7a3074",
+        "irrigation_a_william.xlsx": "91ab27773ecc46655c2b3cc2c028d8d8d9942dac94ac0d3cbc59364b5d1f593d",
+        "irrigation_b_william.xlsx": "05ea4fb5440f096dfe062397adf0aa6059bc29674259479e615d7a3dbe80e188",
+        "maintenance_crew_week_2026-08-30.csv": "6ecd72607f4cec0241d8a79bbc6441e640262087240d28f82622f41512ceba66",
+        "maintenance_crew_week_2026-09-06.csv": "b19a0cc84d4f205bc49bf4c0cfdce0c33955bc41360da59cc9c1cb7bc373e7b2",
+        "note_from_rachel.txt": "30889e4fc81f0f292c21d4f7ffba59d9ac878fc6b3b691badd6a2b3acb7c53aa"
+      }
+    },
+    "tip-pooling": {
+      "outputs": [
+        "tip_distribution.csv"
+      ],
+      "category": "bookkeeping",
+      "prompt_bytes": 56942,
+      "prompt_sha256": "b372462637ab7831529d31030073afb9606524219cd5d39b6f0f11adf9baa358",
+      "sources": {
+        "cash_tip_envelopes_wk33.xlsx": "852024aa793124dd1194f208a6b1830eac56810e550e3fee3dcac4790c21c9ff",
+        "pos_checks_2026-08-10_to_2026-08-16.csv": "db92ac7b374ee951f2f0321a683afa65736e4ca9a2bc7256e82be64ed78979d6",
+        "timeclock_punches_wk33.csv": "2b3670c8b209dbc6ef41454e440a7300c752835b4b3aa28d9c383f66f2517586",
+        "tip_pool_memo.txt": "663c3fe8d141643d0fc50906e6368c2a4869438be8bd03a90c2ba947c2896644"
+      }
+    },
+    "variants-flatten": {
+      "outputs": [
+        "variants_flat.csv"
+      ],
+      "category": "reformatting",
+      "prompt_bytes": 7639,
+      "prompt_sha256": "80db54823ba9bb40ef28e4ffea16dcf5bca515529884d304dfaca5d299d2d3c2",
+      "sources": {
+        "note_from_june.txt": "eb9b056ceda484a586998eeaa33e87c0229ea7e94f70117cc12c914bdb8a4cf6",
+        "product_catalog_fall.xlsx": "3300f1488007e0cb84a83bd2953cf2bed6d9af0dd548969f512a02f032ff9dcc",
+        "stockwell_import_notes.txt": "e1c11106cad9e2e64bcf21cffd1fbaab3c6a9fc3fa3d4eb78c193ca91d880559",
+        "stockwell_upload_2026-03.csv": "cafd521093833e5c2cf26f0553415120e846f0cb44e34eb09111b21420b70322",
+        "stockwell_variant_template.csv": "078ac9e7bba652d7f184b8333b2dd72ed8fd04923b9ac8c4bfa723a1099835a9"
+      }
+    },
+    "vendor-1099-totals": {
+      "outputs": [
+        "vendor_totals.csv"
+      ],
+      "category": "bookkeeping",
+      "prompt_bytes": 20113,
+      "prompt_sha256": "a91da87b7beb16d4ac76b1e89aefba4f38b93fef212308899569cd51c9506dc6",
+      "sources": {
+        "email_from_tamsin.txt": "f7c1a5c00792571d131c335b8a199bb3b26961393e3406c748ba3819390e9cba",
+        "operating_account_payments_2025.csv": "b81495e6cfc169ecde9f658e062780279d60fc98e91810d39be71034205fbc3d",
+        "w9_form_responses_export.csv": "31fda3158f6857f68d13cdf67040de2e0921a8da67c133071ada12d7fedf84e6"
+      }
+    },
+    "vendor-contact-merge": {
+      "outputs": [
+        "vendors.csv"
+      ],
+      "category": "spreadsheet",
+      "prompt_bytes": 7264,
+      "prompt_sha256": "afc695fb958ea94bb9fcf88e3e96c71f567df24dc5f62a70a488a66df253456d",
+      "sources": {
+        "email_from_priya.txt": "a2e74eb7f51167c9595050cdae66a8dc5181e85c7304b731d91d905a3d358435",
+        "vendors_accounting_export.csv": "861076f45ff20466c75a28278cfc2ea96427fa9609885734a48fbe068fd6d6fc",
+        "vendors_purchasing.xlsx": "8ab550e1d57c3a2adcbc65379cd3492b8dfb794784184cafc046c7921f64f96c"
+      }
+    },
+    "vendor-statement-reconcile": {
+      "outputs": [
+        "vendor_recon.csv"
+      ],
+      "category": "bookkeeping",
+      "prompt_bytes": 9010,
+      "prompt_sha256": "fbe9ee945acf8dd7c6b51c92d6a2e04561c6a030edbc06e4fdc7a68e6e8f281f",
+      "sources": {
+        "ap_vendor_ledger_keystone.csv": "42800d53e908081d1bcf5441c91d390cc390e11a5bb14acef6db77c03d594fce",
+        "keystone_statement_2026-08.pdf": "f5f06285767b4a229972c51d7dc1c7ae103308a3c9490b56ef070e412570c9a9",
+        "note_statement_recon.txt": "aa4fda2512d3ee33927f2a340f25e62cdcfb120c15f28acc5fda94b38919b214"
+      }
+    },
+    "volunteer-hours": {
+      "outputs": [
+        "volunteer_hours.csv"
+      ],
+      "category": "reports",
+      "prompt_bytes": 17348,
+      "prompt_sha256": "968f6bd80d75bd4657ec3649636c9694b39928a33bc83f90298e57a0c40af2e2",
+      "sources": {
+        "county_volunteer_hours_template.csv": "806d4f587277506d6abba2cea3e41a9f8f9a3879281de35f0a5fcbae784ecfd5",
+        "kiosk_signins_2026-07-01_to_2026-08-31.csv": "d45d19492d6669631b17a7d9918cc0b02436b8c565b0fc11fecf309da5b631ed",
+        "note_from_gloria.txt": "c3312308480de5cde59ba53617256c0afe8fd727ff48c4cb0623be9623f61b4f",
+        "paper_signin_sheets_typed.xlsx": "36fdc86eb8c7f67de44f2f913e5fbd9b6699eae25f8516c137040cc7066142de",
+        "volunteer_roster.xlsx": "9cb08f7095d71e6bc23bcf51fc5084091ad0bfbe888fd32c69cc3f4493a3419a"
+      }
+    },
+    "warranty-expiry-list": {
+      "outputs": [
+        "expiring_warranties.csv"
+      ],
+      "category": "spreadsheet",
+      "prompt_bytes": 6212,
+      "prompt_sha256": "23c5518d9c11db3ad78f7d01611a417c6e5d60849f7ff06e8a5c3e79ede72d9a",
+      "sources": {
+        "email_from_practice_manager.txt": "12c6c177e2e50c1d7f36e979162db9eba5d61fcc2a23dd9bba1d68254808bc5b",
+        "equipment_register.xlsx": "9c2b6d35e0d9dba68cb2f5520568150cc2e61661b4a4a1bc276bed199a2ad736",
+        "warranty_calls_2025.csv": "731b3f0033e000438a5df283900cb5a44d8b32721ae74cea64b636dc3443706b"
+      }
+    },
+    "wide-to-long-sales": {
+      "outputs": [
+        "sales_long.csv"
+      ],
+      "category": "reformatting",
+      "prompt_bytes": 11079,
+      "prompt_sha256": "c0a208a2533d103320c5753030dacad9b278053e5ef222002b60580db4a8e6d6",
+      "sources": {
+        "sales_by_customer_by_month.xlsx": "22586dbc78ad1eaffdc647afe2497edce765ca276c78896d1ac180718cf38bcb",
+        "stockcast_upload_2025-06.csv": "92663579807f134a2e574907686386d64a85c5468e8d445584ef91d956724037",
+        "stockcast_upload_notes.txt": "9a9d915134eb318300464a032f813fe03d68467237c797d20506793ed88dec19",
+        "stockcast_upload_template.csv": "98e4653bef247ed0eba2859e8fef48c0d3bfc32b11a69dcf3abbccfae8859bc4"
+      }
+    },
+    "woocommerce-orders-to-journal": {
+      "outputs": [
+        "journal.csv"
+      ],
+      "category": "reformatting",
+      "prompt_bytes": 24634,
+      "prompt_sha256": "2a7bb8b780969d902a62875032c44c1c271794b29c452d5126be75a62cf8e956",
+      "sources": {
+        "bookkeeping_rules.md": "7eaf3c65eed8c5d78d0401044f32a437c08c5e67fc3dae1b9b14fb1e1d705f84",
+        "journal_import_template.csv": "8ecad9068dec31cc2d3cd330a2d70181cdede6cc3a3d78e46111a52a9c033d1e",
+        "woocommerce_orders_2026-08.csv": "dac711e703db16a65de6fd881672c18963e41cea4c66e1960357453a1ecbc6c4"
+      }
+    },
+    "xero-sales-invoices-import": {
+      "outputs": [
+        "xero_invoices.csv"
+      ],
+      "category": "reformatting",
+      "prompt_bytes": 9924,
+      "prompt_sha256": "e78183c29fabdb0423d85be8e9ef62fee0162ee52dd174625af8e609761b9dc2",
+      "sources": {
+        "SalesInvoiceTemplate.csv": "50a6e2829f14f8b772fdaf172124bf0a6115162e7f9c917ed1ae72f1fb1c576b",
+        "jobflow_invoices_export_2026-08.xlsx": "e9681bf99ee2e00bcb26ac7a57898f866529d09a086ff43470c9ca3b7a169ddd",
+        "xero_contacts_export.csv": "5dfb38137ae55b8bf5a0d92b32765bc86c0b33b930532263600521bcbbeca2d4",
+        "xero_import_notes_from_bec.txt": "c2bff13aac2d855406dbf740c2107d33d0c6263844fbcb83a28af5fe3167bd4c"
+      }
+    },
+    "ynab-transactions-import": {
+      "outputs": [
+        "ynab.csv"
+      ],
+      "category": "reformatting",
+      "prompt_bytes": 8551,
+      "prompt_sha256": "22b730931f61fe064f8a4a8929c01c74886c4a589adda0112222059dac5d7c6c",
+      "sources": {
+        "cascade_cu_checking_0820-0912.csv": "187274262c146b1eddd290c2fae3fb2dd6991889b4d1b8e66cfdad03adc8e61e",
+        "ynab_import_notes.txt": "c193f71b7a8a068b530c8f5d98c55474c08fd6554b8df64cb6664b2c75fe5d4e",
+        "ynab_import_template.csv": "8f4dacf265df0ec1e26a8a845774d35a9425a50ac8183994c0d640a204a09aba",
+        "ynab_payee_rules.csv": "178435b4a7458d119263eec1a6378d7e550bac63a09347b2dd38b0031c1de6a0"
+      }
+    },
+    "zendesk-users-import": {
+      "outputs": [
+        "zendesk_users.csv"
+      ],
+      "category": "reformatting",
+      "prompt_bytes": 14358,
+      "prompt_sha256": "98f0d84661274e15053ffa06b3e329452e897deb1a71621405cefef313fac7b8",
+      "sources": {
+        "client_contacts_export.xlsx": "055e07042d282f317e6bf67e15ecab23c7c09b64cfcfd97ee7e423b4a0c50104",
+        "zendesk_import_rules.txt": "fc98c9ba873af3deacf41ca6b731bd6898080ba1bfee44b82cdf5a35da036683",
+        "zendesk_organizations_export.csv": "f1dea6bba3fb3b96d174468297400f7a8dd17223de0b206029c6c28606464ecc",
+        "zendesk_user_import_template.csv": "7a8f2879b232d211cb7888d2bbe766d6c13b3873dbbf9cdabf44fab1078e031e"
+      }
+    }
+  },
+  "excluded": {
+    "ap-aging": "Requires a workbook or output filenames that depend on the answer.",
+    "ar-aging-report": "Requires a workbook or output filenames that depend on the answer.",
+    "bank-reconciliation": "Requires a workbook or output filenames that depend on the answer.",
+    "bank-statement-pdf": "PDF page 1 has no usable text layer",
+    "bom-cost-rollup": "Requires a workbook or output filenames that depend on the answer.",
+    "budget-vs-actual": "Requires a workbook or output filenames that depend on the answer.",
+    "business-cards-scanned": "PDF page 1 has no usable text layer",
+    "campaign-cpl-report": "Requires a workbook or output filenames that depend on the answer.",
+    "card-statements-pdf": "PDF page 1 has no usable text layer",
+    "cash-flow-monthly": "Requires a workbook or output filenames that depend on the answer.",
+    "catering-quotes-table": "PDF page 1 has no usable text layer",
+    "clinic-visits-summary": "Requires a workbook or output filenames that depend on the answer.",
+    "commission-calculation": "Requires a workbook or output filenames that depend on the answer.",
+    "complaints-summary": "Requires a workbook or output filenames that depend on the answer.",
+    "contract-key-terms": "PDF page 1 has no usable text layer",
+    "cv-batch-extraction": "PDF page 1 has no usable text layer",
+    "deferred-revenue-schedule": "Requires a workbook or output filenames that depend on the answer.",
+    "delivery-performance": "Requires a workbook or output filenames that depend on the answer.",
+    "depreciation-schedule": "Requires a workbook or output filenames that depend on the answer.",
+    "dept-expense-report": "Requires a workbook or output filenames that depend on the answer.",
+    "donor-annual-figures": "Requires a workbook or output filenames that depend on the answer.",
+    "energy-usage-sites": "Requires a workbook or output filenames that depend on the answer.",
+    "event-postmortem": "Requires a workbook or output filenames that depend on the answer.",
+    "fifo-cogs": "Requires a workbook or output filenames that depend on the answer.",
+    "fleet-cost-per-mile": "Requires a workbook or output filenames that depend on the answer.",
+    "gradebook-weighted": "Requires a workbook or output filenames that depend on the answer.",
+    "grant-award-letters": "PDF page 1 has no usable text layer",
+    "grant-budget-tracking": "Requires a workbook or output filenames that depend on the answer.",
+    "helpdesk-tickets-report": "Requires a workbook or output filenames that depend on the answer.",
+    "incident-summary": "Requires a workbook or output filenames that depend on the answer.",
+    "inspection-findings": "PDF page 1 has no usable text layer",
+    "insurance-certificates": "PDF page 1 has no usable text layer",
+    "inventory-shrinkage": "Requires a workbook or output filenames that depend on the answer.",
+    "inventory-valuation": "Requires a workbook or output filenames that depend on the answer.",
+    "lease-abstracts": "PDF page 1 has no usable text layer",
+    "loan-schedule-check": "Requires a workbook or output filenames that depend on the answer.",
+    "maintenance-notices": "Requires a workbook or output filenames that depend on the answer.",
+    "menu-cost-sheet": "Requires a workbook or output filenames that depend on the answer.",
+    "menu-item-performance": "Requires a workbook or output filenames that depend on the answer.",
+    "monthly-report": "Requires a workbook or output filenames that depend on the answer.",
+    "monthly-report-v9": "Requires a workbook or output filenames that depend on the answer.",
+    "mrr-report": "Requires a workbook or output filenames that depend on the answer.",
+    "multi-currency-sales": "Requires a workbook or output filenames that depend on the answer.",
+    "occupancy-report": "Requires a workbook or output filenames that depend on the answer.",
+    "overdue-reminders": "Requires a workbook or output filenames that depend on the answer.",
+    "packing-slips-vs-po": "PDF page 1 has no usable text layer",
+    "pay-stubs-extraction": "PDF page 1 has no usable text layer",
+    "payroll-quarterly-summary": "Requires a workbook or output filenames that depend on the answer.",
+    "permission-forms-scanned": "PDF page 1 has no usable text layer",
+    "petty-cash-reconcile": "Requires a workbook or output filenames that depend on the answer.",
+    "prepaid-amortization": "Requires a workbook or output filenames that depend on the answer.",
+    "price-list-update": "Requires a workbook or output filenames that depend on the answer.",
+    "procurement-savings": "Requires a workbook or output filenames that depend on the answer.",
+    "production-yield": "Requires a workbook or output filenames that depend on the answer.",
+    "project-budget-burn": "Requires a workbook or output filenames that depend on the answer.",
+    "project-margin": "Requires a workbook or output filenames that depend on the answer.",
+    "property-tax-bills": "PDF page 1 has no usable text layer",
+    "purchase-orders-pdf": "PDF page 1 has no usable text layer",
+    "quarterly-sales-report": "Requires a workbook or output filenames that depend on the answer.",
+    "quote-comparison": "Requires a workbook or output filenames that depend on the answer.",
+    "receipts-scanned": "PDF page 1 has no usable text layer",
+    "regional-sales-monthly": "Requires a workbook or output filenames that depend on the answer.",
+    "rent-roll-build": "Requires a workbook or output filenames that depend on the answer.",
+    "retention-cohorts": "Requires a workbook or output filenames that depend on the answer.",
+    "returns-analysis": "Requires a workbook or output filenames that depend on the answer.",
+    "sales-pivot-by-rep": "Requires a workbook or output filenames that depend on the answer.",
+    "schedule-change-notices": "Requires a workbook or output filenames that depend on the answer.",
+    "shared-cost-allocation": "Requires a workbook or output filenames that depend on the answer.",
+    "shipment-manifests": "PDF page 1 has no usable text layer",
+    "staff-utilization": "Requires a workbook or output filenames that depend on the answer.",
+    "subscription-status-monthly": "Requires a workbook or output filenames that depend on the answer.",
+    "superbill-codes": "PDF page 1 has no usable text layer",
+    "supplier-invoices-to-csv": "PDF page 1 has no usable text layer",
+    "tenant-statements": "PDF page 1 has no usable text layer",
+    "timesheets-scanned": "PDF page 1 has no usable text layer",
+    "tuition-collections": "Requires a workbook or output filenames that depend on the answer.",
+    "utility-bills-extraction": "PDF page 1 has no usable text layer",
+    "vendor-price-sheets": "PDF page 1 has no usable text layer",
+    "vendor-spend-categories": "Requires a workbook or output filenames that depend on the answer.",
+    "vendor-tax-forms": "PDF page 1 has no usable text layer",
+    "venue-invoices": "PDF page 1 has no usable text layer",
+    "web-traffic-summary": "Requires a workbook or output filenames that depend on the answer.",
+    "weekly-kpi-dashboard": "Requires a workbook or output filenames that depend on the answer."
+  },
+  "attempts": 728,
+  "scorer_manifest_sha256": "b4720db00f2a55461ca70767a4baf8dd2d25aa9d301e8fe22ea13d21ccca358f",
+  "versions": {
+    "pypdf": "5.3.1",
+    "openpyxl": "3.1.5",
+    "pyyaml": "6.0.2"
+  },
+  "python": "3.12.14"
+}

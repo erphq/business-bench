@@ -1,0 +1,148 @@
+---
+import { studyRows } from "@/lib/study104";
+import { deskTasks } from "@/lib/data";
+import Icon from "./Icon.astro";
+
+const titles = new Map(deskTasks().map(t => [t.id,t.title]));
+const tasks = studyRows[0].attempts.map(a => [a.task, titles.get(a.task)]);
+const models = studyRows.map(r => ({
+  id:r.id, name:r.name, passed:r.passed, price:r.costPerPass!, time:r.median,
+  results:r.attempts.map(a=>Number(a.passed)).join(""),
+}));
+const start = ["deepseek-flash","sonnet"];
+const first=models.find(m=>m.id===start[0])!, second=models.find(m=>m.id===start[1])!;
+const both=tasks.filter((_,i)=>first.results[i]==="1"&&second.results[i]==="1").length;
+---
+<section id="head-to-head" class="nums" data-matches={JSON.stringify({models,tasks})}>
+  <header>
+    <h2>Head to head</h2>
+    <div class="tools">
+      <button type="button" hidden data-share-pair><Icon name="share"/><span aria-live="polite">Share</span></button>
+      <a href="/study-104/pairs/deepseek-flash-vs-sonnet.png" download data-pair-png><Icon name="download"/>Download chart</a>
+    </div>
+  </header>
+  <input hidden readonly aria-label="Link to these models" type="url" />
+  <noscript><p>{first.name} and {second.name} both passed {both} of 104 tasks. Each passed another {first.passed-both} that the other missed. <a href="/completion/104#study-evidence">Inspect the results →</a></p></noscript>
+  <div data-pair-body hidden>
+    <p>Compare the same 104 tasks side by side. Select an outcome to see the tasks, or open a square to inspect its checks.</p>
+    <div class="pair">
+      {start.map((id,i)=><div class="choice">
+        <select aria-label={i===0?"First model":"Second model"}>
+          {models.map(m=><option value={m.id} selected={id===m.id}>{m.name}</option>)}
+        </select>
+        <div class="summary"></div>
+      </div>)}
+    </div>
+    <div class="matrix"></div>
+    <div class="legend" aria-live="polite">
+      {[0,1,2,3].map(i=><button data-group={i} type="button" aria-expanded="false" aria-controls="paired-list"><i></i><strong></strong><span></span></button>)}
+    </div>
+    <div id="paired-list" hidden></div>
+  </div>
+</section>
+<script>
+  type Model={id:string;name:string;passed:number;price:number;time:number;results:string};
+  for(const root of document.querySelectorAll<HTMLElement>("[data-matches]")){
+    const {models,tasks}:{models:Model[];tasks:[string,string][]}=JSON.parse(root.dataset.matches!);
+    const selects=Array.from(root.querySelectorAll("select"));
+    const counts=Array.from(root.querySelectorAll<HTMLButtonElement>("[data-group]"));
+    const link=root.querySelector<HTMLAnchorElement>("[data-pair-png]")!;
+    const copy=root.querySelector<HTMLButtonElement>("[data-share-pair]")!;
+    const input=root.querySelector("input")!;
+    const list=root.querySelector<HTMLElement>("#paired-list")!;
+    const matrix=root.querySelector<HTMLElement>(".matrix")!;
+    const initial=new URL(location.href).searchParams.get("pair")?.split("-vs-");
+    if(initial?.length===2&&initial[0]!==initial[1]&&initial.every(id=>models.some(m=>m.id===id)))
+      selects.forEach((select,i)=>select.value=initial[i]);
+    function render(){
+      const pair=selects.map(el=>models.find(m=>m.id===el.value)!);
+      const [a,b]=pair;
+      const groups=[a.name+" only","Both passed",b.name+" only","Neither passed"];
+      const buckets=groups.map(()=>document.createDocumentFragment());
+      const nums=groups.map(()=>0);
+      for(const [i,m] of pair.entries()){
+        const el=selects[i];
+        for(const option of el.options)option.disabled=option.value===pair[1-i].id;
+        el.nextElementSibling!.textContent=m.passed+"/104 passed · "+(100*m.price).toFixed(m.price<.01?3:2)+"¢ per pass · "+m.time.toFixed(1)+"s median";
+      }
+      for(const [i,[task,title]] of tasks.entries()){
+        const index=a.results[i]==="1"?(b.results[i]==="1"?1:0):(b.results[i]==="1"?2:3);
+        const tile=document.createElement("a");
+        tile.href="/tasks/"+task;
+        tile.title=title+" · "+groups[index];
+        tile.setAttribute("aria-label",tile.title);
+        tile.dataset.outcome=String(index);
+        // The four list controls provide a shorter keyboard path to the same links.
+        tile.tabIndex=-1;
+        buckets[index].append(tile);
+        nums[index]++;
+      }
+      matrix.replaceChildren(...buckets);
+      list.hidden=true;
+      for(const [i,btn] of counts.entries()){
+        btn.querySelector("strong")!.textContent=String(nums[i]);
+        btn.querySelector("span")!.textContent=groups[i];
+        btn.setAttribute("aria-expanded","false");
+        btn.disabled=!nums[i];
+        btn.onclick=()=>{
+          const open=btn.getAttribute("aria-expanded")!=="true";
+          for(const control of counts)control.setAttribute("aria-expanded",String(open&&control===btn));
+          list.hidden=!open;
+          if(open){
+            list.replaceChildren(...Array.from(matrix.querySelectorAll<HTMLAnchorElement>('[data-outcome="'+i+'"]'),tile=>{
+              const a=document.createElement("a");a.textContent=tile.title.split(" · ")[0];a.href=tile.href;return a;
+            }));
+          }
+        };
+      }
+      const url=new URL("/completion/104#head-to-head",location.origin);
+      url.searchParams.set("pair",a.id+"-vs-"+b.id);
+      input.value=url.href;
+      link.href="/study-104/pairs/"+[a.id,b.id].sort().join("-vs-")+".png";
+    }
+    let timeout:number;
+    copy.onclick=async()=>{
+      try{
+        await navigator.clipboard.writeText(input.value);
+        const label=copy.querySelector("span")!;label.textContent="Copied";
+        clearTimeout(timeout);timeout=window.setTimeout(()=>label.textContent="Share",2000);
+      }catch{input.hidden=false;input.focus();input.select();input.onblur=()=>input.hidden=true}
+    };
+    for(const el of selects)el.onchange=render;
+    render();
+    root.querySelector<HTMLElement>("[data-pair-body]")!.hidden=false;
+    copy.hidden=false;
+  }
+</script>
+<style>
+  #head-to-head{padding:32px 0;border-bottom:1px solid var(--line);scroll-margin-top:12px;--a:#633fd2;--b:#00796e;--both:#aabbd3;--none:#e3e8ef}
+  [hidden]{display:none!important}
+  h2{font:520 clamp(27px,3vw,37px)/1.16 var(--serif);letter-spacing:-.04em;border:0;margin:0;padding:0}
+  header,.tools,button,.tools a{display:flex;align-items:center;gap:8px}
+  header{justify-content:space-between;flex-wrap:wrap;gap:12px}
+  button,.tools a{background:white;color:#303b51;border:1px solid var(--line);border-radius:8px;font:550 13px/1.5 var(--sans);padding:9px 13px;cursor:pointer}
+  button:hover,.tools a:hover,button[aria-expanded=true]{background:#f3f5fa;text-decoration:none}
+  p{font-size:16px;color:var(--ink-2);margin:10px 0 20px;max-width:none}
+  input{width:min(100%,540px);margin-top:12px}
+  .pair,.legend{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .choice{--color:var(--a);padding:12px 15px;background:#f6f7fb;border-radius:0 8px 8px 0;border-left:4px solid var(--color)}
+  .choice+ .choice{--color:var(--b)}
+  select{max-width:100%;width:100%;border:none;background:transparent;color:var(--color);cursor:pointer;font:635 18px/1.4 var(--sans);letter-spacing:-.025em}
+  .summary{font-size:14px;color:var(--ink-2);margin-top:5px}
+  .matrix{display:grid;grid-template-columns:repeat(52,1fr);gap:4px;margin:20px 0 14px}
+  .matrix :global(a),i{background-color:var(--tone);display:block;aspect-ratio:1;border-radius:3px}
+  .matrix :global(a:hover){box-shadow:0 0 0 2px var(--ink)}
+  [data-group="0"],.matrix :global([data-outcome="0"]){--tone:var(--a)}
+  [data-group="1"],.matrix :global([data-outcome="1"]){--tone:var(--both)}
+  [data-group="2"],.matrix :global([data-outcome="2"]){--tone:var(--b)}
+  [data-group="3"],.matrix :global([data-outcome="3"]){--tone:var(--none)}
+  i{width:13px;flex:none}
+  .legend{grid-template-columns:1.3fr 1fr 1.3fr 1fr;gap:8px}
+  .legend button{text-align:left;line-height:1.3;padding:9px}
+  .legend button:enabled:after{content:"+";margin-left:auto;font-size:16px}
+  .legend button[aria-expanded=true]:after{content:"−"}
+  strong{font-size:18px;color:var(--ink)}
+  #paired-list{display:grid;gap:9px 22px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));margin-top:18px;font-size:14px;line-height:1.5}
+  @media(max-width:950px){.legend{grid-template-columns:1fr 1fr}.matrix{grid-template-columns:repeat(26,1fr)}}
+  @media(max-width:680px){#head-to-head{padding:24px 0}.pair{grid-template-columns:1fr;gap:8px}.choice{padding:9px}.summary,p{font-size:13px}select{font-size:16px}.matrix{margin:13px 0;gap:3px;grid-template-columns:repeat(13,1fr)}.legend button{gap:5px;font-size:12px;padding:7px}.legend strong{font-size:15px}.tools a,.tools button{font-size:12px;padding:7px 9px}}
+</style>

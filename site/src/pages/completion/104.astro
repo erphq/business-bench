@@ -1,0 +1,63 @@
+---
+import Base from "@/layouts/Base.astro";
+import StudyPair from "@/components/StudyPair.astro";
+import StudyChart from "@/components/StudyChart.astro";
+import StudyRanking from "@/components/StudyRanking.astro";
+import StudyEvidence from "@/components/StudyEvidence.astro";
+import { studyRows as rows, taskCount, studyDate } from "@/lib/study104";
+import { REPO, SITE } from "@/lib/data";
+import { money } from "@/lib/frontier";
+const description = `How often did ${rows.length} AI models finish 104 business tasks? Compare verified completion, time and API cost per successful task. Inspect all ${rows.length*taskCount} attempts.`;
+const protocol=REPO+"/tree/codex/model-comparison/studies/text104";
+const jsonld=[{
+  "@context":"https://schema.org","@type":"Dataset",name:"Business Bench · 104 task completion study",
+  description,url:SITE+"/completion/104",datePublished:"2026-12-11",
+  creator:{"@type":"Organization",name:"Business Bench",url:SITE},isAccessibleForFree:true,
+  variableMeasured:["Task completion","Median response time in seconds","API cost per successful task in USD","Required checks passed"],
+  distribution:["csv","json"].map(ext=>({"@type":"DataDownload",encodingFormat:ext==="csv"?"text/csv":"application/json",contentUrl:SITE+"/study-104."+ext})),
+}];
+const attempts=rows.flatMap(r=>r.attempts);
+const count=(status:string)=>attempts.filter(a=>a.status===status).length;
+const sonnet=rows.find(r=>r.id==="sonnet")!,flash=rows.find(r=>r.id==="deepseek-flash")!;
+const overlap=sonnet.attempts.filter((a,i)=>a.passed && flash.attempts[i].passed).length;
+const gap=sonnet.passed-overlap;
+const total=attempts.reduce((s,a)=>s+a.reported_usd,0);
+---
+<Base title="104 business tasks · AI model rankings, speed and cost" {description} path="/completion/104" previewPath="/study-104-preview.png" {jsonld}>
+  <StudyChart page/>
+  <StudyRanking {rows} page/>
+  <section class="study-figure">
+    {sonnet.passed===flash.passed && <aside>
+      <h3>Same score, different strengths</h3>
+      <p><a href="#model-sonnet">{sonnet.name}</a> and <a href="#model-deepseek-flash">{flash.name}</a> each passed {sonnet.passed} tasks. They both passed {overlap}. Each completed {gap} that the other missed. Sonnet took {sonnet.median.toFixed(1)} seconds at the median and cost {money(sonnet.costPerPass)} per pass. DeepSeek took {flash.median.toFixed(1)} seconds and cost {money(flash.costPerPass)}.</p>
+    </aside>}
+  </section>
+  <StudyPair/>
+  <StudyEvidence {rows}/>
+  <section id="protocol" class="protocol">
+    <h2>How we tested the models</h2>
+    <p>On {studyDate} Pacific time, we ran {rows.length} models through OpenRouter. Each got one fresh response per task, no tools, medium reasoning and a requested 32,768-token output limit. The {attempts.length} responses cost ${total.toFixed(2)} in total. The earlier <a href="/completion">eight-task experiment</a> has its own results.</p>
+    <h3>Which tasks qualified?</h3>
+    <p>Of the 187 public file tasks, 104 had named text outputs and inputs we could supply as text. We excluded 58 that required workbooks or filenames determined by the answer, and 25 with unreadable PDF text layers. Our separate <a href="/tasks/10000">10,000-case catalogue</a> contains new synthetic variants for future evaluations. We represented spreadsheets as cell data and extracted PDF text. Some visual details are lost. The study tests work on these records, without operating an ERP or editing a live spreadsheet.</p>
+    <p>Every model received the same prompts, covering 399 source files. We requested 110 deliverables per model. A task with multiple files passed only if all of them met every mandatory requirement. One task changes the overall rate by about 0.96 percentage points. One attempt per task cannot establish repeatability.</p>
+    <h3>What counts as a pass?</h3>
+    <p>We saved responses without editing the answers. We used the <a href={REPO+"/tree/main/scoring/frozen-v7"}>frozen v7 checks</a> and verified all 104 reference answers against 597 requirements. We counted {count("cutoff")} truncated responses and {count("format")} formatting failures as incomplete tasks. Their individual requirements are marked ungraded. Completed checks measure performance on these files.</p>
+    <p>During collection we clarified how to read a separator between files and ran mandatory CSV header checks before dependent lookups. We replayed every response under the same rules. The <a href={protocol}>study protocol and code</a> explain both decisions.</p>
+    <h3>How do time and cost compare?</h3>
+    <p>Median time covers all requests, including failures. Cost per pass divides all reported API charges by tasks passed. We ran up to four requests per model at once. Routing, provider load and input caching can change costs and times. We give equal pass counts the same rank and list the faster model first within each tie.</p>
+    <nav><a href="/study-104.csv" download>Attempt records (CSV)</a><a href="/study-104.json" download>Results and usage (JSON)</a><a href="/reproduce#study-104">Recalculate the results →</a></nav>
+  </section>
+</Base>
+<style>
+  .study-figure,.protocol {padding:36px 0;border-bottom:1px solid var(--line)}
+  nav {display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px}
+  nav a {font-size:14px;font-weight:560}
+  h2 {margin:0;font-size:clamp(27px,3vw,38px);letter-spacing:-.035em}
+  h3 {margin:26px 0 0;font-size:20px;letter-spacing:-.02em}
+  p {color:var(--ink-2);max-width:880px;font-size:16px;line-height:1.65;margin:12px 0 0}
+  aside {background:#f6f5fe;padding:18px 22px;border-radius:11px}
+  aside h3 {margin:0}
+  aside p {max-width:100%;margin-top:4px}
+  nav {margin-top:24px}
+  @media(max-width:600px){.study-figure,.protocol{padding:22px 0}p{font-size:15px}aside{padding:16px}}
+</style>

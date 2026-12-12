@@ -1,6 +1,9 @@
 ---
 import Base from "@/layouts/Base.astro";
-import Frontier from "@/components/Frontier.astro";
+import StudyChart from "@/components/StudyChart.astro";
+import StudyRanking from "@/components/StudyRanking.astro";
+import PilotLinks from "@/components/PilotLinks.astro";
+import {studyRows} from "@/lib/study104";
 import { extendedRows, frontierRows } from "@/lib/frontier";
 import ModelComparisons from "@/components/ModelComparisons.astro";
 import Icon from "@/components/Icon.astro";
@@ -21,19 +24,19 @@ const current = rates.map(rate => ({
 }));
 const entries = [
   ...current.map(({name,extended,original,rate})=>({
-    name, url:extended ? SITE+"/completion#extended-"+extended.cell :
+    name, url:extended ? SITE+"/completion/104#model-"+extended.cell :
       original ? SITE+"/completion/8192#api-"+original.cell : rate.source,
   })),
   ...pilotRows.filter(row=>!rates.some(rate=>rate.model==="openai/"+row.model))
     .map(row=>({name:row.name,url:SITE+"/completion#"+row.model})),
 ];
-const description = `Compare ${extendedRows.length} models at 32,768 tokens and ${frontierRows.length} at 8,192 on the same ${pilotTasks.length} business tasks. Explore API rates, Codex CLI results and earlier tests on ${tasks} files.`;
+const description = `Compare ${studyRows.length} models on 104 business tasks and ${frontierRows.length} models on the eight-task pilot. Explore API rates, Codex CLI results and earlier tests on ${tasks} files.`;
 const jsonld = [{
   "@context":"https://schema.org", "@type":"ItemList", name:"AI models with task results or API prices",
   itemListElement: entries.map(({name,url}, i) => ({"@type":"ListItem",position:i+1,name,url})),
 }];
 ---
-<Base title="AI model benchmarks for business tasks" description={description} path="/models" previewPath="/extended-preview.png" jsonld={jsonld}>
+<Base title="AI model benchmarks for business tasks" description={description} path="/models" previewPath="/study-104-preview.png" jsonld={jsonld}>
   <section class="directory nums">
     <div class="intro">
       <div>
@@ -42,9 +45,11 @@ const jsonld = [{
       </div>
       <ShareLink/>
     </div>
-    <Frontier/>
+    <PilotLinks/>
+    <StudyChart/>
+  <StudyRanking rows={studyRows}/>
     <section id="coverage">
-      <h2>Model coverage and API prices</h2>
+      <h2>Eight-task pilot and API prices</h2>
       <p>We gave <a href="/completion/8192">{frontierRows.length} models an 8,192-token limit</a> and ran the same {pilotTasks.length} tasks again with <a href="/completion">{extendedRows.length} models at 32,768 tokens</a>. Each score links to the files and checks for that run. A dash means the model was absent from that study.</p>
       <div class="coverage">
         <table>

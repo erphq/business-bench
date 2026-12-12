@@ -1,0 +1,309 @@
+---
+import Icon from "./Icon.astro";
+import EmbedChart from "./EmbedChart.astro";
+import { money } from "@/lib/frontier";
+import type { StudyRow } from "@/lib/study104";
+import { study104Views } from "@/lib/study104-views";
+
+interface Props { rows: StudyRow[]; page?: boolean }
+const { rows } = Astro.props;
+const path = "/completion/104";
+const tasks = rows[0]?.attempts ?? [];
+// Send only the per-model totals needed for filtering and sorting to the browser.
+const views = study104Views(rows).map(({ rows, ...group }) => ({
+  ...group, scores: rows.map(({ id, passed, rank, median, costPerPass, rate }) => ({
+    id, passed, rank, median, cost: costPerPass, usd: money(costPerPass), percent: (100 * rate).toFixed(1) + "%",
+  })),
+}));
+const initial = views[0].scores;
+const categories = views.filter(v => v.kind === "category");
+const processes = views.filter(v => v.kind === "process");
+const models = new Map(rows.map(r => [r.id, r]));
+---
+{rows.length > 0 && <section id="study-104" class="nums" data-study-ranking data-views={JSON.stringify(views)} aria-label="104-task study">
+  <header>
+    <h2>Model rankings</h2>
+    <div class="actions">
+      <button type="button" data-study-share hidden title="Copy a link to these rankings"><Icon name="share" /><span aria-live="polite">Share</span></button>
+      <input type="url" data-study-link readonly hidden aria-label="Copy the link to these rankings" />
+      <EmbedChart path={path + "#study-104"} src="/study-104.png" alt="Business Bench completion, time and cost per pass across 104 tasks" />
+      <a data-download="csv" href="/study-104.csv" download="business-bench-study-104.csv" title="Download attempts as CSV"><Icon name="download" />CSV</a>
+      <a data-download="png" class="primary" href="/study-104.png" download="business-bench-study-104.png" title="Download chart as PNG"><Icon name="download" /><span class="wide">Download chart</span><span class="small">PNG</span></a>
+    </div>
+  </header>
+  <p class="intro">Each model had one reply per task, no tools and up to 32,768 output tokens. Only answers that passed every required check counted.</p>
+  <div class="controls" hidden>
+    <div role="group" aria-label="Filter by business process">
+      {[views[0], ...processes].map(v => <button type="button" data-process={v.id} data-category={v.id} aria-pressed={v.id === "all"}>{v.label} <span>{v.n}</span></button>)}
+      <select data-file-category aria-label="Filter by file category">
+        <option value="all">File category</option>
+        {categories.map(v => <option value={v.id}>{v.label} ({v.n})</option>)}
+      </select>
+    </div>
+    <select data-study-category aria-label="Filter by business process or file category">
+      <option value="all">All tasks ({tasks.length})</option>
+      <optgroup label="Business process">
+        {processes.map(v => <option value={v.id}>{v.label} ({v.n})</option>)}
+      </optgroup>
+      <optgroup label="File category">
+        {categories.map(v => <option value={v.id}>{v.label} ({v.n})</option>)}
+      </optgroup>
+    </select>
+    {rows.some(r => r.open) && <label><input type="checkbox" data-open /> Open weights only</label>}
+  </div>
+  <div class="results">
+    <table>
+      <caption class="sr">Models ranked by tasks passed. Equal counts share a rank.</caption>
+      <thead><tr>
+        <th scope="col">#</th>
+        <th scope="col">Model</th>
+        <th scope="col" aria-sort="descending"><button type="button" data-order="passed" disabled>Completion <span aria-hidden="true">↓</span></button></th>
+        <th scope="col" class="wide">Passed</th>
+        <th scope="col"><button type="button" data-order="median" aria-label="Median time" disabled><span class="wide">Median time</span><span class="small">Time</span> <span aria-hidden="true">↕</span></button></th>
+        <th scope="col"><button type="button" data-order="cost" aria-label="Cost per pass" disabled>Cost<span class="wide"> per pass</span><span class="small">/pass</span> <span aria-hidden="true">↕</span></button></th>
+      </tr></thead>
+      <tbody>
+        {initial.map(m => {
+          const model = models.get(m.id)!;
+          return <tr data-model={m.id} data-open-weight={String(model.open)} class:list={{ first: m.rank === 1 }}>
+            <td>{m.rank}</td>
+            <th scope="row"><a href={path + "#model-" + m.id}>{model.name}</a></th>
+            <td><div class="rate">
+              <span class="track" aria-hidden="true"><i style={{ width: m.percent }}></i></span>
+              <strong>{m.percent}</strong>
+              <span class="small" data-count>{m.passed}/{tasks.length}</span>
+            </div></td>
+            <td class="wide" data-count>{m.passed}/{tasks.length}</td>
+            <td>{m.median.toFixed(1)} s</td>
+            <td>{m.usd}</td>
+          </tr>;
+        })}
+      </tbody>
+    </table>
+  </div>
+  <p class="scope" aria-live="polite"></p>
+  <footer>
+    <p>Ties share a rank. Median time includes failures. Cost per pass divides OpenRouter charges for all attempts by tasks passed. Cache use varied.</p>
+    <nav aria-label="Study links">
+      <a href="/completion/104#head-to-head">Compare two models →</a>
+      <a href="/completion">Eight-task pilot →</a>
+    </nav>
+  </footer>
+</section>}
+
+<script>
+  type Metric = "passed" | "median" | "cost";
+  interface Score { id: string; rank: number; passed: number; median: number; cost: number | null; usd: string; percent: string }
+  interface View { id: string; label: string; kind: "all" | "process" | "category"; n: number; scores: Score[] }
+  for (const board of document.querySelectorAll<HTMLElement>("[data-study-ranking]")) {
+    const views: View[] = JSON.parse(board.dataset.views!);
+    const tbody = board.querySelector("tbody")!;
+    const rows = new Map(Array.from(tbody.rows, row => [row.dataset.model!, row]));
+    const tabs = board.querySelectorAll<HTMLButtonElement>("button[data-process]");
+    const files = board.querySelector<HTMLSelectElement>("[data-file-category]")!;
+    const select = board.querySelector<HTMLSelectElement>("[data-study-category]")!;
+    const open = board.querySelector<HTMLInputElement>("[data-open]");
+    const sorts = board.querySelectorAll<HTMLButtonElement>("button[data-order]");
+    const scope = board.querySelector<HTMLElement>(".scope")!;
+    const share = board.querySelector<HTMLButtonElement>("[data-study-share]")!;
+    const input = board.querySelector<HTMLInputElement>("[data-study-link]")!;
+    const downloads = board.querySelectorAll<HTMLAnchorElement>("a[data-download]");
+    const embed = board.querySelector<HTMLTextAreaElement>("[data-embed-code]")!;
+    const template = document.createElement("template");
+    template.innerHTML = embed.defaultValue;
+    const anchor = template.content.querySelector("a")!;
+    const image = template.content.querySelector("img")!;
+    const origin = new URL(anchor.href).origin;
+    const params = new URL(location.href).searchParams;
+    select.value = views.find(v => v.kind !== "all" && v.id === params.get(v.kind))?.id ?? "all";
+    if (open) open.checked = params.get("weights") === "open";
+    const raw = params.get("order") ?? "";
+    const sort = /^-?(passed|median|cost)$/.test(raw) ? raw : "-passed";
+    let key = sort.replace(/^-/, "") as Metric;
+    let ascending = !sort.startsWith("-");
+
+    function render() {
+      const view = views.find(v => v.id === select.value)!;
+      files.value = view.kind === "category" ? view.id : "all";
+      for (const b of tabs) b.setAttribute("aria-pressed", String(b.dataset.process === view.id));
+      for (const b of sorts) {
+        const active = b.dataset.order === key;
+        if (active) b.closest("th")!.setAttribute("aria-sort", ascending ? "ascending" : "descending");
+        else b.closest("th")!.removeAttribute("aria-sort");
+        b.lastElementChild!.textContent = active ? ascending ? "↑" : "↓" : "↕";
+      }
+      // Every sort starts in input order. Missing costs always come last.
+      const scores = [...view.scores].sort((a,b) => {
+        const x = a[key], y = b[key];
+        if (x === null || y === null) return Number(x === null) - Number(y === null);
+        return (x - y) * (ascending ? 1 : -1);
+      });
+      for (const m of scores) {
+        const row = rows.get(m.id)!;
+        row.hidden = !!open?.checked && row.dataset.openWeight !== "true";
+        row.classList.toggle("first", m.rank === 1);
+        row.cells[0].textContent = String(m.rank);
+        row.querySelector("strong")!.textContent = m.percent;
+        row.querySelector("i")!.style.width = m.percent;
+        for (const count of row.querySelectorAll("[data-count]")) count.textContent = m.passed + "/" + view.n;
+        row.cells[4].textContent = m.median.toFixed(1) + " s";
+        row.cells[5].textContent = m.usd;
+        tbody.append(row);
+      }
+      scope.textContent = [
+        view.n === 1 ? "This category covers just one task. Its results cannot establish a general ranking." : "",
+        open?.checked ? "Ranks include models hidden by the filter." : "",
+        scores.some(m => m.cost === null && !rows.get(m.id)!.hidden) ? "A dash means the model passed no tasks." : "",
+      ].filter(Boolean).join(" ");
+      const url = new URL(location.href);
+      const shared = new URL("/completion/104#study-104", location.origin);
+      for (const target of [url, shared]) {
+        const p = target.searchParams;
+        for (const kind of ["process", "category"]) {
+          if (view.kind === kind) p.set(kind, view.id); else p.delete(kind);
+        }
+        if (open?.checked) p.set("weights", "open"); else p.delete("weights");
+        if (key !== "passed" || ascending) p.set("order", (ascending ? "" : "-") + key); else p.delete("order");
+      }
+      if (url.href !== location.href) history.replaceState(history.state, "", url);
+      input.value = shared.href;
+      const asset = view.id + (open?.checked ? "-open" : "");
+      const base = asset === "all" ? "/study-104" : "/study-104/views/" + asset;
+      for (const link of downloads) {
+        const ext = "." + link.dataset.download;
+        link.href = base + ext;
+        link.download = "business-bench-study-104" + (asset === "all" ? "" : "-" + asset) + ext;
+      }
+      anchor.href = origin + shared.pathname + shared.search + shared.hash;
+      image.src = origin + base + ".png";
+      image.alt = "Business Bench completion, time and cost per pass · " + view.label +
+        " (" + view.n + (view.n === 1 ? " task)" : " tasks)") + (open?.checked ? " · Open weights" : "");
+      embed.value = template.innerHTML;
+    }
+
+    for (const b of tabs) b.onclick = () => { select.value = b.dataset.process!; render(); };
+    files.onchange = () => { select.value = files.value; render(); };
+    select.onchange = render;
+    if (open) open.onchange = render;
+    for (const b of sorts) {
+      b.disabled = false;
+      b.onclick = () => {
+        const next = b.dataset.order as Metric;
+        ascending = next === key ? !ascending : next !== "passed";
+        key = next;
+        render();
+      };
+    }
+    let timer: number;
+    share.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(input.value);
+        const label = share.querySelector("span")!;
+        label.textContent = "Copied";
+        clearTimeout(timer);
+        timer = window.setTimeout(() => { label.textContent = "Share"; }, 2200);
+      } catch {
+        input.hidden = false;
+        input.focus();
+        input.select();
+      }
+    };
+    input.onblur = () => { input.hidden = true; };
+    input.onkeydown = event => { if (event.key === "Escape") share.focus(); };
+    render();
+    share.hidden = false;
+    board.querySelector<HTMLElement>(".controls")!.hidden = false;
+  }
+</script>
+
+<style>
+  #study-104 { --purple:#5d39bd; padding:26px 0; border-bottom:1px solid var(--line); }
+  [hidden], .small, [data-study-category] { display:none!important; }
+  header, footer, .controls, .controls div, .actions, nav { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
+  header, footer, .controls { justify-content:space-between; }
+  h2 { margin:0; padding:0; border:0; font:500 clamp(26px,3vw,38px)/1.1 var(--serif); letter-spacing:-.043em; }
+  #study-104 .intro { max-width:none; font-size:15px; margin:10px 0 14px; color:var(--ink-2); }
+  button { padding:0; font:inherit; background:none; border:0; color:inherit; cursor:pointer; }
+  button:disabled { cursor:default; }
+  .actions { gap:8px; margin:0; }
+  .actions a, .actions button { display:flex; align-items:center; gap:7px; padding:9px 13px; border:1px solid var(--line); border-radius:8px; font:550 13px/1.55 var(--sans); color:#303b51; }
+  .actions a:hover, .actions button:hover { background:#f4f6fa; text-decoration:none; }
+  .actions .primary { background:#191f2b; border-color:#191f2b; color:white; }
+  .actions .primary:hover { background:#35425a; }
+  .actions input { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); width:min(540px,92vw); z-index:20; border:1px solid var(--line); padding:12px; background:white; border-radius:8px; }
+  .controls { margin-bottom:12px; color:var(--ink-2); font-size:13px; font-weight:550; gap:7px; }
+  .controls div { gap:3px; }
+  .controls button { padding:7px 9px; border-radius:6px; }
+  .controls button:hover { background:#f3f4f6; }
+  .controls button[aria-pressed=true] { color:var(--purple); background:#eee9ff; }
+  .controls button span { font-size:11px; margin-left:2px; }
+  .controls select { padding:8px; border:1px solid var(--line); border-radius:7px; font:inherit; background:white; color:var(--purple); cursor:pointer; }
+  [data-file-category] { margin-left:5px; }
+  [data-file-category]:has(option[value="all"]:checked) { color:var(--ink-2); }
+  .controls label { display:flex; align-items:center; gap:7px; cursor:pointer; padding:6px 0; }
+  .controls input { accent-color:var(--purple); margin:0; width:15px; height:15px; }
+  .results { border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  table { width:100%; table-layout:fixed; border-collapse:collapse; }
+  th, td { padding:12px; text-align:left; font-size:16px; font-weight:500; }
+  thead th { padding-block:0; background:#f6f7fa; color:var(--ink-2); font-size:13px; font-weight:550; }
+  thead button { padding:12px 0; white-space:nowrap; }
+  thead button:focus-visible { outline-offset:-1px; }
+  thead th[aria-sort], thead button:hover, .first { color:var(--purple); }
+  thead th:first-child { width:5%; }
+  thead th:nth-child(2) { width:26%; }
+  thead th:nth-child(4) { width:11%; }
+  thead th:nth-child(5) { width:14%; }
+  thead th:nth-child(6) { width:15%; }
+  tr > :first-child, tr > :nth-child(4) { text-align:center; }
+  tr > :nth-last-child(-n+2) { text-align:right; white-space:nowrap; }
+  tr > :last-child { padding-right:20px; }
+  tbody tr { border-top:1px solid var(--line); }
+  .first { background:#f6f4ff; }
+  tbody tr:hover { background:#f1f4fb; }
+  tbody th a { font-weight:600; color:inherit; letter-spacing:-.02em; }
+  .rate { display:flex; align-items:center; gap:9px; }
+  .track { flex:1; background:#e8edf5; height:15px; border-radius:4px; overflow:hidden; }
+  .track i { display:block; height:100%; background:#8599b9; border-radius:inherit; }
+  .first .track i { background:#6945cd; }
+  strong { min-width:65px; text-align:right; font-weight:650; }
+  footer, .scope { color:var(--ink-2); font-size:13px; margin:12px 0 0; }
+  footer p { flex:1 1 480px; max-width:795px; margin:0; }
+  nav { font-weight:550; gap:6px 18px; }
+  .scope:empty { display:none; }
+  @media(max-width:1000px) {
+    th, td { font-size:14px; padding:12px 7px; }
+    tr > :last-child { padding-right:10px; }
+    .controls div { display:none; }
+    .controls [data-study-category] { display:block!important; max-width:54%; }
+  }
+  @media(max-width:820px) {
+    #study-104 { padding:24px 0; }
+    #study-104 .intro { font-size:14px; margin:12px 0; }
+    .wide { display:none; }
+    .small { display:inline!important; }
+    .controls, footer { font-size:12px; gap:8px; }
+    th, td { padding:10px 4px; font-size:13px; line-height:1.4; }
+    thead th { font-size:11px; }
+    thead th:first-child { width:6%; }
+    thead th:nth-child(2) { width:30%; }
+    thead th:nth-child(5) { width:16%; }
+    thead th:nth-child(6) { width:22%; }
+    tr > :last-child { padding-right:7px; }
+    .rate { display:grid; gap:2px; }
+    .track { height:6px; border-radius:2px; }
+    .rate .small { color:var(--ink-2); font-size:11px; }
+    strong { min-width:0; text-align:left; }
+  }
+  @media(max-width:460px) {
+    .actions { gap:5px; }
+    .actions a, .actions button { padding:9px 8px; font-size:12px; }
+    .actions :global(svg) { display:none; }
+    th, td { font-size:12px; padding-inline:3px; }
+    thead th { font-size:10px; }
+  }
+  @media(max-width:370px) {
+    thead th { font-size:9px; }
+    tbody td, tbody th { font-size:11px; }
+    .controls { font-size:11px; }
+  }
+</style>

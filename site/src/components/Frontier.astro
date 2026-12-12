@@ -20,7 +20,7 @@ const metrics = views.map(({id,label,rows})=>({id,label,rows:rows.map(row=>({
 <section id="completion" class="nums" aria-label="Frontier model task rankings" data-views={JSON.stringify(metrics)} data-limit={limit} data-asset={asset} data-path={path} data-filter-prefix={filterPrefix}>
   <div class="title">
     <div>
-      <div class="date">{original?"Original study":"Latest study"} <span>·</span> {frontierDate}</div>
+      <div class="date">{original?"Eight-task pilot":"Eight-task follow-up"} <span>·</span> {frontierDate}</div>
       <Heading>AI task completion rankings</Heading>
     </div>
     <div class="actions">
@@ -30,6 +30,7 @@ const metrics = views.map(({id,label,rows})=>({id,label,rows:rows.map(row=>({
       <a class="primary" href={`/${asset}.png`} download={`business-bench-${asset}.png`}><Icon name="download"/> <span class="wide">Download chart</span><span class="small">PNG</span></a>
     </div>
   </div>
+  <p class="intro"><a href="/completion/104">See the new 104-task ranking →</a></p>
   <p class="intro">Models had one response per task and no tools. We ranked them by how many of the eight files passed every check.</p>
   <nav class="study-switch" aria-label="Choose output limit">
     <div>

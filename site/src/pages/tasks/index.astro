@@ -14,6 +14,7 @@ const areas = new Map(processGroups.flatMap(g => g.taskIds.map(id => [id, g] as 
   <p class="meta">{desk.length} file tasks<span class="sep">·</span>{build.length} applications<span class="sep">·</span>{proc.length} ERP workflows</p>
   <h1>Business task library</h1>
   <p class="lede">Find a task to inspect the request, input files, checks and published results. To explore performance across tasks, <a href="/models">browse the models</a>.</p>
+  <p><strong>New case catalogue</strong> · <a href="/tasks/10000">Explore 10,000 synthetic cases across 153 workflow templates</a> and try a sample from each of seven business functions.</p>
   <nav slot="contents" class="toc" aria-label="On this page"><span class="toc-h">On this page</span><a href="#desk">File tasks</a>{CATEGORIES.map((category) => <a class="d3" href={`#${category.id}`}>{category.label}</a>)}<a href="#build">Application tasks</a><a href="#process">ERP workflows</a><a href="#authoring">Authoring and exposure</a></nav>
 
   <div class="task-filter" hidden>
