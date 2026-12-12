@@ -2,6 +2,17 @@ import { describe, expect, test } from "bun:test";
 import worker from "../worker.js";
 
 describe("canonical host redirects", () => {
+  test.each(["/tasks/10000", "/tasks/10000/", "/tasks/10000.html"])("moves %s to the case library in one hop", async path => {
+    for (const origin of ["https://businessbench.org", "http://www.businessbench.org"]) {
+      const query = "?process=finance&page=2";
+      const response = await worker.fetch(new Request(origin + path + query), {
+        ASSETS: { fetch() { throw new Error("Legacy paths must redirect"); } },
+      });
+      expect(response.status).toBe(308);
+      expect(response.headers.get("location")).toBe("https://businessbench.org/cases" + query);
+    }
+  });
+
   test.each([
     "http://businessbench.org",
     "http://www.businessbench.org",

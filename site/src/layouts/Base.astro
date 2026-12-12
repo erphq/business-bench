@@ -1,5 +1,6 @@
 ---
 import "@/styles/global.css";
+import study from "@/data/study104-display.json";
 import SiteSearch from "@/components/SiteSearch.astro";
 import Icon from "@/components/Icon.astro";
 import "@fontsource-variable/inter";
@@ -10,21 +11,21 @@ interface Props { title: string; description: string; path: string; jsonld?: obj
 const { title, description, path, preview, previewPath, jsonld = [], crumbs = [], noindex = false, ogType = "website" } = Astro.props;
 const leaderboard = path === "/" || path.startsWith("/compare/");
 const models = path === "/models" || path.startsWith("/models/") || path.startsWith("/vs/");
-const compare = leaderboard || models || path === "/tasks/10000" || path.startsWith("/completion") || path === "/research" || path === "/cost-calculator" || path === "/pricing";
+const compare = leaderboard || models || path === "/cases" || path.startsWith("/completion") || path === "/research" || path === "/cost-calculator" || path === "/pricing";
 const shareImage = SITE + (previewPath ?? (preview ? `/previews/${preview}.png` : "/og.png"));
 const imageAlt = previewPath ? title : preview ? `${title} – pass rates and median time per attempt` : "Business Bench – evaluating AI agents on business deliverables";
 const url = SITE + (path === "/" ? "/" : path);
 const nav = [
-  ["/", "Leaderboard"], ["/completion/104", "Task completion"], ["/research", "Research overview"], ["/pricing", "Model costs"], ["/models", "Models"], ["/cost-calculator", "Cost calculator"], ["/results", "Results by study"], ["/analysis", "Findings"], ["/tasks", "Tasks"], ["/tasks/10000", "10,000 cases"], ["/process", "Process track"], ["/methods", "Methods"],
+  ["/", "Leaderboard"], ["/completion/104", "Task completion"], ["/research", "Research overview"], ["/pricing", "Model costs"], ["/models", "Models"], ["/cost-calculator", "Cost calculator"], ["/results", "Results by study"], ["/analysis", "Findings"], ["/tasks", "Tasks"], ["/cases", "Case library"], ["/process", "Process track"], ["/methods", "Methods"],
   ["/paper", "Paper"], ["/reproduce", "Reproduce"], ["/audit", "Audit"], ["/roadmap", "Roadmap"],
 ];
-const current = (p: string) => (path === p || (p !== "/" && (p !== "/tasks" || path !== "/tasks/10000") && path.startsWith(p + "/"))) ? "page" : undefined;
+const current = (p: string) => (path === p || (p !== "/" && path.startsWith(p + "/"))) ? "page" : undefined;
 const breadcrumbLd = crumbs.length ? [{
   "@context": "https://schema.org", "@type": "BreadcrumbList",
   itemListElement: [{ name: "Business Bench", path: "/" }, ...crumbs].map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.name, item: SITE + (c.path === "/" ? "/" : c.path) })),
 }] : [];
 const ld = [...jsonld, ...breadcrumbLd];
-const fullTitle = title === "Business Bench" ? "Business Bench | The economics of AI task completion" : `${title} | Business Bench`;
+const fullTitle = title === "Business Bench" ? "Business Bench | " + study.title : `${title} | Business Bench`;
 ---
 <!doctype html>
 <html lang="en">
@@ -72,12 +73,12 @@ const fullTitle = title === "Business Bench" ? "Business Bench | The economics o
         <a href="/models" aria-current={models ? "page" : undefined}>Models</a>
         <a href="/pricing" aria-current={path==="/cost-calculator" ? "page" : current("/pricing")}>Costs</a>
         <a href="/tasks" aria-current={path.startsWith("/build/")?"page":current("/tasks")}>Tasks</a>
-        <a href="/tasks/10000" aria-current={current("/tasks/10000")}>10,000 cases</a>
+        <a href="/cases" aria-current={current("/cases")}>Case library</a>
         <a href="/compare/erp" aria-current={path.startsWith("/compare/erp") || path.startsWith("/process") ? "page" : undefined}>ERP pilot</a>
         <details class="popover">
           <summary>Research <Icon name="down" size={14}/></summary>
           <div>
-            {nav.filter(([p]) => !["/", "/models", "/tasks", "/pricing", "/tasks/10000"].includes(p)).map(([p, name]) => <a href={p} aria-current={current(p)}>{name}</a>)}
+            {nav.filter(([p]) => !["/", "/models", "/tasks", "/pricing", "/cases"].includes(p)).map(([p, name]) => <a href={p} aria-current={current(p)}>{name}</a>)}
             <a href="/#compare">Agent archive</a>
           </div>
         </details>
@@ -130,7 +131,7 @@ const fullTitle = title === "Business Bench" ? "Business Bench | The economics o
 <footer class="site-foot">
   <div class="wrap">
     <nav class="quick" aria-label="Benchmark links">
-      <a href="/completion/104">Completion rankings</a><a href="/models#profiles">Model profiles</a><a href="/pricing">Cost per pass</a><a href="/tasks/10000">10,000 cases</a>
+      <a href="/completion/104">Completion rankings</a><a href="/models#profiles">Model profiles</a><a href="/pricing">Cost per pass</a><a href="/cases">Case library</a>
       <a href="/study-104.csv" download>Results CSV</a><a href="/study-104.json" download>Attempt data</a>
     </nav>
     <nav aria-label="Reference links">

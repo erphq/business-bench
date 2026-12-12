@@ -70,7 +70,7 @@ const chargeback = pilotTasks.findIndex(t=>t.id==="chargeback-tracker");
       <p>Each model got one attempt per task without tools. We checked all required files together. One extra success moves a model by just under one percentage point, and a single run cannot tell us whether a small lead will hold. See the <a href="/completion/104#protocol">protocol</a> or download the <a href="/study-104.csv" download>attempt records</a>.</p>
       <h2>Does the leader change by process?</h2>
       <p>Gemini 4 Neon completed <a href="/completion/104?process=accounting#study-104">{processScore("neon","Accounting")} accounting tasks</a>. Claude Fable 5.2 led <a href="/completion/104?process=hr#study-104">HR at {processScore("fable","HR")}</a>. Claude Sonnet 5.5 and DeepSeek V4.1 Flash 1017 each completed <a href="/completion/104?process=procurement#study-104">{processScore("sonnet","Procurement")} procurement tasks</a>.</p>
-      <p>The procurement result covers only six examples. To broaden the next study we built a <a href="/tasks/10000">catalogue of 10,000 synthetic cases</a> across seven business functions. The results above come from the 104 public file tasks.</p>
+      <p>The procurement result covers only six of the 104 public file tasks. The separate <a href="/cases">evaluation library</a> includes 1,111 synthetic procurement cases. No model scores are available for them yet.</p>
       <h2>What did the eight-task pilot show?</h2>
       <p>At a requested limit of 32,768 tokens, {leaders.length} of {extendedRows.length} models completed every task. Each model had one response per task, without tools, to deliver seven CSV files and one written document.</p>
       <h3>Which models completed every task?</h3>

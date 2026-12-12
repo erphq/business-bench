@@ -23,8 +23,9 @@ const desc = "Learn how Business Bench evaluates AI agents: task acceptance chec
   <h2 id="direct">Single-response task completion</h2>
   <p>For the <a href="/completion/104">11 December 2026 study</a>, we selected 104 of 187 public file tasks with named text outputs and readable inputs. We supplied spreadsheet cells and extracted PDF text to seven models. Each got one reply per task, no tools and a 32,768-token limit. The 728 attempts used the same frozen checks.</p>
   <p>Every requested file must pass. A cutoff or invalid file format fails the task and leaves its individual checks ungraded. We count all attempts in median time and total API cost, then divide cost by passes. <a href="/completion/104#protocol">Read the protocol</a> and the <a href="/completion/104#sensitivity">punctuation sensitivity check</a>.</p>
-  <h3>Separate 10,000-case collection</h3>
-  <p>The <a href="/tasks/10000#coverage">case catalogue</a> groups synthetic inputs into 153 workflow templates. We split by workflow family, reserving 7,978 cases for evaluation and 2,022 for development. Each reference answer passed. A blank workspace and a different case’s answer failed for each case. These controls test the checks. Model runs are pending.</p>
+  <h3>How we separate evaluation cases from development</h3>
+  <p>We assigned each workflow family to either development or evaluation. The <a href="/cases">evaluation library</a> contains 7,978 synthetic cases from 122 workflow templates across seven business functions. Cases from the same template can share instructions while the records change. The <a href="/cases#samples">seven practice downloads</a> come from development families.</p>
+  <p>For every evaluation case, the grader accepted the reference answer and rejected both a blank workspace and an answer from a different case. These checks test the grader. We have no model scores for these cases.</p>
   <h3>Eight-task pilot</h3>
   <p>In the pilot, each model received {pilotTasks.length} public tasks, with the input files supplied as text. The frozen scorer checks one reply per task without tools. Only models with a complete set of responses enter the rankings. Equal pass counts share a rank regardless of time or cost.</p>
   {frontierRows.length > 0 && <>

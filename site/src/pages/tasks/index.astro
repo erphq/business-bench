@@ -16,7 +16,7 @@ const study = new Map(studyRows[0].attempts.map(({task}, i) => [task, studyRows.
   <p class="meta">{desk.length} file tasks<span class="sep">·</span>{build.length} applications<span class="sep">·</span>{proc.length} ERP workflows</p>
   <h1>Business task library</h1>
   <p class="lede">Open a task to inspect the request, files, checks and results. The <a href="/completion/104">{studyDate} study</a> compares {studyRows.length} models on <a href="/tasks?study=104#desk">{study.size} file tasks</a>. Each task page shows the outcome, cost and time for each model we tested.</p>
-  <p><strong>New case catalogue</strong> · <a href="/tasks/10000">Explore 10,000 synthetic cases across 153 workflow templates</a> and try a sample from each of seven business functions.</p>
+  <p>The <a href="/cases">case library</a> covers 122 workflow templates. Try a sample from each of seven business functions.</p>
   <nav slot="contents" class="toc" aria-label="On this page"><span class="toc-h">On this page</span><a href="#desk">File tasks</a>{CATEGORIES.map((category) => <a class="d3" href={`#${category.id}`}>{category.label}</a>)}<a href="#build">Application tasks</a><a href="#process">ERP workflows</a><a href="#authoring">Authoring and exposure</a></nav>
 
   <div class="task-filter" hidden>

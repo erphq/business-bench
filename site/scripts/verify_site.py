@@ -250,7 +250,7 @@ def main():
             errors.append(f'Invalid dimensions for {name}')
     study_dir = DIST.parent.parent / 'studies/text104'
     hashes = json.loads((study_dir / 'study-104-hashes.json').read_text())
-    for asset in (study_dir/'frontier.cjs', DIST.parent/'src/data/study104.json', DIST/'study-104.png', DIST/'study-104-speed.png'):
+    for asset in (study_dir/'frontier.cjs', DIST.parent/'src/data/study104.json', DIST.parent/'src/data/study104-display.json', DIST/'study-104.png', DIST/'study-104-speed.png'):
         if hashes.get(asset.name) != sha256(asset.read_bytes()).hexdigest():
             errors.append(f'Stale 104-task publication, regenerate both charts and hashes for {asset.name}')
     for a,b in combinations(sorted(expected['cells']),2):

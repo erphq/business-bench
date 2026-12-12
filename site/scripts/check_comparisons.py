@@ -128,8 +128,8 @@ def check(browser, site, width):
     def check_study():
         chart = page.locator('#chart')
         ranking = page.locator('#study-104')
-        assert chart.locator('h2').inner_text() == 'The economics of AI task completion'
-        assert '7 models · 104 tasks · 728 attempts' in chart.locator('.kicker').inner_text()
+        assert chart.locator('h2').inner_text() == 'AI performance across business processes'
+        assert '7 models · 104 file tasks · 728 attempts' in chart.locator('.kicker').inner_text()
         points = json.loads(chart.get_attribute('data-frontier'))
         chart_sizes = {p['tasks'] for p in points}
         assert chart_sizes == {CHART_TASKS}, f'Expected {CHART_TASKS} tasks on #chart, found {chart_sizes}'
@@ -332,24 +332,50 @@ def check(browser, site, width):
         assert pair.locator('[data-pair-png]').get_attribute('href') == '/study-104/pairs/astra-vs-neon.png'
         article_link.click()
         check_neon_astra()
-        visit('/tasks/10000')
+        header = page.locator('header.site-head')
+        if mobile:
+            header.locator('summary[aria-label="Navigation"]').click()
+        library = header.locator('a[href="/cases"]:visible')
+        assert library.inner_text() == 'Case library'
+        library.click()
+        page.wait_for_url('**/cases')
+        assert page.inner_text('h1') == 'Case library'
+        assert '7,978 synthetic evaluation cases' in page.inner_text('.catalogue header')
+        assert page.locator('footer a[href="/cases"]').inner_text() == 'Case library'
         assert page.locator('[data-sample]').count() == 7
         assert page.locator('tr[data-case]').count() == 20
-        assert len(list(csv.DictReader(io.StringIO(download('/case-index.csv').decode())))) == 10000
+        records = list(csv.DictReader(io.StringIO(download('/case-index.csv').decode())))
+        assert len(records) == len({r['case_id'] for r in records}) == 7978
+        assert {r['split'] for r in records} == {'evaluation'}
+        assert len({r['workflow'] for r in records}) == 122
+        assert page.locator('#case-split').count() == 0
+        assert page.locator('.coverage tfoot td').all_text_contents() == ['122', '7,978']
+        with page.expect_download() as event:
+            page.locator('#case-export').click()
+        assert list(csv.DictReader(io.StringIO(event.value.path().read_text()))) == records
         page.select_option('#case-process', 'accounting')
-        assert '1,429' in page.locator('#case-count').inner_text()
+        assert '1,143' in page.locator('#case-count').inner_text()
         page.locator('[data-next]').first.click()
         assert page.locator('#case-page').input_value() == '2'
-        page.locator('#case-reset').click()
-        page.select_option('#case-split', 'development')
         with page.expect_download() as event:
             page.locator('#case-export').click()
         data = list(csv.DictReader(io.StringIO(event.value.path().read_text())))
-        assert len(data) == 2022 and {r['split'] for r in data} == {'development'}
+        assert data == [r for r in records if r['domain'] == 'Accounting']
+        page.locator('#case-reset').click()
+        assert page.locator('#case-count').inner_text() == '1–20 of 7,978 cases'
+        page.fill('#case-search', records[-1]['case_id'])
+        assert page.locator('tr[data-case]').count() == 1
+        assert page.locator('tr[data-case]').get_attribute('data-case') == records[-1]['case_id']
+        page.locator('#case-reset').click()
         sample = page.locator('[data-sample]').first
         sample.locator('summary').click()
         assert sample.locator('blockquote').is_visible()
         assert download(sample.locator('a[download]').get_attribute('href')).startswith(b'PK')
+        sample_id = sample.get_attribute('data-sample')
+        assert sample_id not in {r['case_id'] for r in records}
+        visit(f'/cases?q={sample_id}#cases')
+        assert sample.locator('blockquote').is_visible()
+        assert page.locator('#case-count').inner_text() == '1–20 of 7,978 cases'
         assert page.evaluate("document.body.scrollWidth <= innerWidth")
 
     def check_filters(count, prefix, limit):

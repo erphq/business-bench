@@ -1,4 +1,4 @@
-"""Check the public case index and the seven development-only ZIPs offline."""
+"""Check the evaluation-only case index and the seven separate development ZIPs offline."""
 import csv
 import json
 import re
@@ -28,20 +28,26 @@ def check_catalogue(dist: Path) -> list[str]:
             verify(next(reader) == "case_id,domain,workflow,title,split,inputs,required_checks".split(","),
                    "unexpected index columns")
             rows = list(reader)
-        expected = []
+        # The full catalogue is the source of truth for both the public split and the examples.
+        catalogue = []
         for cid, idx, files, checks in bank["cases"]:
             t = templates[idx]
-            expected.append([cid, t["domain"], t["id"], t["title"], t["split"], str(files), str(checks)])
-        verify(rows == expected, "CSV does not match the browser data")
-        lookup = {r[0]: r for r in rows}
-        verify(len(lookup) == len(rows) == 10000 and all(re.fullmatch("bb-[0-9a-f]{16}", k) for k in lookup),
+            catalogue.append([cid, t["domain"], t["id"], t["title"], t["split"], str(files), str(checks)])
+        lookup = {r[0]: r for r in catalogue}
+        verify(len(lookup) == len(catalogue) == 10000 and all(re.fullmatch("bb-[0-9a-f]{16}", k) for k in lookup),
                "invalid or duplicate case IDs")
-        verify(Counter(r[4] for r in rows) == {"evaluation": 7978, "development": 2022},
+        verify(Counter(r[4] for r in catalogue) == {"evaluation": 7978, "development": 2022},
                "incorrect development or holdout counts")
-        verify(Counter(r[2] for r in rows) == {t["id"]: t["count"] for t in templates},
+        verify(Counter(r[2] for r in catalogue) == {t["id"]: t["count"] for t in templates},
                "incorrect workflow counts")
-        verify(sum(int(r[5]) for r in rows) == 42135 and sum(int(r[6]) for r in rows) == 73530,
+        verify(sum(int(r[5]) for r in catalogue) == 42135 and sum(int(r[6]) for r in catalogue) == 73530,
                "incorrect file or check totals")
+        verify(rows == [r for r in catalogue if r[4] == "evaluation"],
+               "CSV does not match the evaluation cases in the catalogue")
+        verify(len(rows) == 7978 and len({r[2] for r in rows}) == 122
+               and sum(int(r[5]) for r in rows) == 34633 and sum(int(r[6]) for r in rows) == 59330,
+               "incorrect evaluation case, workflow, file or check totals")
+        # Validate the development ZIPs against their original records, never against the CSV.
         folder = dist / "case-samples"
         verify({p.name for p in folder.iterdir()} == {s["id"] + ".zip" for s in samples},
                "unexpected or missing sample files")

@@ -21,13 +21,13 @@ Offer one PNG per model, filtered charts and CSVs, and all 21 pair charts. Each 
 
 For [Neon vs Astra](https://businessbench.org/vs/gemini-4-neon-vs-gpt-6-3-astra), match all 104 task IDs, prompt hashes and required check counts. Group tasks by which models passed. Include failed attempts in each bill and compute the difference in microdollars before rounding. Divide the spending gap by the difference in passes to get the cost per additional success across the batch. Show each model’s own cost per pass separately. Publish the paired CSV, high-resolution chart and social preview from the same records.
 
-Use “The economics of AI task completion” on the study, homepage chart, link preview and main downloads. Display the number of models, tasks and attempts together. Each model profile at `/models/study/<id>` links to six comparisons and the attempt ledger. Each of the 187 file pages shows the December results or the exclusion reason recorded in the plan. Filter the task library with `/tasks?study=104#desk`.
+Use “AI performance across business processes” on the study, homepage chart, link preview and main downloads. Display the number of models, file tasks and attempts together. Use “Case library” for catalogue links in navigation. Keep the evaluation and development counts separate from measured model results. Each model profile at `/models/study/<id>` links to six comparisons and the attempt ledger. Each of the 187 file pages shows the December results or the exclusion reason recorded in the plan. Filter the task library with `/tasks?study=104#desk`.
 
 On `/pricing` and `/cost-calculator`, show measured cost per pass, completion and median time together. Multiply the unrounded cost per pass by the requested number of successes for the projection. Keep the rate card and September volume estimates separate. State how caching, failures and the task mix affect interpretation.
 
 ### Case catalogue
 
-Use [the catalogue](https://businessbench.org/tasks/10000) for the index of 10,000 generated cases from 153 workflow templates across seven processes. Publish only the index and seven reviewed development packages. Reserve the 7,978 evaluation cases and their answers. The 2,022 development cases use separate templates. There are no model scores for this collection.
+The [case library](https://businessbench.org/cases) lists only the 7,978 evaluation cases from 122 templates across seven processes. Apply the same selection to the page, coverage totals, public index and filtered downloads. Keep stable case and workflow IDs. Redirect old links from `/tasks/10000`. Exclude the 2,022 development cases and their templates from evaluation. Offer seven practice ZIPs separately. Keep evaluation files and answers private. There are no model scores for this collection.
 
 ### Eight-task pilot
 

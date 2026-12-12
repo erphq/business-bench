@@ -4,6 +4,7 @@ import { processGroups } from "@/lib/process-rankings";
 import { extendedRows, frontierRows } from "@/lib/frontier";
 import { pilotRows } from "@/lib/direct-pilot";
 import { rates } from "@/lib/pricing";
+import study from "@/data/study104-display.json";
 import { studyRows } from "@/lib/study104";
 import { neonAstraPath } from "@/lib/neon-astra";
 import { matchups } from "@/lib/matchups";
@@ -19,8 +20,8 @@ export function GET() {
   }
   const entries = [
     ["/", "Business Bench", "Leaderboard", "rankings performance speed time all file tasks"],
-    ["/tasks/10000", "10,000 business cases", "Tasks", "153 workflow templates catalogue synthetic development samples evaluation accounting finance sales HR inventory manufacturing procurement"],
-    ["/completion/104", "The economics of AI task completion", "Leaderboard", "104 business tasks "+studyRows.map(r=>r.name).join(" ")+" 32768 cost per pass time completion"],
+    ["/cases", "Case library", "Tasks", "7,978 7978 business cases 122 workflow templates catalogue synthetic samples evaluation accounting finance sales HR inventory manufacturing procurement"],
+    ["/completion/104", study.title, "Leaderboard", "104 business tasks "+studyRows.map(r=>r.name).join(" ")+" 32768 cost per pass time completion"],
     ["/completion", "Eight-task pilot · 32,768 tokens", "Leaderboard", extendedRows.map(r=>r.name).join(" ")+" 32768 rankings cost time"],
     ["/completion/8192", "AI task completion · 8,192 tokens", "Leaderboard", frontierRows.map(r=>r.name).join(" ")+" 8192 rankings cost time"],
     ["/research", "Frontier model research", "Research", "Claude Fable 5.2 Gemini 4 Neon GPT-6.3 agent open weight"],

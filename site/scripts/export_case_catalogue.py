@@ -1,4 +1,4 @@
-"""Build the public index and seven reviewed development examples from the local bank.
+"""Build the evaluation-only public index, full internal catalogue and seven development examples.
 
 Run with python3 site/scripts/export_case_catalogue.py [bank_directory].
 The only archive members opened are the seven listed development packages.
@@ -78,9 +78,6 @@ def export(root):
     ids = set()
     by_template = Counter()
     checks = Counter()
-    index = io.StringIO(newline="")
-    writer = csv.writer(index, lineterminator="\n")
-    writer.writerow(FIELDS)
     for record in read_csv(root / "business-bench-10000-index.csv"):
         cid = record["case_id"]
         check(re.fullmatch(r"bb-[0-9a-f]{16}", cid) and cid not in ids, "Invalid case ID")
@@ -97,8 +94,6 @@ def export(root):
         cases.append((cid, number, inputs, required))
         by_template[number] += 1
         checks[number] += required
-        writer.writerow((cid, template["domain"], template["id"], template["title"],
-                         template["split"], inputs, required))
     for i, template in enumerate(templates):
         check(by_template[i] == template["count"] and checks[i] == int(workflows[i]["required_checks"]),
               "Inconsistent counts for " + template["id"])
@@ -107,6 +102,17 @@ def export(root):
     split = Counter(templates[i]["split"] for _, i, _, _ in cases)
     check(split == totals["by_split"] == {"development": 2022, "evaluation": 7978}
           and Counter(t["split"] for t in templates) == totals["template_splits"], "Unexpected split")
+    # Preserve original IDs, template numbers and source order in the internal catalogue.
+    evaluation = [r for r in cases if templates[r[1]]["split"] == "evaluation"]
+    check(len({r[1] for r in evaluation}) == 122 and sum(r[2] for r in evaluation) == 34633
+          and sum(r[3] for r in evaluation) == 59330, "Unexpected evaluation totals")
+    index = io.StringIO(newline="")
+    writer = csv.writer(index, lineterminator="\n")
+    writer.writerow(FIELDS)
+    for cid, number, inputs, required in evaluation:
+        template = templates[number]
+        writer.writerow((cid, template["domain"], template["id"], template["title"],
+                         template["split"], inputs, required))
     development = {r["case_id"]: (r["domain"], r["workflow"]) for r in read_csv(source / "development-order.csv")}
     lookup = {row[0]: row for row in cases}
     samples, packages = [], {}
@@ -119,14 +125,15 @@ def export(root):
                   "Refusing to export non-development case")
             packages[cid], request, filenames = sample_zip(archive, cid, inputs)
             samples.append(dict(id=cid, template=i, request=request, files=filenames, checks=required))
-    public_data = dict(cases=cases, templates=templates, samples=samples, requests=865)
+    catalogue = dict(cases=cases, templates=templates, samples=samples, requests=865)
     (PUBLIC / "case-samples").mkdir(exist_ok=True)
     for cid, data in packages.items():
         (PUBLIC / "case-samples" / (cid + ".zip")).write_bytes(data)
     (PUBLIC / "case-index.csv").write_bytes(index.getvalue().encode("utf-8"))
     (SITE / "src/data/case-catalogue.json").write_text(
-        json.dumps(public_data, separators=(",", ":"), ensure_ascii=False) + "\n", encoding="utf-8")
-    print(len(cases), "cases,", len(templates), "templates,", len(samples), "development ZIPs")
+        json.dumps(catalogue, separators=(",", ":"), ensure_ascii=False) + "\n", encoding="utf-8")
+    print(len(evaluation), "evaluation cases in the CSV,", len(cases), "cases in the catalogue,",
+          len(samples), "development ZIPs")
 
 
 if __name__ == "__main__":

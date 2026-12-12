@@ -3,9 +3,10 @@ export default {
     const url = new URL(request.url);
     const publicHost = url.hostname === "businessbench.org" || url.hostname === "www.businessbench.org";
 
-    // Consolidate HTTP and www before static assets can serve duplicate pages.
-    // Restrict the rule to production hosts so local previews stay accessible.
-    if (publicHost && (url.protocol !== "https:" || url.hostname !== "businessbench.org")) {
+    // Resolve old case bookmarks and host aliases in one hop, retaining filters.
+    const legacyCases = ["/tasks/10000", "/tasks/10000/", "/tasks/10000.html"].includes(url.pathname);
+    if (publicHost && (legacyCases || url.protocol !== "https:" || url.hostname !== "businessbench.org")) {
+      if (legacyCases) url.pathname = "/cases";
       url.protocol = "https:";
       url.hostname = "businessbench.org";
       url.port = "";

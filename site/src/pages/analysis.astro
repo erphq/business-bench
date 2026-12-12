@@ -57,7 +57,7 @@ const desc = "See where December task outcomes differ across models and what the
   </table></div>
   <p><strong>{sonnet.name} passed {recovered} of those {misses.length} tasks.</strong> Between them, the two models had a passing answer for {neon.passed + recovered} of {taskCount} tasks. Selecting the right answer would require knowing which output passed. We did not test a system that could make that choice in advance. <a href="/study-104/pairs/neon-vs-sonnet.png" download>Download the matchup</a>.</p>
   <p>One result depended on punctuation. On DeepSeek’s refund letter, changing a curly apostrophe to a straight one let the grader recognize a negation. The <a href="/completion/104#sensitivity">sensitivity check</a> shows why a one-task difference deserves scrutiny.</p>
-  <p>Would those differences persist with new records? The <a href="/tasks/10000">10,000 synthetic cases</a> offer a way to test that question. No model has been scored on them yet.</p>
+  <p>Would those differences persist with new records? The <a href="/cases">evaluation library</a> contains synthetic cases for testing how results change when the records vary. No model scores are available for those cases.</p>
 
   <h2 id="pilot">Earlier eight-task pilots</h2>
   <p>At <a href="/completion">32,768 tokens on {frontierDate}</a>, <strong>{extendedRows.filter(row => row.passed === pilotTasks.length).length} of {extendedRows.length} models</strong> passed every task. The <a href="/completion/8192">8,192-token study</a> covered a larger group, with {frontierRows.filter(row => row.passed === pilotTasks.length).length} of {frontierRows.length} models passing every task.</p>

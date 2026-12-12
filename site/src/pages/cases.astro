@@ -1,53 +1,42 @@
 ---
 import Base from "@/layouts/Base.astro";
 import Icon from "@/components/Icon.astro";
-import catalogue from "@/data/case-catalogue.json";
+import { templates, samples, cases, domains, coverage } from "@/lib/case-library";
 
-const { templates, samples, requests } = catalogue;
-const cases = catalogue.cases as [string, number, number, number][];
 const fmt = (n: number) => n.toLocaleString("en-US");
 const pageSize = 20;
-const domains = samples.map(s => templates[s.template].domain);
-const coverage = domains.map(domain => {
-  const group = templates.filter(t => t.domain === domain);
-  const count = group.reduce((n,t) => n + t.count, 0);
-  const development = group.filter(t => t.split === "development").reduce((n,t) => n + t.count, 0);
-  return { domain, templates: group.length, count, development, holdout: count - development };
-});
-const development = coverage.reduce((n,g) => n + g.development, 0);
-const devTemplates = templates.filter(t => t.split === "development").length;
 const files = cases.reduce((n,c) => n + c[2], 0);
 const checks = cases.reduce((n,c) => n + c[3], 0);
-const path = "/tasks/10000";
-const description = "Browse 10,000 synthetic cases from 153 workflow templates across seven business functions. Download the case index or try seven development examples.";
+const path = "/cases";
+const description = `Browse ${fmt(cases.length)} synthetic evaluation cases across ${domains.length} business functions. Download the case index or try a separate example for each process.`;
 const browserData = JSON.stringify({ templates, cases, pageSize }).replaceAll("<", "\\u003c");
 ---
-<Base title="10,000 business process cases" {description} {path} crumbs={[{ name: "Tasks", path: "/tasks" }, { name: "Case catalogue", path }]}>
+<Base title="Business process case library" {description} {path} crumbs={[{ name: "Tasks", path: "/tasks" }, { name: "Case library", path }]}>
   <nav slot="contents" class="toc" aria-label="On this page">
     <span class="toc-h">On this page</span>
     <a href="#cases">Case index</a>
     <a href="#samples">Try a case</a>
-    <a href="#coverage">Coverage and splits</a>
+    <a href="#coverage">Coverage by process</a>
   </nav>
   <div class="catalogue nums" data-case-catalogue>
     <header>
-      <div class="kicker"><a href="/tasks">Business task library</a> <span> / </span> Case catalogue</div>
-      <h1>10,000 business process cases</h1>
-      <p>Explore {fmt(cases.length)} synthetic cases across seven business functions. The {templates.length} workflow templates use {requests} distinct requests. Cases can share instructions while the source records and correct answers change.</p>
+      <div class="kicker"><a href="/tasks">Tasks</a> <span> / </span> Business processes</div>
+      <h1>Case library</h1>
+      <p>Explore how businesses reconcile bank statements, calculate sales commissions and close manufacturing jobs. The library contains {fmt(cases.length)} synthetic evaluation cases built from {templates.length} workflow templates across seven business functions.</p>
       <p class="case-status">No model scores are available for this collection. <a href="/completion/104">See results from the separate 104-task study →</a></p>
       <nav class="case-links" aria-label="Catalogue resources">
-        <a class="action primary" href="/case-index.csv" download="business-bench-case-index.csv"><Icon name="download" /> Download full index <span>CSV</span></a>
-        <a class="action" href="#samples">Try a development case ↓</a>
+        <a class="action primary" href="/case-index.csv" download="business-bench-case-index.csv"><Icon name="download" /> Download index <span>CSV</span></a>
+        <a class="action" href="#samples">Try a sample ↓</a>
         <a href="#coverage">Coverage by process ↓</a>
       </nav>
     </header>
 
     <section id="cases" aria-labelledby="cases-title">
       <div class="heading">
-        <h2 id="cases-title">Case index</h2>
-        <button class="action" type="button" id="case-export" hidden><Icon name="download" /> Export results <span>CSV</span></button>
+        <h2 id="cases-title">Evaluation cases</h2>
+        <button class="action" type="button" id="case-export" hidden><Icon name="download" /> Export cases <span>CSV</span></button>
       </div>
-      <p>Each row lists one case. You can download seven development examples below. We withhold the evaluation packages and answer keys. Some templates reuse instructions from public tasks.</p>
+      <p>Search by workflow or case ID to see how many files and checks each case has. We keep the evaluation files and answer keys private.</p>
       <div id="case-filters" hidden>
         <label>Search cases<input id="case-search" type="search" placeholder="Case ID or keyword" autocomplete="off" /></label>
         <label>Process<select id="case-process">
@@ -57,11 +46,6 @@ const browserData = JSON.stringify({ templates, cases, pageSize }).replaceAll("<
         <label>Template<select id="case-template">
           <option value="">All templates</option>
           {templates.map(t => <option value={t.id}>{t.id}</option>)}
-        </select></label>
-        <label>Split<select id="case-split">
-          <option value="">Both splits</option>
-          <option value="development">Development</option>
-          <option value="evaluation">Holdout</option>
         </select></label>
       </div>
       <div class="paging">
@@ -78,7 +62,7 @@ const browserData = JSON.stringify({ templates, cases, pageSize }).replaceAll("<
         <table>
           <caption class="sr">Business process cases and their input file and required check counts</caption>
           <thead><tr>
-            <th scope="col">Workflow and case ID</th><th scope="col">Process</th><th scope="col">Split</th>
+            <th scope="col">Workflow and case ID</th><th scope="col">Process</th>
             <th scope="col" class="number">Files</th><th scope="col" class="number">Checks</th>
           </tr></thead>
           <tbody>
@@ -87,7 +71,6 @@ const browserData = JSON.stringify({ templates, cases, pageSize }).replaceAll("<
               return <tr data-case={id}>
                 <th scope="row"><strong>{t.title}</strong><div><a data-id href={path + "?q=" + id + "#cases"}>{id}</a> <span data-workflow>{t.id}</span></div></th>
                 <td>{t.domain}</td>
-                <td><span class="tag" data-split={t.split}>{t.split === "development" ? "Development" : "Holdout"}</span></td>
                 <td class="number" data-label="files">{files}</td>
                 <td class="number" data-label="checks">{checks}</td>
               </tr>;
@@ -104,57 +87,55 @@ const browserData = JSON.stringify({ templates, cases, pageSize }).replaceAll("<
     </section>
 
     <section id="samples" aria-labelledby="sample-title">
-      <h2 id="sample-title">Try a development case</h2>
-      <p>Choose a business function to read its request. Each ZIP includes <code>request.md</code> and a <code>workspace</code> folder with the input files. Unzip the package and give those files to the model or agent you want to try. The downloads omit answers and grading rules.</p>
+      <h2 id="sample-title">Try a sample</h2>
+      <p>These examples use separate workflows and are excluded from the evaluation set. Each ZIP includes <code>request.md</code> and a <code>workspace</code> folder with the input files. Unzip the package and give those files to the model or agent you want to try. The downloads omit answers and grading rules.</p>
       <div class="frame samples">
-        {samples.map(sample => {
-          const t = templates[sample.template];
-          return <div class="sample" data-sample={sample.id}>
+        {samples.map(sample =>
+          <div class="sample" id={sample.id} data-sample={sample.id}>
             <details name="sample">
-              <summary><span>{t.domain}</span><strong>{t.title}</strong><Icon name="down" /></summary>
+              <summary><span>{sample.domain}</span><strong>{sample.title}</strong><Icon name="down" /></summary>
               <div class="request">
-                <div class="details">Development · <a href={path + "?q=" + sample.id + "#cases"}>{sample.id}</a> · {sample.files.length} files · {sample.checks} required checks</div>
+                <div class="details">Sample · <a href={"#" + sample.id}>{sample.id}</a> · {sample.files.length} files · {sample.checks} required checks</div>
                 <blockquote>{sample.request}</blockquote>
                 <ul>{sample.files.map(name => <li><code>{name}</code></li>)}</ul>
               </div>
             </details>
-            <a class="action" href={"/case-samples/" + sample.id + ".zip"} download aria-label={"Download the " + t.domain + " development ZIP"}><Icon name="download" /> ZIP</a>
-          </div>;
-        })}
+            <a class="action" href={"/case-samples/" + sample.id + ".zip"} download aria-label={"Download the " + sample.domain + " sample ZIP"}><Icon name="download" /> ZIP</a>
+          </div>
+        )}
       </div>
     </section>
 
     <section id="coverage" aria-labelledby="coverage-title">
       <h2 id="coverage-title">Coverage by process</h2>
-      <p>We reserved {fmt(cases.length - development)} cases from {templates.length - devTemplates} templates for evaluation. The other {fmt(development)} cases from {devTemplates} templates support development. Related versions of a workflow stay in the same split.</p>
+      <p>Select a process to see its evaluation cases. Related variants of a workflow stay together so sample workflows never appear in the evaluation set.</p>
       <div class="frame">
         <table class="coverage">
-          <caption class="sr">Template and case counts by process and split</caption>
+          <caption class="sr">Evaluation templates and cases by process</caption>
           <thead><tr>
-            <th scope="col">Process</th><th scope="col">Templates</th><th scope="col"><span class="long">Development</span><abbr title="Development">Dev</abbr></th><th scope="col">Holdout</th><th scope="col">Total</th>
+            <th scope="col">Process</th><th scope="col">Templates</th><th scope="col">Cases</th>
           </tr></thead>
           <tbody>{coverage.map(g => <tr>
             <th scope="row"><a href={path + "?process=" + g.domain.toLowerCase() + "#cases"}>{g.domain}</a></th>
-            <td>{g.templates}</td><td>{fmt(g.development)}</td><td>{fmt(g.holdout)}</td><td>{fmt(g.count)}</td>
+            <td>{g.templates}</td><td>{fmt(g.count)}</td>
           </tr>)}</tbody>
-          <tfoot><tr><th scope="row">All processes</th><td>{templates.length}</td><td>{fmt(development)}</td><td>{fmt(cases.length-development)}</td><td>{fmt(cases.length)}</td></tr></tfoot>
+          <tfoot><tr><th scope="row">All processes</th><td>{templates.length}</td><td>{fmt(cases.length)}</td></tr></tfoot>
         </table>
       </div>
-      <p>The full collection contains <strong>{fmt(files)} input files</strong> and <strong>{fmt(checks)} mandatory checks</strong>. We tested every case with a reference answer, a blank workspace and another case’s answer from the same workflow. Only the reference answers passed. External review by business specialists is still pending.</p>
+      <p>The evaluation set contains <strong>{fmt(files)} input files</strong> and <strong>{fmt(checks)} mandatory checks</strong>. We tested every case with a reference answer, a blank workspace and another case’s answer from the same workflow. Only the reference answers passed. External review by business specialists is still pending.</p>
     </section>
   </div>
   <script id="case-data" type="application/json" is:inline set:html={browserData}></script>
 </Base>
 
 <script>
-  type Row = [string, number, number, number];
+  import type { CaseRow } from "@/lib/case-library";
   type Template = { id: string; title: string; domain: string; split: string; count: number };
-  const { cases, templates, pageSize }: { cases: Row[]; templates: Template[]; pageSize: number } =
+  const { cases, templates, pageSize }: { cases: CaseRow[]; templates: Template[]; pageSize: number } =
     JSON.parse(document.getElementById("case-data")!.textContent!);
   const query = document.querySelector<HTMLInputElement>("#case-search")!;
   const domain = document.querySelector<HTMLSelectElement>("#case-process")!;
   const template = document.querySelector<HTMLSelectElement>("#case-template")!;
-  const split = document.querySelector<HTMLSelectElement>("#case-split")!;
   const page = document.querySelector<HTMLInputElement>("#case-page")!;
   const count = document.getElementById("case-count")!;
   const table = document.getElementById("case-table")!;
@@ -165,14 +146,12 @@ const browserData = JSON.stringify({ templates, cases, pageSize }).replaceAll("<
   const next = document.querySelectorAll<HTMLButtonElement>("[data-next]");
   const params = new URLSearchParams(location.search);
   const fmt = (n: number) => n.toLocaleString("en-US");
-  const searchTerms = templates.map(t => [t.domain,t.id,t.id.replaceAll("-"," "),t.title,t.split,
-    t.split === "evaluation" ? "holdout" : ""].join(" ").toLowerCase());
+  const searchTerms = templates.map(t => [t.domain, t.id, t.id.replaceAll("-", " "), t.title].join(" ").toLowerCase());
   let results = cases;
   let current = 1;
 
   function fillTemplates(value: string) {
-    const available = templates.filter(t => (!domain.value || t.domain.toLowerCase() === domain.value)
-      && (!split.value || t.split === split.value));
+    const available = templates.filter(t => !domain.value || t.domain.toLowerCase() === domain.value);
     available.sort((a,b) => a.id.localeCompare(b.id));
     template.replaceChildren(new Option("All templates", ""),
       ...available.map(t => new Option(t.id + " (" + t.count + ")", t.id)));
@@ -201,19 +180,17 @@ const browserData = JSON.stringify({ templates, cases, pageSize }).replaceAll("<
       row.querySelector("strong")!.textContent = t.title;
       const link = row.querySelector<HTMLAnchorElement>("[data-id]")!;
       link.textContent = id;
-      link.href = "/tasks/10000?q=" + id + "#cases";
+      link.href = "/cases?q=" + id + "#cases";
       row.querySelector("[data-workflow]")!.textContent = t.id;
       row.cells[1].textContent = t.domain;
-      const tag = row.querySelector<HTMLElement>("[data-split]")!;
-      tag.dataset.split = t.split;
-      tag.textContent = t.split === "evaluation" ? "Holdout" : "Development";
-      row.cells[3].textContent = String(files);
-      row.cells[4].textContent = String(checks);
+      row.cells[2].textContent = String(files);
+      row.cells[3].textContent = String(checks);
       return row;
     }));
     const url = new URL(location.href);
+    url.searchParams.delete("split");
     for (const [key,value] of Object.entries({q:query.value.trim(),process:domain.value,
-      workflow:template.value,split:split.value,page:current > 1 ? String(current) : ""})) {
+      workflow:template.value,page:current > 1 ? String(current) : ""})) {
       if (value) url.searchParams.set(key, value); else url.searchParams.delete(key);
     }
     if (url.href !== location.href) history.replaceState(history.state, "", url);
@@ -224,22 +201,38 @@ const browserData = JSON.stringify({ templates, cases, pageSize }).replaceAll("<
     results = cases.filter(([id, i]) => {
       const t = templates[i];
       return (!domain.value || t.domain.toLowerCase() === domain.value)
-        && (!template.value || t.id === template.value) && (!split.value || t.split === split.value)
+        && (!template.value || t.id === template.value)
         && terms.every(term => id.includes(term) || searchTerms[i].includes(term));
     });
     show(pageNumber);
   }
-  query.value = params.get("q") ?? "";
-  domain.value = params.get("process")?.toLowerCase() ?? "";
-  if (domain.selectedIndex < 0) domain.value = "";
-  split.value = params.get("split") === "holdout" ? "evaluation" : params.get("split") ?? "";
-  if (split.selectedIndex < 0) split.value = "";
+  // Preserve old practice links without adding their records to the evaluation table.
+  function openSample(id: string) {
+    const sample = document.getElementById(id);
+    if (!sample?.matches("[data-sample]")) return false;
+    sample.querySelector("details")!.open = true;
+    sample.scrollIntoView();
+    return true;
+  }
+  const q = params.get("q") ?? "";
+  if (openSample(q)) {
+    history.replaceState(history.state, "", location.pathname + "#" + q);
+  } else if (params.get("split") === "development") {
+    history.replaceState(history.state, "", location.pathname + "#samples");
+    document.getElementById("samples")!.scrollIntoView();
+  } else {
+    query.value = q;
+    domain.value = params.get("process")?.toLowerCase() ?? "";
+    if (domain.selectedIndex < 0) domain.value = "";
+    openSample(location.hash.slice(1));
+  }
+  window.addEventListener("hashchange", () => openSample(location.hash.slice(1)));
   fillTemplates(params.get("workflow") ?? "");
   filter(Number(params.get("page")));
   query.oninput = template.onchange = () => filter();
-  domain.onchange = split.onchange = () => { fillTemplates(template.value); filter(); };
+  domain.onchange = () => { fillTemplates(template.value); filter(); };
   document.getElementById("case-reset")!.onclick = () => {
-    query.value = domain.value = split.value = "";
+    query.value = domain.value = "";
     fillTemplates("");
     filter();
     query.focus();
@@ -296,7 +289,7 @@ const browserData = JSON.stringify({ templates, cases, pageSize }).replaceAll("<
   .primary span { color:#c2ccdc; }
   button:disabled { opacity:.4; cursor:default; }
   .heading, .paging { justify-content:space-between; }
-  #case-filters { display:grid; grid-template-columns:1.45fr 1fr 1.5fr 1fr; gap:10px; align-items:end; }
+  #case-filters { display:grid; grid-template-columns:1.45fr 1fr 1.5fr; gap:10px; align-items:end; }
   #case-filters label { min-width:0; font-size:12px; color:var(--quiet); font-weight:600; }
   #case-filters input, #case-filters select, #case-filters button { width:100%; height:39px; }
   #case-filters input, #case-filters select { font:450 13px/1.4 var(--sans); color:#1b2332; margin-top:4px; padding:7px; }
@@ -318,8 +311,6 @@ const browserData = JSON.stringify({ templates, cases, pageSize }).replaceAll("<
   #case-table strong { display:block; line-height:1.4; font-size:14px; margin-bottom:3px; }
   [data-id], [data-workflow] { font:12px/1.3 var(--mono); overflow-wrap:anywhere; }
   [data-workflow] { margin-left:6px; color:var(--quiet); }
-  .tag { padding:3px 7px; border-radius:5px; font-size:12px; font-weight:550; background:#eef2f8; color:#41526c; }
-  .tag[data-split=development] { background:#f1edff; color:var(--purple); }
   .sample { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:24px; align-items:start; padding:12px 16px; }
   .sample .action { font-size:12px; padding:7px 10px; }
   .sample details { margin:0; }
@@ -333,10 +324,9 @@ const browserData = JSON.stringify({ templates, cases, pageSize }).replaceAll("<
   blockquote { border-left:3px solid #d3c7fb; margin:12px 0; padding:0 0 0 14px; white-space:pre-line; font-size:14px; color:var(--ink); overflow-wrap:anywhere; }
   .request ul { margin:0; padding-left:18px; }
   .request li { margin:0; }
-  .coverage abbr { display:none; }
   tfoot { background:#f6f8fb; }
   @media(max-width:1100px) {
-    #case-filters { grid-template-columns:1.3fr 1fr; }
+    #case-filters { grid-template-columns:1.1fr .9fr 1.2fr; }
     th, td { padding:10px 8px; }
   }
   @media(max-width:760px) {
@@ -348,6 +338,7 @@ const browserData = JSON.stringify({ templates, cases, pageSize }).replaceAll("<
     .case-links { gap:8px; }
     .case-links > :last-child { margin-left:0; }
     #case-filters { grid-template-columns:1fr 1fr; gap:7px; }
+    #case-filters label:first-child { grid-column:1/-1; }
     .paging { font-size:12px; gap:8px; }
     .paging label, .paging nav { gap:4px; }
     #case-page { width:48px; }
@@ -359,7 +350,6 @@ const browserData = JSON.stringify({ templates, cases, pageSize }).replaceAll("<
     #case-table tbody th, #case-table td { padding:0; font-size:12px; }
     #case-table .number::after { content:" " attr(data-label); color:var(--quiet); }
     [data-workflow] { display:block; margin:1px 0 3px; }
-    .tag { font-size:11px; padding:3px 5px; }
     .sample { gap:10px; padding:12px; }
     .sample summary { grid-template-columns:1fr auto; gap:4px; font-size:13px; }
     .sample summary span { grid-column:1; }
@@ -370,8 +360,6 @@ const browserData = JSON.stringify({ templates, cases, pageSize }).replaceAll("<
     .coverage { font-size:12px; }
     .coverage th, .coverage td { padding:10px 4px; }
     .coverage thead th { font-size:11px; }
-    .coverage .long { display:none; }
-    .coverage abbr { display:inline; text-decoration:none; }
   }
   @media(max-width:420px) {
     .coverage { font-size:11px; }

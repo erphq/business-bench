@@ -8,7 +8,7 @@ const readme = readRepoFile("README.md");
 const body = readme.slice(readme.indexOf("## Requirements"));
 const { html } = renderMarkdown(body, { linkBase: `${REPO}/blob/main/` });
 const pilot = processCampaign(PROCESS_PILOT);
-const sections = [["choose-evidence", "Choose an evidence level"], ["public-accounting", "Verify public accounting"], ["study-104", "104-task rankings"], ["case-index", "10,000-case index"], ["api-study", "Eight-task pilots"], ["direct-pilot", "Codex CLI pilot"], ["fresh-experiment", "Run a new desk experiment"], ["score-workspace", "Score an output workspace"], ["process-experiment", "Process experiments"], ["historical-record", "Historical reproducibility"], ["repository-instructions", "Full repository instructions"]];
+const sections = [["choose-evidence", "Choose an evidence level"], ["public-accounting", "Verify public accounting"], ["study-104", "104-task rankings"], ["case-index", "Evaluation case index"], ["api-study", "Eight-task pilots"], ["direct-pilot", "Codex CLI pilot"], ["fresh-experiment", "Run a new desk experiment"], ["score-workspace", "Score an output workspace"], ["process-experiment", "Process experiments"], ["historical-record", "Historical reproducibility"], ["repository-instructions", "Full repository instructions"]];
 const desc = "Verify Business Bench scores from public records, run new AI agent experiments and score saved outputs. Includes commands and historical evidence limits.";
 ---
 <Base title="Reproduce and Verify AI Benchmark Results" description={desc} path="/reproduce">
@@ -22,7 +22,7 @@ const desc = "Verify Business Bench scores from public records, run new AI agent
     <thead><tr><th>Goal</th><th>Needed</th><th>What success establishes</th></tr></thead>
     <tbody>
       <tr><td><a href="#study-104">Verify the 104-task comparison</a></td><td>Public attempt records and a spreadsheet.</td><td>All seven model rankings reconcile with the same 104 tasks.</td></tr>
-      <tr><td><a href="#case-index">Check the 10,000-case catalogue</a></td><td>The case index.</td><td>Case IDs, counts and workflow splits agree.</td></tr>
+      <tr><td><a href="#case-index">Check the evaluation case index</a></td><td>The index CSV.</td><td>Case, workflow and business function counts match the library.</td></tr>
       {frontierRows.length > 0 && <tr><td><a href="#api-study">Recalculate the eight-task pilots</a></td><td>Public API study records and a spreadsheet.</td><td>Recorded outcomes and charges reconcile with the ranking.</td></tr>}
       <tr><td><a href="#direct-pilot">Check the Codex CLI pilot</a></td><td>Python dependencies, pilot plan and public JSON ledger.</td><td>All {singlePilot.attempts.length} records match the declared model–task pairs, scoring rules and checksums.</td></tr>
       <tr><td><a href="#september">Verify the September release</a></td><td>Repository and Python dependencies.</td><td>Published ledgers, summaries, and declared fingerprints agree.</td></tr>
@@ -39,8 +39,9 @@ const desc = "Verify Business Bench scores from public records, run new AI agent
     <p>After installing the repository dependencies, run these offline checks from the repository root. They rebuild prompts and test the grader on 104 reference solutions and negative controls. The <a href="https://github.com/erphq/business-bench/tree/codex/model-comparison/studies/text104">study guide</a> covers setup. Replaying the <a href="/completion/104#sensitivity">punctuation check</a> requires the private responses.</p>
     <pre><code>{`python -B studies/text104/prepare.py
 python -B studies/text104/grade_study.py`}</code></pre>
-    <h3 id="case-index">Check the 10,000-case catalogue</h3>
-    <p>Count distinct <code>case_id</code> values in the <a href="/case-index.csv" download>index</a>. Group by <code>split</code> to find 2,022 development and 7,978 evaluation cases. Each of the 153 workflows should appear in one split only. The <a href="/tasks/10000#samples">seven example ZIPs</a> contain development requests and inputs. The index contains no model scores.</p>
+    <h3 id="case-index">Check the evaluation case index</h3>
+    <p>Download the <a href="/case-index.csv" download>index CSV</a> and check that every row has <code>evaluation</code> in the <code>split</code> column. You should find 7,978 unique <code>case_id</code> values, 122 distinct <code>workflow</code> templates and seven <code>domain</code> values. Compare the counts by business function with the <a href="/cases">evaluation library</a>. The index contains no model scores.</p>
+    <p>The <a href="/cases#samples">seven sample ZIPs</a> contain unscored development requests and inputs. Their case IDs should be absent from the evaluation index.</p>
     <h3>Check the September repeatability chart</h3>
     <p>Group the <a href="/repeatability.csv" download>28 September CSV</a> by model, agent and task. Require three distinct runs per group. Count tasks with three true values of <code>passed_frozen_v7</code> and divide by 187. Compare with the <a href="/#latest">repeatability chart</a>.</p>
   {frontierRows.length > 0 && <>

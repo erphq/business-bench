@@ -1,4 +1,5 @@
 ---
+import study from "@/data/study104-display.json";
 import Base from "@/layouts/Base.astro";
 import Leaderboard from "@/components/Leaderboard.astro";
 import StudyPair from "@/components/StudyPair.astro";
@@ -28,7 +29,7 @@ const cite = `@misc{businessbench2026,
   note         = {Version ${RELEASE.version}}
 }`;
 const jsonld = [
-  { "@context":"https://schema.org", "@type":"Dataset", name:"Business Bench · 104 business tasks", url:SITE+"/completion/104", description:desc, datePublished:"2026-12-11", isAccessibleForFree:true, distribution:[{"@type":"DataDownload",encodingFormat:"text/csv",contentUrl:SITE+"/study-104.csv"}] },
+  { "@context":"https://schema.org", "@type":"Dataset", name:study.title, url:SITE+"/completion/104", description:desc, datePublished:"2026-12-11", isAccessibleForFree:true, distribution:[{"@type":"DataDownload",encodingFormat:"text/csv",contentUrl:SITE+"/study-104.csv"}] },
   { "@context": "https://schema.org", "@type": "WebSite", "@id": SITE + "/#website", name: "Business Bench", alternateName: "BusinessBench", url: SITE + "/", publisher: { "@type": "Organization", name: ORG.name, url: ORG.url } },
   { "@context": "https://schema.org", "@type": "Dataset", name: "Business Bench desk comparison", url: SITE + "/results", description: "Recorded outcomes and usage for the September 2026 business file task benchmark.",
     version: RELEASE.version, datePublished: RELEASE.date, isAccessibleForFree: true, license: `${REPO}/blob/main/LICENSE`,
@@ -41,7 +42,7 @@ const jsonld = [
 <Base title="Business Bench" description={desc} path="/" previewPath="/study-104-preview.png" jsonld={jsonld}>
   <header class="introduction">
     <h1>Business Bench</h1>
-    <p class="meta">Public tasks, automatic checks and every recorded attempt<span class="sep">·</span>MIT licence<span class="sep">·</span><a href="/tasks/10000">Explore 10,000 business cases →</a></p>
+    <p class="meta">Public tasks, automatic checks and every recorded attempt<span class="sep">·</span>MIT licence</p>
     <p class="lede">Business Bench tests AI agents on everyday business work, including reconciling spreadsheets, preparing files for import, writing reports and handling routine finance tasks. Each task comes with its input files and a set of automatic checks, and an answer counts only if it passes all of them.</p>
   </header>
   <PilotLinks/>
@@ -49,9 +50,9 @@ const jsonld = [
   <StudyRanking rows={studyRows}/>
   <StudyPair/>
   <section class="catalogue-link">
-    <div><h2>Explore 10,000 business cases</h2>
-    <p>Browse 153 workflow templates across accounting, procurement, inventory, manufacturing, sales, HR and finance. These synthetic cases are for future evaluations.</p></div>
-    <div><a href="/tasks/10000">Search the catalogue →</a><a href="/tasks/10000#samples">Try a sample case →</a></div>
+    <div><h2>Case library</h2>
+    <p>Explore sample workflows in accounting, procurement, inventory, manufacturing, sales, HR and finance. These synthetic cases are for future evaluations.</p></div>
+    <div><a href="/cases">Browse by process →</a><a href="/cases#samples">Try a sample case →</a></div>
   </section>
   <Leaderboard />
   <section class="explore">
@@ -69,7 +70,7 @@ const jsonld = [
   <div class="tbl-wrap"><table class="tbl">
     <thead><tr><th>Kind of task</th><th>What the agent does</th><th>Results so far</th></tr></thead>
     <tbody>
-      <tr><td><a href="/tasks/10000"><b>Business cases</b></a><br />10,000 cases</td><td>Works through generated examples of 153 business workflows, each with inputs and a defined outcome.</td><td>Reference checks validated. Model evaluation pending.</td></tr>
+      <tr><td><a href="/cases"><b>Case library</b></a><br />122 workflow templates</td><td>Repeats a business process with different source records each time.</td><td>Reference checks validated. Model evaluation pending.</td></tr>
       <tr><td><a href="/tasks#desk"><b>File tasks</b></a><br />{desk.length} tasks</td><td>Gets a folder of business files and a short request, and produces the finished files: a reconciled workbook, an import file, a summary report.</td><td><a href="/completion/104">December · 104 tasks, one attempt each</a><br/><a href={`/results/${dc.label}`}>September · 187 tasks, three attempts each</a></td></tr>
       <tr><td><a href="/tasks#build"><b>App building</b></a><br />{build.length} tasks</td><td>Builds a small internal business app, then makes three changes to it.</td><td>Task specifications are public. No scores yet.</td></tr>
       <tr><td><a href="/process"><b>Working inside an ERP</b></a><br />{proc.length} tasks</td><td>Takes a job such as a buyer or accounts clerk inside a business system for several simulated days.</td><td><a href="/process#campaign">Early pilot</a> on {pilot.tasks.length} tasks.</td></tr>
