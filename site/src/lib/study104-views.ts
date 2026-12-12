@@ -45,3 +45,16 @@ export const study104Downloads = study104Views(studyRows).flatMap(({ id, label, 
     ...(open.length ? [{ key: id + "-open", scope: label + " · Open weights", n, rows: open }] : []),
   ];
 });
+
+/** Compact per-view totals for the linked chart, rankings, task comparison and evidence. */
+export function studyScopes(rows: StudyRow[]): import("./study-scope").Scope[] {
+  return study104Views(rows).map(({ rows, ...group }) => ({
+    ...group, open: false, taskIds: rows[0].attempts.map(t => t.task),
+    scores: rows.map(({id, name, open, rank, passed, rate, median, costPerPass, totalUsd, attempts}) => ({
+      id, name, open, rank, passed, rate, median, cost: costPerPass, spend: totalUsd,
+      met: attempts.reduce((n, t) => n + (t.met ?? 0), 0),
+      required: attempts.reduce((n, t) => n + t.required, 0),
+      ungraded: attempts.reduce((n, t) => n + (t.met === null ? t.required : 0), 0),
+    })),
+  }));
+}

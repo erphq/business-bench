@@ -1,0 +1,170 @@
+---
+import study from "@/data/study104-display.json";
+import { astra, neon, neonAstraPath } from "@/lib/neon-astra";
+import { studyDate, studyRows, taskCount } from "@/lib/study104";
+import { studyScopes } from "@/lib/study104-views";
+import StudyChart from "./StudyChart.astro";
+import StudyRanking from "./StudyRanking.astro";
+
+interface Props { profiles?: boolean }
+const { profiles = false } = Astro.props;
+const views = studyScopes(studyRows);
+const categories = views.filter(v => v.kind === "category");
+const processes = views.filter(v => v.kind === "process");
+const covered = processes.reduce((n, p) => n + p.n, 0);
+const unassigned = studyRows[0].attempts.filter(t => !t.process).length;
+if (!astra.costPerPass || !neon.costPerPass) throw Error("Missing comparative costs");
+const timeRatio = (neon.median / astra.median).toFixed(1);
+const savings = Math.round(100 * (1 - astra.costPerPass / neon.costPerPass));
+---
+{!profiles && <header class="introduction">
+  <div class="study-meta nums">{studyDate} · {studyRows.length} models · {taskCount} file tasks · {studyRows.length * taskCount} attempts</div>
+  <h1>{study.title}</h1>
+  <p>Business Bench tests how well models match payments, reconcile stock and handle other business tasks. Models get one reply without tools. Each file must pass every required check.</p>
+</header>}
+
+<section id="compare" data-views={JSON.stringify(views)} aria-label="Choose tasks and models">
+  <div class="finding nums" aria-live="polite">
+    <div data-full-finding>
+      <span><strong>{astra.name}</strong> cost <strong>{savings}% less per pass</strong> than <strong>{neon.name}</strong>.
+        Neon’s median response took <strong>{timeRatio}× as long</strong>. Neon passed {neon.passed} tasks to Astra’s {astra.passed}.</span>
+      <a href={neonAstraPath}>See the comparison →</a>
+    </div>
+    <div data-filter-finding hidden>
+      <span></span>
+      <a href="/completion/104#study-evidence">See attempts →</a>
+    </div>
+  </div>
+  <noscript>Showing all models and all {taskCount} tasks. Enable JavaScript for filtered views, sorting and shared selections.</noscript>
+  <div class="controls nums" hidden>
+    <div role="group" aria-label="Business process">
+      {[views[0], ...processes].map(v => <button type="button" data-process={v.id} aria-pressed={v.id === "all"}>{v.label} <span>{v.n}</span></button>)}
+      <select data-file-category aria-label="Filter by file category">
+        <option value="all">File category</option>
+        {categories.map(v => <option value={v.id}>{v.label} ({v.n})</option>)}
+      </select>
+    </div>
+    <select data-study-category aria-label="Filter by business process or file category">
+      <option value="all">All tasks ({taskCount})</option>
+      <optgroup label="Business process">
+        {processes.map(v => <option value={v.id}>{v.label} ({v.n})</option>)}
+      </optgroup>
+      <optgroup label="File category">
+        {categories.map(v => <option value={v.id}>{v.label} ({v.n})</option>)}
+      </optgroup>
+    </select>
+    <label><input type="checkbox" data-open /> Open weights only</label>
+  </div>
+  <p class="coverage"><a href="/results">{processes.length} ranked processes</a> cover {covered} of {taskCount} tasks. The other {taskCount - covered} include <a href="/compare/finance">one finance task</a> and {unassigned} without a process label.</p>
+</section>
+<div class="comparison-panels">
+  <StudyChart/>
+  <StudyRanking rows={studyRows}/>
+</div>
+
+<script>
+  import { setScope, studyUrl, type Scope } from "@/lib/study-scope";
+  import { money } from "@/lib/format-study";
+  for (const strip of document.querySelectorAll<HTMLElement>("#compare[data-views]")) {
+    const views: Scope[] = JSON.parse(strip.dataset.views!);
+    const tabs = strip.querySelectorAll<HTMLButtonElement>("[data-process]");
+    const files = strip.querySelector<HTMLSelectElement>("[data-file-category]")!;
+    const select = strip.querySelector<HTMLSelectElement>("[data-study-category]")!;
+    const open = strip.querySelector<HTMLInputElement>("[data-open]")!;
+    const full = strip.querySelector<HTMLElement>("[data-full-finding]")!;
+    const filtered = strip.querySelector<HTMLElement>("[data-filter-finding]")!;
+    const params = new URL(location.href).searchParams;
+    select.value = views.find(v => v.kind !== "all" && v.id === params.get(v.kind))?.id ?? "all";
+    open.checked = params.get("weights") === "open";
+
+    function render() {
+      const view = views.find(v => v.id === select.value) ?? views[0];
+      files.value = view.kind === "category" ? view.id : "all";
+      for (const b of tabs) b.setAttribute("aria-pressed", String(b.dataset.process === view.id));
+      const url = new URL(location.href);
+      for (const kind of ["process", "category"]) {
+        if (view.kind === kind) url.searchParams.set(kind, view.id);
+        else url.searchParams.delete(kind);
+      }
+      if (open.checked) url.searchParams.set("weights", "open");
+      else url.searchParams.delete("weights");
+      if (url.href !== location.href) history.replaceState(history.state, "", url);
+
+      const { scores } = setScope(view, open.checked);
+      full.hidden = open.checked || view.kind !== "all";
+      filtered.hidden = !full.hidden;
+      if (full.hidden) {
+        const top = scores[0];
+        const leaders = scores.filter(s => s.passed === top.passed);
+        const best = leaders.length === 1 ? top.name : leaders.length + " models";
+        const fastest = scores.reduce((a,b) => a.median < b.median ? a : b);
+        const lowest = scores.filter(s => s.cost !== null).sort((a,b) => a.cost! - b.cost!)[0];
+        const heading = document.createElement("strong");
+        heading.textContent = view.label + " · " + scores.length + " models. ";
+        const results = best + " passed " + top.passed + "/" + view.n + ". ";
+        const time = fastest.name + " was fastest (" + fastest.median.toFixed(1) + "s median).";
+        const cost = lowest ? " " + lowest.name + " had the lowest cost per pass (" + money(lowest.cost) + ")." : "";
+        filtered.querySelector("span")!.replaceChildren(heading, results + time + cost);
+        filtered.querySelector("a")!.href = studyUrl("#study-evidence").href;
+      }
+    }
+    for (const b of tabs) b.onclick = () => { select.value = b.dataset.process!; render(); };
+    files.onchange = () => { select.value = files.value; render(); };
+    select.onchange = render;
+    open.onchange = render;
+    render();
+    strip.querySelector<HTMLElement>(".controls")!.hidden = false;
+  }
+</script>
+
+<style>
+  [hidden], [data-study-category] {display:none!important}
+  .introduction {padding:28px 0 0}
+  .study-meta {color:#5e3cb8;font-size:14px;font-weight:600}
+  h1 {font:500 clamp(34px,3.85vw,54px)/1.1 var(--serif);letter-spacing:-.046em; margin:7px 0 11px; padding:0;border:0;text-wrap:balance}
+  .introduction p {font-size:16px;line-height:1.55;max-width:920px;letter-spacing:-.008em;color:var(--ink-2);margin:0}
+  #compare {padding-top:19px;--purple:#5432af}
+  .controls, .controls div, label, .finding div {display:flex;align-items:center;gap:6px}
+  .controls {justify-content:space-between;color:var(--ink-2);font-size:14px;font-weight:550}
+  button, select {font:inherit;cursor:pointer;border-radius:7px;background:white;color:inherit;border:0}
+  button {padding:8px 10px}
+  button:hover {background:#f3f4f6}
+  button[aria-pressed=true] {color:var(--purple);background:#eee9ff}
+  button span {font-size:12px;margin-left:2px}
+  select {padding:8px;border:1px solid #ccd3e0}
+  [data-file-category] {margin-left:5px}
+  [data-file-category]:not(:has(option[value="all"]:checked)) {color:var(--purple);background:#f6f3ff}
+  label {cursor:pointer;padding:7px 0;white-space:nowrap}
+  input {accent-color:var(--purple);margin:0;width:16px;height:16px}
+  .coverage {font-size:13px;color:var(--ink-2);margin:7px 0 0}
+  .finding {margin-bottom:14px}
+  .coverage a {color:inherit}
+  .finding div {justify-content:space-between;background:#f5f3ff;padding:14px 16px;gap:4px 20px;flex-wrap:wrap;border-radius:9px;color:#342951;font-size:15px;line-height:1.55}
+  .finding span {flex:1 1 710px}
+  .finding strong {white-space:nowrap;color:#251a47;font-weight:650}
+  .finding a {font-size:14px;font-weight:600;color:var(--purple)}
+  .comparison-panels {display:flex;flex-direction:column}
+  @media(max-width:1160px) {
+    .controls {font-size:13px}
+    .controls div {gap:2px}
+    button {padding:8px 7px}
+  }
+  @media(max-width:1000px) {
+    .controls div {display:none}
+    .controls [data-study-category] {display:block!important;max-width:55%;min-width:0}
+  }
+  @media(max-width:760px) {
+    .comparison-panels :global(#study-104) {order:-1}
+    .introduction {padding-top:16px}
+    .study-meta {font-size:clamp(10px,3vw,13px)}
+    h1 {font-size:clamp(27px,7.6vw,38px);margin:6px 0 8px}
+    .introduction p {font-size:14px;line-height:1.45}
+    #compare {padding-top:13px}
+    .controls {font-size:12px}
+    .controls select {font-size:14px;flex:1}
+    .coverage {font-size:12px;line-height:1.4;margin:7px 0 0}
+    .finding {margin-bottom:10px}
+    .finding div {font-size:13px;line-height:1.45;display:block;padding:10px 12px}
+    .finding a {font-size:inherit;white-space:nowrap;margin-left:.32em}
+  }
+</style>

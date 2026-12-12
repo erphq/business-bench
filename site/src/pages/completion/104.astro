@@ -2,8 +2,7 @@
 import study from "@/data/study104-display.json";
 import Base from "@/layouts/Base.astro";
 import StudyPair from "@/components/StudyPair.astro";
-import StudyChart from "@/components/StudyChart.astro";
-import StudyRanking from "@/components/StudyRanking.astro";
+import StudyOverview from "@/components/StudyOverview.astro";
 import StudyEvidence from "@/components/StudyEvidence.astro";
 import { studyRows as rows, studyDate } from "@/lib/study104";
 import { REPO, SITE } from "@/lib/data";
@@ -26,15 +25,14 @@ const gap=sonnet.passed-overlap;
 const total=attempts.reduce((s,a)=>s+a.reported_usd,0);
 ---
 <Base title="AI model rankings on 104 business tasks" {description} path="/completion/104" previewPath="/study-104-preview.png" {jsonld}>
-  <StudyChart page/>
-  <StudyRanking {rows} page/>
-  <section class="study-figure">
+  <StudyOverview/>
+  <StudyPair/>
+  <section class="study-figure" data-full-study>
     {sonnet.passed===flash.passed && <aside>
       <h3>Same score, different strengths</h3>
       <p><a href="#model-sonnet">{sonnet.name}</a> and <a href="#model-deepseek-flash">{flash.name}</a> each passed {sonnet.passed} tasks. They both passed {overlap}. Each completed {gap} that the other missed. Sonnet took {sonnet.median.toFixed(1)} seconds at the median and cost {money(sonnet.costPerPass)} per pass. DeepSeek took {flash.median.toFixed(1)} seconds and cost {money(flash.costPerPass)}.</p>
     </aside>}
   </section>
-  <StudyPair/>
   <StudyEvidence {rows}/>
   <section id="protocol" class="protocol">
     <h2>How we tested the models</h2>

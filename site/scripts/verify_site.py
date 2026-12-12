@@ -150,6 +150,29 @@ def check_search_metadata(url, page, pages):
 
 def check_study_exports(study):
     """Recalculate every downloadable slice from the active public ledger."""
+    from zlib import crc32
+
+    def valid_chart(path, models):
+        # Check the full PNG container, including image data integrity, without Pillow.
+        if not path.is_file():
+            return False
+        data = path.read_bytes()
+        if (data[:16] != b'\x89PNG\r\n\x1a\n\0\0\0\rIHDR'
+                or data[16:24] != struct.pack('>II', 2400, 2 * (350 + 60 * models))):
+            return False
+        offset, image_data = 8, False
+        while offset + 12 <= len(data):
+            size, kind = struct.unpack_from('>I4s', data, offset)
+            end = offset + 8 + size
+            if end + 4 > len(data) or crc32(data[offset + 4:end]) != struct.unpack_from('>I', data, end)[0]:
+                return False
+            if kind == b'IEND':
+                return image_data and size == 0 and end + 4 == len(data)
+            if kind == b'IDAT' and size:
+                image_data = True
+            offset = end + 4
+        return False
+
     errors = []
     rows = study['rows']
     attempts = rows[0]['attempts']
@@ -157,9 +180,19 @@ def check_study_exports(study):
     groups = {'all'} | {p for p, n in processes.items() if n > 1} | {a['category'] for a in attempts}
     keys = (groups - {'all'}) | {g + '-open' for g in groups}
     folder = DIST / 'study-104/views'
+    ordered = DIST / 'study-104/order'
+    orders = ('-passed', 'passed', 'median', '-median', 'cost', '-cost')
+    if len(keys | {'all'}) != 24:
+        errors.append('Expected 24 ranking views including all tasks and open weights')
     for ext in ('csv', 'png'):
         if {f.stem for f in folder.glob('*.' + ext)} != keys:
             errors.append(f'Unexpected collection of study views in {ext} format')
+        # The default CSV is served from the original study/view URL.
+        expected = {ordered / order / (key + '.' + ext) for order in orders for key in keys | {'all'}
+                    if ext != 'csv' or order != '-passed'}
+        unexpected = set(ordered.rglob('*.' + ext)) - expected
+        if unexpected:
+            errors.append(f'Unexpected ranking downloads: {sorted(str(p.relative_to(DIST)) for p in unexpected)}')
     for key in sorted(keys | {'all'}):
         path = DIST / 'study-104.csv' if key == 'all' else folder / (key + '.csv')
         if not path.is_file():
@@ -170,6 +203,7 @@ def check_study_exports(study):
                     for r in rows}
         passes = {model: sum(a['passed'] for a in sample) for model, sample in selected.items()}
         wanted = {}
+        metrics = {}
         for r in rows:
             model = r['model']
             if key.endswith('-open') and not r['open']:
@@ -179,15 +213,23 @@ def check_study_exports(study):
             passed = passes[model]
             rank = 1 + sum(n > passed for n in passes.values())
             latency = median(a['seconds'] for a in sample)
+            metrics[model] = {'passed': passed, 'median': latency, 'cost': spend / passed if passed else None}
             for a in sample:
                 wanted[model, a['task']] = (a, rank, len(sample), passed, spend, latency)
+        # Match the UI's stable tie order. Filtering open weights must not change completion ranks.
+        default = sorted(metrics, key=lambda m: (-passes[m], metrics[m]['median']))
+        originals = {m: [] for m in default}
         with path.open(newline='') as data:
-            for row in DictReader(data):
+            reader = DictReader(data)
+            header = reader.fieldnames
+            baseline = list(reader)
+            for row in baseline:
                 record = wanted.pop((row['model_id'], row['task']), None)
                 if not record:
                     errors.append(f'{key}: unexpected or duplicate attempt')
                     break
                 a, rank, count, passed, spend, latency = record
+                originals[row['model_id']].append(row)
                 if (row['status'] != a['status'] or row['response_sha256'] != a['response_sha256']
                         or row['prompt_sha256'] != a['prompt_sha256'] or row['started_utc'] != a['started']
                         or float(row['reported_usd']) != a['reported_usd'] or float(row['seconds']) != a['seconds']
@@ -199,6 +241,34 @@ def check_study_exports(study):
                     break
         if wanted:
             errors.append(f'{key}: missing {len(wanted)} current attempts')
+            continue
+        if [(r['model_id'], r['task']) for r in baseline] != [(m, a['task']) for m in default for a in selected[m]]:
+            errors.append(f'{key}: incorrect default completion or task order')
+        if key != 'all' and not valid_chart(folder / (key + '.png'), len(default)):
+            errors.append(f'{key}: invalid study view PNG')
+        for order in orders:
+            png = ordered / order / (key + '.png')
+            if not valid_chart(png, len(default)):
+                errors.append(f'{order}/{key}: missing or invalid ordered PNG')
+            if order == '-passed':
+                continue
+            csv_path = ordered / order / (key + '.csv')
+            if not csv_path.is_file():
+                errors.append(f'{order}/{key}: missing ordered CSV')
+                continue
+            metric = order.lstrip('-')
+            direction = -1 if order.startswith('-') else 1
+
+            def sort_value(model):
+                value = metrics[model][metric]
+                return (value is None, direction * value if value is not None else 0)
+
+            # Compare every field in every attempt, including the original tied rank.
+            expected_rows = [r for model in sorted(default, key=sort_value) for r in originals[model]]
+            with csv_path.open(newline='') as data:
+                exported = DictReader(data)
+                if exported.fieldnames != header or list(exported) != expected_rows:
+                    errors.append(f'{order}/{key}: incorrect CSV order or changed attempt records')
     return errors
 
 

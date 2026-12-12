@@ -2,116 +2,94 @@
 import study from "@/data/study104-display.json";
 import Base from "@/layouts/Base.astro";
 import StudyPair from "@/components/StudyPair.astro";
-import StudyChart from "@/components/StudyChart.astro";
-import StudyRanking from "@/components/StudyRanking.astro";
-import { studyDate, studyRows, taskCount } from "@/lib/study104";
+import StudyOverview from "@/components/StudyOverview.astro";
+import { studyRows, taskCount } from "@/lib/study104";
+import { deskTasks, SITE, ORG } from "@/lib/data";
 import { study104Views } from "@/lib/study104-views";
-import { taskExcerpt } from "@/lib/task-navigation";
-import { deskTasks, buildTasks, processTasks, REPO, SITE, ORG } from "@/lib/data";
-const desk = deskTasks(), build = buildTasks(), proc = processTasks();
-const groups = study104Views(studyRows).filter(g => g.kind === "process");
-const examples = [
-  ...["supplier-catalog-imperial", "bank-reconciliation", "weekly-kpi-dashboard"].map((id) => {
-    const task = desk.find((t) => t.id === id)!;
-    return { title: task.title, path: `/tasks/${id}`, summary: task.ask };
-  }),
-  ...build.filter((t) => t.id === "crm-sales-pipeline").map((t) => ({ title: t.title, path: `/build/${t.id}`, summary: t.ask })),
-  ...proc.filter((t) => t.id === "payment-run").map((t) => ({ title: t.title, path: `/process/${t.id}`, summary: t.summary })),
-];
+
 const desc = `Compare ${studyRows.length} AI models on ${taskCount} business tasks. See which models completed the most work, how fast they responded and what each successful task cost.`;
-const cite = `@misc{businessbench2026,
-  title        = {${study.title}},
-  author       = {{Business Bench}},
-  year         = {2026},
-  howpublished = {\\url{${SITE}/completion/104}},
-  note         = {${studyDate}, ${studyRows.length} models, ${taskCount} tasks}
-}`;
 const jsonld = [
   { "@context": "https://schema.org", "@type": "WebSite", "@id": SITE + "/#website",
     name: "Business Bench", alternateName: "BusinessBench", url: SITE + "/", description: desc,
     publisher: { "@type": "Organization", name: ORG.name, url: ORG.url },
     about: { "@id": SITE + "/completion/104#dataset", name: study.title, url: SITE + "/completion/104" } },
 ];
+
+// Prefer concrete tasks where models disagree. Every example must have a published result.
+const titles = new Map(deskTasks().map(t => [t.id,t.title]));
+const featured = new Map([
+  ["payments-match-v2", "Match bank payments to invoices"],
+  ["inventory-count-reconcile", "Reconcile stock with a physical count"],
+  ["mileage-reimbursement", "Calculate staff mileage reimbursements"],
+]);
+const examples = Object.fromEntries(study104Views(studyRows).flatMap(view => [false, true].map(open => {
+  const rows = view.rows.filter(r => !open || r.open);
+  const tasks = rows[0].attempts.map(({task, process}, i) => ({
+    task, title: featured.get(task) ?? titles.get(task)!, process,
+    passed: rows.filter(r => r.attempts[i].passed).length,
+  }));
+  const priority = (t: typeof tasks[number]) => featured.has(t.task)
+    ? [...featured.keys()].indexOf(t.task) - featured.size
+    : Math.abs(t.passed - rows.length/2);
+  return [view.id + (open ? "-open" : ""), tasks.sort((a,b) => priority(a) - priority(b)).slice(0,3)];
+})));
 ---
-<Base title="Business Bench" description={desc} path="/" previewPath="/study-104-preview.png" jsonld={jsonld}>
-  <header class="introduction">
-    <h1>Business Bench</h1>
-    <p class="meta">Public tasks, automatic checks and every recorded attempt<span class="sep">·</span>MIT licence</p>
-    <p class="lede">Business Bench tests AI models on everyday work such as reconciling spreadsheets, preparing files for import and writing reports. In the <a href="/completion/104">{taskCount}-task benchmark</a>, each model gets one reply per task. An answer counts only if it passes every required check.</p>
-  </header>
-  <StudyChart/>
-  <StudyRanking rows={studyRows}/>
+<Base title={study.title} description={desc} path="/" previewPath="/study-104-preview.png" jsonld={jsonld}>
+  <StudyOverview/>
   <StudyPair/>
-  <section id="compare" class="explore">
-    <h2>Model rankings by business process</h2>
-    <p>{studyDate} · Compare all {studyRows.length} models on the same files within each process.</p>
-    <div class="process-list">
-      {groups.map(g => <a href={"/compare/"+g.id}>
-        <strong>{g.label} →</strong>
-        <span>{g.n} tasks</span>
-      </a>)}
+  <section id="examples" data-examples={JSON.stringify(examples)}>
+    <header><h2>Inside the benchmark</h2><a href="/tasks?study=104#desk">All tested tasks →</a></header>
+    <div class="tasks">
+      {examples.all.map(({task, title, process, passed}) =>
+        <a href={`/tasks/${task}#study-104`}>
+          <span>{process} · {passed} of {studyRows.length} models passed</span>
+          <strong>{title} →</strong>
+        </a>)}
     </div>
-    <p class="muted">The study included <a href="/compare/finance">one finance task</a> and <a href="/compare/manufacturing">no manufacturing tasks</a>. Neither has enough results for a ranking.</p>
+    <nav aria-label="Check the results">
+      <a data-attempts href="/completion/104#study-evidence">Inspect all {taskCount * studyRows.length} attempts →</a>
+      <a href="/reproduce#study-104">Recalculate the rankings →</a>
+      <a href="/audit">Review the audit →</a>
+    </nav>
   </section>
-  <section class="catalogue-link">
-    <div><h2>Case library</h2>
-    <p>Explore sample workflows in accounting, procurement, inventory, manufacturing, sales, HR and finance. These synthetic cases are for future evaluations.</p></div>
-    <div><a href="/cases">Browse by process →</a><a href="/cases#samples">Try a sample case →</a></div>
-  </section>
-  <section class="explore">
-    <h2>Explore the findings</h2>
-    <div>
-      <a href="/compare/accounting"><strong>Which models handle accounting best?</strong><span>Compare task completion, time and cost by model.</span></a>
-      <a href="/pricing"><strong>What does a successful task cost?</strong><span>See how failed attempts affect the price of a pass.</span></a>
-      <a href="/tasks/bank-reconciliation"><strong>Can AI reconcile a bank statement?</strong><span>See the files, the request and the checks a correct answer must pass.</span></a>
-    </div>
-  </section>
-
-  <h2 id="what">What the scores cover</h2>
-  <p>Each model received the same {taskCount} file tasks with one reply per task and no tools. We counted a task as complete only when every required check passed. <a href="/methods">Read the scoring rules</a>.</p>
-  <h2 id="examples">Explore example tasks</h2>
-  <p>The task library also includes file, app-building and ERP specifications outside this study. Only tested tasks show model results.</p>
-  <ul class="task-examples">
-    {examples.map((example) => <li><a href={example.path}>{example.title}</a><p class="muted">{taskExcerpt(example.summary, 160)}</p></li>)}
-  </ul>
-  <p><a href="/tasks">Browse the {desk.length + build.length + proc.length} file, application and ERP tasks</a>.</p>
-
-  <h2 id="evidence">Verify the results</h2>
-  <p><a href="/completion/104#study-evidence">Inspect all {studyRows.length * taskCount} attempts</a>, <a href="/reproduce#study-104">recalculate the rankings</a> or read the <a href="/audit">audit and disclosures</a>. The study measured a single response to each request. It cannot tell us how often a model would pass on repeated runs.</p>
-
-  <h2 id="cite">Cite</h2>
-  <pre class="cite" aria-label="BibTeX citation">{cite}</pre>
-  <p class="muted">Found a problem with a task or a check? <a href={`${REPO}/issues`} rel="noopener">Report it on GitHub</a> with the task name.</p>
 </Base>
-
+<script>
+  import { onScope, studyUrl } from "@/lib/study-scope";
+  type Example = {task:string; title:string; process:string; passed:number};
+  const section = document.querySelector<HTMLElement>("#examples[data-examples]")!;
+  const examples: Record<string,Example[]> = JSON.parse(section.dataset.examples!);
+  const links = section.querySelectorAll<HTMLAnchorElement>(".tasks a");
+  const evidence = section.querySelector<HTMLAnchorElement>("[data-attempts]")!;
+  onScope(view => {
+    const tasks = examples[view.id + (view.open ? "-open" : "")];
+    links.forEach((link,i) => {
+      const t = tasks[i];
+      link.hidden = !t;
+      if (!t) return;
+      link.href = "/tasks/" + t.task + "#study-104";
+      link.querySelector("span")!.textContent = (t.process ? t.process + " · " : "") + t.passed + " of " + view.scores.length + " models passed";
+      link.querySelector("strong")!.textContent = t.title + " →";
+    });
+    evidence.href = studyUrl("#study-evidence").href;
+    evidence.textContent = "Inspect all " + view.scores.length * view.n + " attempts →";
+  });
+</script>
 <style>
-  .introduction { padding-top:32px; }
-  .introduction h1 { font-size:clamp(34px,3.15vw,44px); font-weight:400; letter-spacing:-.02em; padding-bottom:10px; margin-bottom:13px; border-bottom:1px solid #9ea6b3; }
-  .introduction .meta { font-size:14px; margin:0; color:#616b79; }
-  .introduction .meta a {font-weight:550;color:#5234ac;text-decoration:none}
-  .introduction .meta a:hover{text-decoration:underline}
-  .introduction .lede { font:400 18px/1.62 var(--sans); letter-spacing:-.01em; max-width:1060px; margin:17px 0 0; }
-  @media(max-width:700px) {
-    .introduction { padding-top:21px; }
-    .introduction .meta { font-size:12px; }
-    .introduction .lede { font-size:15px; line-height:1.6; margin-top:12px; }
+  header, nav {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 20px;font-size:14px;font-weight:550}
+  h2 {margin:0;padding:0;border:0;font:500 clamp(25px,3vw,36px)/1.15 var(--serif);letter-spacing:-.04em}
+  header {margin:26px 0 14px}
+  .tasks {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+  .tasks a {background:#f4f6fa;padding:16px 18px;border-radius:10px;color:var(--ink);line-height:1.4}
+  .tasks a:hover {color:var(--link);background:#eff1fa;text-decoration:none}
+  .tasks span {font-size:13px;color:#514080;display:block;margin-bottom:6px}
+  strong {font-size:16px;font-weight:600;letter-spacing:-.02em}
+  nav {justify-content:flex-start;margin-top:18px}
+  @media(max-width:640px){
+    header {margin:18px 0 12px}
+    .tasks {gap:6px}
+    .tasks a {padding:9px 12px}
+    .tasks span {font-size:12px;margin:0}
+    strong {font-size:14px}
+    header, nav {font-size:13px}
   }
-  .catalogue-link{display:flex;flex-wrap:wrap;align-items:center;gap:14px 40px;background:#f3f6fb;padding:22px 24px;margin-top:28px;border-radius:10px}
-  .catalogue-link div:first-child{flex:1 1 570px}
-  .catalogue-link div+div{display:grid;gap:6px;font-size:14px;font-weight:590}
-  .catalogue-link h2{font:500 clamp(24px,2.1vw,31px)/1.2 var(--serif);margin:0;letter-spacing:-.034em;border:0;padding:0}
-  .catalogue-link p{font-size:15px;line-height:1.6;max-width:840px;color:var(--ink-2);margin:6px 0 0}
-  .explore h2 { margin:36px 0 16px; font:500 clamp(25px,3vw,32px)/1.2 var(--serif); letter-spacing:-.035em; border:0; }
-  .explore div { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:16px; }
-  .explore div > a { padding:18px 20px; background:#f4f6fa; border-radius:10px; color:var(--ink); }
-  .explore div > a:hover { color:var(--link); text-decoration:none; background:#edf3fe; }
-  .explore strong { font-size:17px; line-height:1.4; font-weight:600; display:block; letter-spacing:-.02em; }
-  .explore span { color:var(--ink-2); display:block; font-size:14px; margin-top:8px; }
-  .explore .process-list { grid-template-columns:repeat(auto-fit,minmax(min(100%,178px),1fr)); gap:10px; }
-  .explore .process-list > a { padding:14px 16px; }
-  .process-list span { margin-top:3px; }
-  #compare .muted { margin-top:14px; }
-  #compare p { color:var(--ink-2); font-size:14px; }
-  .task-examples li { margin-block: 16px; }
-  .task-examples p { margin: 4px 0 0; font-size: 14px; }
 </style>

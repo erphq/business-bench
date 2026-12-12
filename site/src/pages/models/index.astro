@@ -1,7 +1,6 @@
 ---
 import Base from "@/layouts/Base.astro";
-import StudyChart from "@/components/StudyChart.astro";
-import StudyRanking from "@/components/StudyRanking.astro";
+import StudyOverview from "@/components/StudyOverview.astro";
 import ShareLink from "@/components/ShareLink.astro";
 import { studyDate, studyRows, taskCount } from "@/lib/study104";
 import { SITE } from "@/lib/data";
@@ -15,17 +14,31 @@ const jsonld = [{
 }];
 ---
 <Base title="AI model profiles and benchmark results" {description} path="/models" previewPath="/study-104-preview.png" {jsonld}>
-  <section id="profiles" class="nums">
+  <section id="profiles" class="nums" data-date={studyDate}>
     <header><h1>Model profiles</h1><ShareLink/></header>
     <p>{studyDate} · Each model had one attempt at the same {taskCount} tasks. Select a model to see where it passed, where it missed and what it cost.</p>
-    <ul>{studyRows.map(r => <li>
+    <ul>{studyRows.map(r => <li data-profile={r.id}>
       <a href={"/models/study/"+r.id}>{r.name}<strong>{r.passed}/{taskCount} →</strong></a>
     </li>)}</ul>
     <a href="/completion/104#head-to-head">Compare any two models →</a>
   </section>
-  <StudyChart/>
-  <StudyRanking rows={studyRows}/>
+  <StudyOverview profiles/>
 </Base>
+<script>
+  import { onScope, studyUrl } from "@/lib/study-scope";
+  const directory = document.getElementById("profiles")!;
+  onScope(view => {
+    for (const item of directory.querySelectorAll<HTMLElement>("[data-profile]")) {
+      const row = view.scores.find(m => m.id === item.dataset.profile);
+      item.hidden = !row;
+      if (row) item.querySelector("strong")!.textContent = row.passed + "/" + view.n + " →";
+    }
+    directory.querySelector<HTMLAnchorElement>(":scope > a")!.href = studyUrl("#head-to-head").href;
+    directory.querySelector("p")!.textContent = directory.dataset.date + " · " + view.label + " · " +
+      view.n + (view.n === 1 ? " task" : " tasks") + (view.open ? " · Open weights" : "") +
+      ". Select a model to see its full study profile.";
+  });
+</script>
 <style>
   #profiles { padding:32px 0 22px; border-bottom:1px solid var(--line); }
   header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; }

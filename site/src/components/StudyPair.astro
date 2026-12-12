@@ -1,31 +1,31 @@
 ---
-import { studyRows } from "@/lib/study104";
-import { neonAstraPath } from "@/lib/neon-astra";
+import { studyDate, studyRows } from "@/lib/study104";
+import { assets, neonAstraPath } from "@/lib/neon-astra";
 import { deskTasks } from "@/lib/data";
 import Icon from "./Icon.astro";
 
 const titles = new Map(deskTasks().map(t => [t.id,t.title]));
 const tasks = studyRows[0].attempts.map(a => [a.task, titles.get(a.task)]);
 const models = studyRows.map(r => ({
-  id:r.id, name:r.name, passed:r.passed, price:r.costPerPass!, time:r.median,
+  id:r.id, name:r.name, passed:r.passed,
   results:r.attempts.map(a=>Number(a.passed)).join(""),
 }));
-const start = ["deepseek-flash","sonnet"];
+const start = ["neon","astra"];
 const first=models.find(m=>m.id===start[0])!, second=models.find(m=>m.id===start[1])!;
 const both=tasks.filter((_,i)=>first.results[i]==="1"&&second.results[i]==="1").length;
 ---
-<section id="head-to-head" class="nums" data-matches={JSON.stringify({models,tasks})}>
+<section id="head-to-head" class="nums" data-matches={JSON.stringify({models,tasks,date:studyDate})}>
   <header>
     <h2>Head to head</h2>
     <div class="tools">
       <button type="button" hidden data-share-pair><Icon name="share"/><span aria-live="polite">Share</span></button>
-      <a href="/study-104/pairs/deepseek-flash-vs-sonnet.png" download data-pair-png><Icon name="download"/>Download chart</a>
+      <a href={assets+"-chart.png"} download data-pair-png><Icon name="download"/>Download chart</a>
     </div>
   </header>
   <input hidden readonly aria-label="Link to these models" type="url" />
-  <noscript><p>{first.name} and {second.name} both passed {both} of 104 tasks. Each passed another {first.passed-both} that the other missed. <a href="/completion/104#study-evidence">Inspect the results →</a></p></noscript>
+  <noscript><p>{first.name} and {second.name} both passed {both} of {tasks.length} tasks. Only {first.name} passed {first.passed-both} others. Only {second.name} passed another {second.passed-both}. <a href="/completion/104#study-evidence">Inspect the results →</a></p></noscript>
   <div data-pair-body hidden>
-    <p>Compare the same 104 tasks side by side. Select an outcome to see the tasks, or open a square to inspect its checks.</p>
+    <p class="guide"><span data-pair-scope></span> Select an outcome to list its tasks, or open a tile to inspect one.</p>
     <div class="pair">
       {start.map((id,i)=><div class="choice">
         <select aria-label={i===0?"First model":"Second model"}>
@@ -33,8 +33,9 @@ const both=tasks.filter((_,i)=>first.results[i]==="1"&&second.results[i]==="1").
         </select>
         <div class="summary"></div>
       </div>)}
+      <button type="button" data-pair-swap aria-label="Swap models" title="Swap models">⇄</button>
     </div>
-    <a href={neonAstraPath} data-neon-astra hidden>Read the Gemini 4 Neon vs GPT-6.3 Astra comparison →</a>
+    <a href={neonAstraPath} data-neon-astra hidden>Read the full 104-task Neon vs Astra comparison →</a>
     <div class="matrix"></div>
     <div class="legend" aria-live="polite">
       {[0,1,2,3].map(i=><button data-group={i} type="button" aria-expanded="false" aria-controls="paired-list"><i></i><strong></strong><span></span></button>)}
@@ -43,80 +44,143 @@ const both=tasks.filter((_,i)=>first.results[i]==="1"&&second.results[i]==="1").
   </div>
 </section>
 <script>
-  type Model={id:string;name:string;passed:number;price:number;time:number;results:string};
+  import { onScope, studyUrl, type Scope } from "@/lib/study-scope";
+  import { pairDownload } from "@/lib/study-pair-export";
+  import { money } from "@/lib/format-study";
+
+  type Data = {models:{id:string;results:string}[]; tasks:[string,string][]; date:string};
   for(const root of document.querySelectorAll<HTMLElement>("[data-matches]")){
-    const {models,tasks}:{models:Model[];tasks:[string,string][]}=JSON.parse(root.dataset.matches!);
-    const selects=Array.from(root.querySelectorAll("select"));
-    const counts=Array.from(root.querySelectorAll<HTMLButtonElement>("[data-group]"));
-    const link=root.querySelector<HTMLAnchorElement>("[data-pair-png]")!;
-    const comparison=root.querySelector<HTMLAnchorElement>("[data-neon-astra]")!;
-    const copy=root.querySelector<HTMLButtonElement>("[data-share-pair]")!;
-    const input=root.querySelector("input")!;
-    const list=root.querySelector<HTMLElement>("#paired-list")!;
-    const matrix=root.querySelector<HTMLElement>(".matrix")!;
-    const initial=new URL(location.href).searchParams.get("pair")?.split("-vs-");
-    if(initial?.length===2&&initial[0]!==initial[1]&&initial.every(id=>models.some(m=>m.id===id)))
-      selects.forEach((select,i)=>select.value=initial[i]);
+    const {models,tasks,date}: Data=JSON.parse(root.dataset.matches!);
+    const taskLookup = new Map(tasks.map(([id,title],i)=>[id,{title,i}]));
+    const results = new Map(models.map(m=>[m.id,m.results]));
+    const selects = Array.from(root.querySelectorAll("select"));
+    const counts = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-group]"));
+    const download = pairDownload(root.querySelector<HTMLAnchorElement>("[data-pair-png]")!);
+    const comparison = root.querySelector<HTMLAnchorElement>("[data-neon-astra]")!;
+    const copy = root.querySelector<HTMLButtonElement>("[data-share-pair]")!;
+    const input = root.querySelector("input")!;
+    const list = root.querySelector<HTMLElement>("#paired-list")!;
+    const matrix = root.querySelector<HTMLElement>(".matrix")!;
+    const initial = new URL(location.href).searchParams.get("pair")?.split("-vs-");
+    let preferred = initial?.length===2 && initial[0]!==initial[1] && initial.every(id=>results.has(id))
+      ? initial : selects.map(el=>el.value);
+    let scope:Scope;
+    let pinned = !!initial;
+    let last = preferred;
+    const chosen = ()=>selects.map(el=>el.value).join("-vs-");
+    const shareUrl = ()=>{
+      const url = studyUrl("#head-to-head");
+      url.searchParams.set("pair",chosen());
+      return url.href;
+    };
     function render(){
-      const pair=selects.map(el=>models.find(m=>m.id===el.value)!);
-      const [a,b]=pair;
-      const groups=[a.name+" only","Both passed",b.name+" only","Neither passed"];
-      const buckets=groups.map(()=>document.createDocumentFragment());
-      const nums=groups.map(()=>0);
-      for(const [i,m] of pair.entries()){
-        const el=selects[i];
-        for(const option of el.options)option.disabled=option.value===pair[1-i].id;
-        el.nextElementSibling!.textContent=m.passed+"/104 passed · "+(100*m.price).toFixed(m.price<.01?3:2)+"¢ per pass · "+m.time.toFixed(1)+"s median";
+      const [left,right] = selects.map(el=>scope.scores.find(m=>m.id===el.value)!);
+      const labels = [left.name+" only","Both passed",right.name+" only","Neither passed"];
+      const buckets = labels.map(()=>document.createDocumentFragment());
+      const groups = labels.map(label=>({label,count:0}));
+      input.hidden=true;
+      copy.querySelector("span")!.textContent="Share";
+      const url = new URL(location.href);
+      last=[left.id,right.id];
+      if(pinned){
+        url.searchParams.set("pair",chosen());
+        if(url.href!==location.href) history.replaceState(history.state,"",url);
       }
-      for(const [i,[task,title]] of tasks.entries()){
-        const index=a.results[i]==="1"?(b.results[i]==="1"?1:0):(b.results[i]==="1"?2:3);
+      input.value=shareUrl();
+      const note = scope.n===1?"One task cannot establish a general ranking.":scope.n<10?"Small sample.":"";
+      root.querySelector<HTMLElement>("[data-pair-scope]")!.textContent =
+        [scope.kind==="all"?"":scope.label,scope.open?"Open weights only":"",scope.n+(scope.n===1?" task":" tasks")].filter(Boolean).join(" · ")+". "+note;
+      for(const [i,m] of [left,right].entries()){
+        const el = selects[i];
+        for(const option of el.options)option.disabled=option.value===selects[1-i].value;
+        el.nextElementSibling!.textContent = m.passed+"/"+scope.n+" passed · "+
+          (m.cost===null?"Cost per pass unavailable":money(m.cost)+" per pass")+" · "+m.median.toFixed(1)+"s median";
+      }
+      const a = results.get(left.id)!, b = results.get(right.id)!;
+      for(const task of scope.taskIds){
+        const {title,i}=taskLookup.get(task)!;
+        const index=a[i]==="1"?(b[i]==="1"?1:0):(b[i]==="1"?2:3);
         const tile=document.createElement("a");
-        tile.href="/tasks/"+task;
-        tile.title=title+" · "+groups[index];
+        tile.href="/tasks/"+task+"#study-104";
+        tile.dataset.taskTitle=title;
+        tile.title=title+" · "+labels[index];
         tile.setAttribute("aria-label",tile.title);
         tile.dataset.outcome=String(index);
-        // The four list controls provide a shorter keyboard path to the same links.
+        // The outcome buttons provide a shorter keyboard path to the same links.
         tile.tabIndex=-1;
         buckets[index].append(tile);
-        nums[index]++;
+        groups[index].count++;
       }
       matrix.replaceChildren(...buckets);
+      matrix.classList.toggle("short",scope.n<=30);
       list.hidden=true;
+      list.replaceChildren();
       for(const [i,btn] of counts.entries()){
-        btn.querySelector("strong")!.textContent=String(nums[i]);
-        btn.querySelector("span")!.textContent=groups[i];
+        btn.querySelector("strong")!.textContent=String(groups[i].count);
+        btn.querySelector("span")!.textContent=labels[i];
         btn.setAttribute("aria-expanded","false");
-        btn.disabled=!nums[i];
+        btn.disabled=!groups[i].count;
         btn.onclick=()=>{
           const open=btn.getAttribute("aria-expanded")!=="true";
           for(const control of counts)control.setAttribute("aria-expanded",String(open&&control===btn));
           list.hidden=!open;
           if(open){
             list.replaceChildren(...Array.from(matrix.querySelectorAll<HTMLAnchorElement>('[data-outcome="'+i+'"]'),tile=>{
-              const a=document.createElement("a");a.textContent=tile.title.split(" · ")[0];a.href=tile.href;return a;
+              const link=document.createElement("a");
+              link.textContent=tile.dataset.taskTitle!;
+              link.href=tile.href;
+              return link;
             }));
           }
         };
       }
-      const url=new URL("/completion/104#head-to-head",location.origin);
-      url.searchParams.set("pair",a.id+"-vs-"+b.id);
-      input.value=url.href;
-      const pairKey=[a.id,b.id].sort().join("-vs-");
-      link.href="/study-104/pairs/"+pairKey+".png";
-      comparison.hidden=pairKey!=="astra-vs-neon";
+      comparison.hidden=![left.id,right.id].every(id=>id==="astra"||id==="neon");
+      download({left,right,scope,groups,date});
     }
     let timeout:number;
     copy.onclick=async()=>{
+      const href=shareUrl();
       try{
-        await navigator.clipboard.writeText(input.value);
-        const label=copy.querySelector("span")!;label.textContent="Copied";
-        clearTimeout(timeout);timeout=window.setTimeout(()=>label.textContent="Share",2000);
-      }catch{input.hidden=false;input.focus();input.select();input.onblur=()=>input.hidden=true}
+        await navigator.clipboard.writeText(href);
+        const label=copy.querySelector("span")!;
+        label.textContent="Copied";
+        clearTimeout(timeout);
+        timeout=window.setTimeout(()=>label.textContent="Share",2000);
+      }catch{
+        input.value=href;
+        input.hidden=false;
+        input.focus();
+        input.select();
+        input.onblur=()=>input.hidden=true;
+      }
     };
-    for(const el of selects)el.onchange=render;
-    render();
-    root.querySelector<HTMLElement>("[data-pair-body]")!.hidden=false;
-    copy.hidden=false;
+    for(const [i,el] of selects.entries())el.onchange=()=>{
+      if(el.value===selects[1-i].value)selects[1-i].value=last[i];
+      preferred=selects.map(s=>s.value);
+      pinned=true;
+      render();
+    };
+    root.querySelector<HTMLButtonElement>("[data-pair-swap]")!.onclick=()=>{
+      preferred=selects.map(s=>s.value).reverse();
+      selects.forEach((el,i)=>el.value=preferred[i]);
+      pinned=true;
+      render();
+    };
+    onScope(next=>{
+      scope=next;
+      const eligible = new Set(scope.scores.map(m=>m.id));
+      // Preserve either side of a selected pair when the other becomes ineligible.
+      const active = preferred.map(id=>eligible.has(id)?id:"");
+      selects.forEach((el,i)=>{
+        // Use the overall order to keep fallback models stable across task filters.
+        if(!active[i])active[i]=models.find(m=>eligible.has(m.id)&&!active.includes(m.id))!.id;
+        el.replaceChildren(...scope.scores.map(m=>new Option(m.name,m.id)));
+        el.value=active[i];
+      });
+      render();
+      root.querySelector<HTMLElement>("[data-pair-body]")!.hidden=false;
+      copy.hidden=false;
+    });
   }
 </script>
 <style>
@@ -130,6 +194,11 @@ const both=tasks.filter((_,i)=>first.results[i]==="1"&&second.results[i]==="1").
   p{font-size:16px;color:var(--ink-2);margin:10px 0 20px;max-width:none}
   input{width:min(100%,540px);margin-top:12px}
   .pair,.legend{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  [data-pair-scope]{color:var(--ink);font-weight:590}
+  .pair{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px}
+  .choice:first-child{grid-column:1;grid-row:1}
+  .choice:nth-child(2){grid-column:3;grid-row:1}
+  [data-pair-swap]{grid-column:2;grid-row:1;align-self:center;justify-content:center;font-size:19px;width:36px;height:36px;padding:0}
   .choice{--color:var(--a);padding:12px 15px;background:#f6f7fb;border-radius:0 8px 8px 0;border-left:4px solid var(--color)}
   .choice+ .choice{--color:var(--b)}
   select{max-width:100%;width:100%;border:none;background:transparent;color:var(--color);cursor:pointer;font:635 18px/1.4 var(--sans);letter-spacing:-.025em}
@@ -137,6 +206,8 @@ const both=tasks.filter((_,i)=>first.results[i]==="1"&&second.results[i]==="1").
   [data-neon-astra]:not([hidden]){display:inline-block;margin-top:12px;font-size:14px;font-weight:550}
   .matrix{display:grid;grid-template-columns:repeat(52,1fr);gap:4px;margin:20px 0 14px}
   .matrix :global(a),i{background-color:var(--tone);display:block;aspect-ratio:1;border-radius:3px}
+  .matrix.short{display:flex;flex-wrap:wrap}
+  .matrix.short :global(a){width:clamp(19px,5vw,30px)}
   .matrix :global(a:hover){box-shadow:0 0 0 2px var(--ink)}
   [data-group="0"],.matrix :global([data-outcome="0"]){--tone:var(--a)}
   [data-group="1"],.matrix :global([data-outcome="1"]){--tone:var(--both)}
@@ -145,10 +216,11 @@ const both=tasks.filter((_,i)=>first.results[i]==="1"&&second.results[i]==="1").
   i{width:13px;flex:none}
   .legend{grid-template-columns:1.3fr 1fr 1.3fr 1fr;gap:8px}
   .legend button{text-align:left;line-height:1.3;padding:9px}
+  .legend button:disabled{cursor:default;background:#f9fafc;color:var(--ink-2)}
   .legend button:enabled:after{content:"+";margin-left:auto;font-size:16px}
   .legend button[aria-expanded=true]:after{content:"−"}
   strong{font-size:18px;color:var(--ink)}
   #paired-list{display:grid;gap:9px 22px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));margin-top:18px;font-size:14px;line-height:1.5}
   @media(max-width:950px){.legend{grid-template-columns:1fr 1fr}.matrix{grid-template-columns:repeat(26,1fr)}}
-  @media(max-width:680px){#head-to-head{padding:24px 0}.pair{grid-template-columns:1fr;gap:8px}.choice{padding:9px}.summary,p{font-size:13px}select{font-size:16px}.matrix{margin:13px 0;gap:3px;grid-template-columns:repeat(13,1fr)}.legend button{gap:5px;font-size:12px;padding:7px}.legend strong{font-size:15px}.tools a,.tools button{font-size:12px;padding:7px 9px}}
+  @media(max-width:680px){#head-to-head{padding:18px 0}.pair{grid-template-columns:minmax(0,1fr) auto;gap:6px}.choice{padding:8px}.choice:nth-child(2){grid-column:1;grid-row:2}[data-pair-swap]{grid-row:1/3;width:32px;height:38px;transform:rotate(90deg)}.summary{font-size:12px;line-height:1.45;margin-top:2px}p{font-size:13px;margin-bottom:10px}.tools{gap:6px}.legend button{min-height:44px}select{font-size:16px}.matrix{margin:13px 0;gap:3px;grid-template-columns:repeat(13,1fr)}.matrix:not(.short) :global(a){aspect-ratio:1.35}.legend button{gap:5px;font-size:12px;padding:7px}.legend strong{font-size:15px}.tools a,.tools button{font-size:12px;padding:7px 9px}}
 </style>

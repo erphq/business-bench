@@ -60,7 +60,7 @@ const summaries = rows.map(model => {
             <span>{model.provider} · {model.model}</span>
             <div class="model-links">
               <a href={"/models/study/" + model.id}>Model profile →</a>
-              <a href={"#" + panel} aria-label={"Permanent link to " + model.name + " results"}>
+              <a href={"#" + panel} data-model-link aria-label={"Permanent link to " + model.name + " results"}>
                 <Icon name="link" size={14}/> Model link
               </a>
               <a data-model-chart href={`/study-104/${model.id}.png`}
@@ -106,6 +106,7 @@ const summaries = rows.map(model => {
 </section>}
 
 <script>
+  import { onScope, studyUrl } from "@/lib/study-scope";
   const evidence = document.getElementById("study-evidence");
   if (evidence) {
     const reveal = () => {
@@ -117,6 +118,12 @@ const summaries = rows.map(model => {
     window.addEventListener("hashchange", reveal);
     reveal();
 
+    const otherFindings = document.querySelector<HTMLElement>("[data-full-study]");
+    onScope(view => {
+      if (otherFindings) otherFindings.hidden = view.kind !== "all" || view.open;
+      evidence.querySelector("h2")!.textContent = "Task results by model" +
+        (view.kind === "all" ? "" : " · " + view.label) + (view.open ? " · Open weights" : "");
+    });
     for (const model of evidence.querySelectorAll("details")) {
       const search = model.querySelector<HTMLInputElement>("[data-task-search]")!;
       const failed = model.querySelector<HTMLInputElement>("[data-failures-only]")!;
@@ -126,21 +133,40 @@ const summaries = rows.map(model => {
       const tasks = Array.from(model.querySelectorAll<HTMLTableRowElement>("tr[data-task]"), row => ({
         row, text: row.cells[0].textContent!.toLowerCase(), pass: row.dataset.status === "pass",
       }));
+      let eligible: Set<string>;
       function filter() {
         const terms = search.value.trim().toLowerCase().split(/\s+/);
         let shown = 0;
         for (const {row, text, pass} of tasks) {
-          row.hidden = (failed.checked && pass) || !terms.every(term => text.includes(term));
+          row.hidden = !eligible.has(row.dataset.task!) || (failed.checked && pass) || !terms.every(term => text.includes(term));
           if (!row.hidden) shown++;
         }
-        count.textContent = shown + " of " + tasks.length + " tasks";
+        count.textContent = shown + " of " + eligible.size + (eligible.size === 1 ? " task" : " tasks");
         empty.hidden = shown !== 0;
         records.scrollTop = 0;
       }
       model.querySelector<HTMLElement>(".controls")!.hidden = false;
       search.addEventListener("input", filter);
       failed.addEventListener("change", filter);
-      filter();
+      onScope(view => {
+        const score = view.scores.find(s => model.id === "model-" + s.id);
+        model.hidden = !score;
+        if (!score) return;
+        eligible = new Set(view.taskIds);
+        const {passed,met,required,ungraded,spend} = score;
+        model.querySelector("[data-passed]")!.textContent = passed + "/" + view.n;
+        model.querySelector("[data-verified]")!.textContent = met + "/" + required;
+        model.querySelector("[data-missed]")!.textContent = String(required - met - ungraded);
+        model.querySelector("[data-ungraded]")!.textContent = String(ungraded);
+        model.querySelector("[data-spend]")!.textContent = spend > 0 && spend < 0.00001 ? "<$0.00001" :
+          spend.toLocaleString("en-US", {style:"currency",currency:"USD",maximumFractionDigits:5});
+        const counts = [met, required - met - ungraded, ungraded];
+        model.querySelectorAll<HTMLElement>(".bar i").forEach((bar,i) => bar.style.flex = String(counts[i]));
+        model.querySelector<HTMLAnchorElement>("[data-model-link]")!.href = studyUrl("#"+model.id).href;
+        // The individual profile cards are for the complete study only.
+        model.querySelector<HTMLAnchorElement>("[data-model-chart]")!.hidden = view.kind !== "all";
+        filter();
+      });
     }
   }
 </script>

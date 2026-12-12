@@ -4,6 +4,9 @@
 
 ## Leaderboard progress
 
+- Updated the homepage to lead with the measured Astra and Neon trade-off. Linked the process and file filters across the chart, rankings, examples, pair comparison and attempt records. Brought rankings forward on mobile.
+- Added adjustable cost, time and completion limits, shareable pinned selections and downloads that follow the displayed sort. Check all 24 task and weight selections in all six sort orders during site verification.
+
 [Publication rules](docs/leaderboards.md) · [Study protocol](studies/text104/README.md) · [Attempt records](site/src/data/study104.json)
 
 - Rebuilt rankings, costs, task results, methods and the technical report from the same measured study. Retired the pilot reports and repeatability comparison. One reply per task cannot measure run-to-run consistency.

@@ -185,7 +185,17 @@ def check(browser, site, width):
     def check_study():
         chart = page.locator('#chart')
         ranking = page.locator('#study-104')
-        assert chart.locator('h2').inner_text() == STUDY_TITLE
+        controls = page.locator('#compare')
+        pair = page.locator('#head-to-head')
+        assert chart.locator('h2').inner_text() == 'Completion vs cost and speed'
+        assert '43% less per pass' in controls.locator('[data-full-finding]').inner_text()
+        assert controls.locator('[data-full-finding] a').get_attribute('href') == NEON_ASTRA
+        assert '66 of 104' in controls.locator('.coverage').inner_text()
+        assert '37 without a process label' in controls.locator('.coverage').inner_text()
+        if mobile:
+            assert ranking.locator('table').bounding_box()['y'] < 650
+            assert page.evaluate('document.body.scrollHeight') < 4000
+            assert ranking.bounding_box()['y'] < chart.bounding_box()['y']
         assert '7 models · 104 file tasks · 728 attempts' in chart.locator('.kicker').inner_text()
         points = json.loads(chart.get_attribute('data-frontier'))
         chart_sizes = {p['tasks'] for p in points}
@@ -237,11 +247,11 @@ def check(browser, site, width):
         assert download('/study-104.png').startswith(b'\x89PNG')
         chart.locator('[data-axis=time]').click()
         check_geometry('time')
-        chart.locator('[data-point=deepseek-flash]').click()
         speed = '/study-104-speed.png'
         assert chart.locator('[data-download]').get_attribute('href') == speed
         assert download(speed).startswith(b'\x89PNG')
         assert speed in copied(chart.locator('[data-embed-chart]'))
+        chart.locator('[data-point=deepseek-flash]').click()
         link = copied(chart.locator('[data-copy]'))
         assert parse_qs(urlparse(link).query) == {'axis': ['time'], 'focus': ['deepseek-flash']}, link
         assert link.startswith(site + '/completion/104?') and link.endswith('#chart')
@@ -258,6 +268,7 @@ def check(browser, site, width):
         assert page.locator('#study-evidence tr[data-task]').count() == STUDY_MODELS * 104
         ledger = json.loads(download('/study-104.json'))['rows']
         check_csv('/study-104.csv', STUDY_MODELS, CHART_TASKS)
+        assert page.inner_text('h1') == STUDY_TITLE
         assert [(r['id'], r['passed'], r['median'], r['costPerPass']) for r in ledger] == [
             (p['id'], p['n'], p['time'], p['cost']) for p in points]
         chart.locator('.selected-model').click()
@@ -273,6 +284,38 @@ def check(browser, site, width):
         assert download('/study-104/deepseek-flash.png').startswith(b'\x89PNG')
 
         visit('/#study-104')
+        assert '4 of 7' in page.locator('#examples a[href="/tasks/payments-match-v2#study-104"]').inner_text()
+        for item in page.locator('#examples .tasks a').all():
+            task = item.get_attribute('href').split('/')[-1].split('#')[0]
+            results = [a for row in ledger for a in row['attempts'] if a['task'] == task]
+            assert len(results) == len(ledger)
+            assert f"{sum(a['passed'] for a in results)} of 7" in item.inner_text()
+        for which in ('astra', 'sonnet'):
+            chart.locator(f'[data-point={which}]').wait_for()
+        chart.locator('[data-point=astra]').click()
+        if not mobile:
+            chart.locator('[data-point=sonnet]').hover()
+            assert 'Sonnet' in chart.locator('.selected-model').inner_text()
+        assert parse_qs(urlparse(copied(chart.locator('[data-copy]'))).query) == {'focus':['astra']}
+        assert 'Astra' in chart.locator('.selected-model').inner_text()
+        chart.locator('[data-point=astra]').press("Enter")
+        assert 'focus' not in parse_qs(urlparse(page.url).query)
+        for key, value in [('min-completion','90'),('max-cost','15'),('max-time','12')]:
+            chart.locator(f'[data-{key}]').fill(value)
+        assert chart.locator('[data-matches-list]').inner_text() == 'GPT-6.3 Astra'
+        chart.locator('[data-max-time]').fill('0')
+        assert 'No matches' in chart.locator('[data-matches-list]').inner_text()
+        chart.locator('[data-max-time]').fill('12')
+        chart.locator('[data-point=astra]').press('Enter')
+        link = copied(chart.locator('[data-copy]'))
+        assert parse_qs(urlparse(link).query) == {'focus':['astra'], 'minCompletion':['90'], 'maxCost':['15'], 'maxTime':['12']}
+        visit(link[len(site):])
+        assert chart.locator('[data-point=astra]').get_attribute('aria-pressed') == 'true'
+        assert chart.locator('[data-matches-list]').inner_text() == 'GPT-6.3 Astra'
+        chart.locator('[data-reset-targets]').click()
+        assert chart.locator('[data-matches-list]').inner_text() == 'Claude Sonnet 5.5'
+        assert parse_qs(urlparse(page.url).query) == {'focus':['astra']}
+        visit('/#study-104')
         assert ranking.locator('tbody tr:visible').count() == STUDY_MODELS
         passed = ranking.locator('td[data-count]').all_text_contents()
         assert passed == [f"{r['passed']}/104" for r in ledger]
@@ -281,17 +324,44 @@ def check(browser, site, width):
         times = [float(v.split()[0]) for v in ranking.locator('tbody td:nth-child(5)').all_text_contents()]
         assert times == sorted(times)
         ranking.locator('[data-order=cost]').click()
+        def check_order():
+            visible = ranking.locator('tbody tr:visible')
+            ordered = visible.evaluate_all("nodes => nodes.map(e => e.dataset.model)")
+            rows = check_csv(ranking.locator('[data-download=csv]').get_attribute('href'), len(ordered),
+                             int(visible.first.locator('td[data-count]').inner_text().split('/')[1]))
+            assert list(dict.fromkeys(r['model_id'] for r in rows)) == [
+                next(m['model'] for m in ledger if m['id']==model) for model in ordered]
+            return ordered
+        assert check_order()[0] == 'qwen-35b'
+        ranking.locator('[data-order=cost]').click()
+        assert check_order()[-1] == 'qwen-35b'
+        ranking.locator('[data-order=cost]').click()
         if mobile:
-            ranking.locator('[data-study-category]').select_option('accounting')
+            controls.locator('[data-study-category]').select_option('accounting')
         else:
-            ranking.locator('[data-process=accounting]').click()
-        ranking.locator('[data-open]').check()
+            controls.locator('[data-process=accounting]').click()
+        controls.locator('[data-open]').check()
         visible = ranking.locator('tbody tr:visible')
         assert visible.count() == 3
         assert all(v.endswith('/30') for v in visible.locator('td[data-count]').all_text_contents())
         prices = [float(v[1:]) for v in visible.locator('td:last-child').all_text_contents()]
         assert prices == sorted(prices)
-        asset = '/study-104/views/accounting-open'
+        assert '30 file tasks' in chart.locator('.kicker').inner_text()
+        assert '30 tasks' in pair.locator('[data-pair-scope]').inner_text()
+        assert pair.locator('.matrix a').count() == 30
+        assert pair.locator('select').first.locator('option').count() == 3
+        assert pair.locator('select').last.locator('option').count() == 3
+        assert all('/30 passed' in t for t in pair.locator('.summary').all_inner_texts())
+        assert '90 attempts' in page.locator('#examples [data-attempts]').inner_text()
+        assert controls.locator('[data-full-finding]').is_hidden()
+        assert len(check_order()) == 3
+        for selector in ('#head-to-head [data-pair-png]', '#chart [data-download]'):
+            with page.expect_download() as event:
+                page.locator(selector+'[href]').click()
+            assert 'accounting-open' in event.value.suggested_filename
+            assert event.value.path().read_bytes().startswith(b'\x89PNG')
+        assert 'data:image/png' in copied(chart.locator('[data-embed-chart]'))
+        asset = '/study-104/order/cost/accounting-open'
         attempts = check_csv(asset + '.csv', 3, 30)
         assert {a['process'] for a in attempts} == {'Accounting'}
         assert download(asset + '.png').startswith(b'\x89PNG')
@@ -300,14 +370,21 @@ def check(browser, site, width):
         assert link.startswith(site + '/completion/104?') and link.endswith('#study-104')
         assert parse_qs(urlparse(link).query) == {'process': ['accounting'], 'weights': ['open'], 'order': ['cost']}
         visit(link[len(site):])
-        assert ranking.locator('[data-open]').is_checked() and visible.count() == 3
+        assert controls.locator('[data-open]').is_checked() and visible.count() == 3
         assert ranking.locator('[aria-sort=ascending] button').get_attribute('data-order') == 'cost'
         assert ranking.locator('[data-download=csv]').get_attribute('href') == asset + '.csv'
-        ranking.locator('[data-study-category]' if mobile else '[data-file-category]').select_option('reports')
+        controls.locator('[data-study-category]' if mobile else '[data-file-category]').select_option('reports')
         assert all(v.endswith('/1') for v in visible.locator('td[data-count]').all_text_contents())
         assert 'one task' in ranking.locator('.scope').inner_text()
-        ranking.locator('a[href="/completion/104#model-kimi"]').click()
-        page.locator('#model-kimi[open]').wait_for()
+        assert check_order()[-1] == 'qwen-35b'
+        assert chart.locator('[data-without=qwen-35b]').is_visible()
+        assert pair.locator('.matrix a').count() == 1
+        assert page.locator('#study-evidence details:visible').count() == 3
+        ranking.locator('tr[data-model=kimi] a').click()
+        panel = page.locator('#model-kimi[open]')
+        panel.wait_for()
+        assert panel.locator('tr[data-task]:visible').count() == 1
+        assert panel.locator('[data-passed]').inner_text().endswith('/1')
         return ledger
 
     def check_neon_astra():
@@ -364,10 +441,18 @@ def check(browser, site, width):
         visit('/#head-to-head')
         pair = page.locator('#head-to-head')
         article_link = pair.locator('[data-neon-astra]')
-        assert article_link.get_attribute('href') == NEON_ASTRA and article_link.is_hidden()
+        assert article_link.get_attribute('href') == NEON_ASTRA and article_link.is_visible()
+        assert [s.input_value() for s in pair.locator('select').all()] == ['neon', 'astra']
         assert page.is_visible(f'main a[href="{NEON_ASTRA}"]:visible')
         assert pair.locator('.matrix a').count() == 104
-        assert pair.locator('strong').all_text_contents() == ['18', '67', '18', '1']
+        assert pair.locator('[data-group] strong').all_text_contents() == ['6','93','2','3']
+        pair.locator('[data-group="0"]').click()
+        assert pair.locator('#paired-list a').count() == 6
+        pair.locator('select').first.select_option('deepseek-flash')
+        pair.locator('select').last.select_option('sonnet')
+        assert pair.locator('[data-group] strong').all_text_contents() == ['18','67','18','1']
+        page.reload()
+        assert [s.input_value() for s in pair.locator('select').all()] == ['deepseek-flash','sonnet']
         pair.locator('[data-group="0"]').click()
         assert pair.locator('#paired-list a').count() == 18
         pair.locator('select').first.select_option('neon')
@@ -375,7 +460,6 @@ def check(browser, site, width):
         assert article_link.is_visible()
         assert sum(map(int, pair.locator('strong').all_text_contents())) == 104
         assert pair.locator('#paired-list').is_hidden()
-        assert download('/study-104/pairs/astra-vs-neon.png').startswith(b'\x89PNG')
         shared = copied(pair.locator('[data-share-pair]'))
         assert shared == site + '/completion/104?pair=neon-vs-astra#head-to-head'
         visit(shared[len(site):])
@@ -388,6 +472,7 @@ def check(browser, site, width):
         pair.locator('select').first.select_option('astra')
         assert article_link.is_visible()
         assert pair.locator('[data-pair-png]').get_attribute('href') == '/study-104/pairs/astra-vs-neon.png'
+        assert download('/study-104/pairs/astra-vs-neon.png').startswith(b'\x89PNG')
         article_link.click()
         check_neon_astra()
         header = page.locator('header.site-head')
@@ -437,7 +522,7 @@ def check(browser, site, width):
         assert page.evaluate("document.body.scrollWidth <= innerWidth")
 
     visit("/")
-    assert page.inner_text('h1') == "Business Bench"
+    assert page.inner_text('h1') == STUDY_TITLE
     assert not page.locator('#compare .scores, #completion, #limits').count()
     records = check_study()
     check_pairs_and_cases()
@@ -465,7 +550,8 @@ if __name__ == "__main__":
             assert fallback.is_visible() and fallback.evaluate("img => img.naturalWidth > 0")
             assert page.locator('#chart .interactive').is_hidden()
             assert page.locator('#study-104 tbody tr:visible').count() == STUDY_MODELS
-            assert page.locator('#study-104 .controls').is_hidden()
+            assert page.locator('#compare .controls').is_hidden()
+            assert 'Enable JavaScript' in page.inner_text('#compare')
         page.locator('#model-astra summary').click()
         assert page.locator('#model-astra tr[data-task]:visible').count() == 104
         assert page.locator('#model-astra .controls').is_hidden()
