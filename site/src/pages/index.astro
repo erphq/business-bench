@@ -42,7 +42,7 @@ const jsonld = [
   <header class="introduction">
     <h1>Business Bench</h1>
     <p class="meta">Public tasks, automatic checks and every recorded attempt<span class="sep">·</span>MIT licence<span class="sep">·</span><a href="/tasks/10000">Explore 10,000 business cases →</a></p>
-    <p class="lede">Business Bench tests AI agents on everyday business work: reconciling spreadsheets, preparing files for import, writing reports and handling routine finance tasks. Each task comes with its input files and a set of automatic checks, and an answer counts only if it passes all of them.</p>
+    <p class="lede">Business Bench tests AI agents on everyday business work, including reconciling spreadsheets, preparing files for import, writing reports and handling routine finance tasks. Each task comes with its input files and a set of automatic checks, and an answer counts only if it passes all of them.</p>
   </header>
   <PilotLinks/>
   <StudyChart/>
@@ -57,8 +57,8 @@ const jsonld = [
   <section class="explore">
     <h2>What can AI do at work?</h2>
     <div>
-      <a href="/compare/spreadsheet"><strong>Which models handle spreadsheets best?</strong><span>Compare workbook accuracy and time per attempt.</span></a>
-      <a href="/pricing?group=accounting&volume=1000"><strong>How much would 1,000 accounting tasks cost?</strong><span>Compare token costs at the historical usage mix.</span></a>
+      <a href="/compare/accounting"><strong>Which models handle accounting best?</strong><span>Compare task completion, time and cost by model.</span></a>
+      <a href="/pricing"><strong>What does a successful task cost?</strong><span>See how failed attempts affect the price of a pass.</span></a>
       <a href="/tasks/bank-reconciliation"><strong>Can AI reconcile a bank statement?</strong><span>See the files, the request and the checks a correct answer must pass.</span></a>
     </div>
   </section>
@@ -69,8 +69,9 @@ const jsonld = [
   <div class="tbl-wrap"><table class="tbl">
     <thead><tr><th>Kind of task</th><th>What the agent does</th><th>Results so far</th></tr></thead>
     <tbody>
-      <tr><td><a href="/tasks#desk"><b>File tasks</b></a><br />{desk.length} tasks</td><td>Gets a folder of business files and a short request, and produces the finished files: a reconciled workbook, an import file, a summary report.</td><td><a href={`/results/${dc.label}`}>Latest results</a> and <a href="/results">earlier results</a></td></tr>
-      <tr><td><a href="/tasks#build"><b>App building</b></a><br />{build.length} tasks</td><td>Builds a small internal business app, then makes three changes to it.</td><td>Tasks published; no scores yet.</td></tr>
+      <tr><td><a href="/tasks/10000"><b>Business cases</b></a><br />10,000 cases</td><td>Works through generated examples of 153 business workflows, each with inputs and a defined outcome.</td><td>Reference checks validated. Model evaluation pending.</td></tr>
+      <tr><td><a href="/tasks#desk"><b>File tasks</b></a><br />{desk.length} tasks</td><td>Gets a folder of business files and a short request, and produces the finished files: a reconciled workbook, an import file, a summary report.</td><td><a href="/completion/104">December · 104 tasks, one attempt each</a><br/><a href={`/results/${dc.label}`}>September · 187 tasks, three attempts each</a></td></tr>
+      <tr><td><a href="/tasks#build"><b>App building</b></a><br />{build.length} tasks</td><td>Builds a small internal business app, then makes three changes to it.</td><td>Task specifications are public. No scores yet.</td></tr>
       <tr><td><a href="/process"><b>Working inside an ERP</b></a><br />{proc.length} tasks</td><td>Takes a job such as a buyer or accounts clerk inside a business system for several simulated days.</td><td><a href="/process#campaign">Early pilot</a> on {pilot.tasks.length} tasks.</td></tr>
     </tbody>
   </table></div>
@@ -80,12 +81,12 @@ const jsonld = [
   <ul class="task-examples">
     {examples.map((example) => <li><a href={example.path}>{example.title}</a><p class="muted">{taskExcerpt(example.summary, 160)}</p></li>)}
   </ul>
-  <p><a href="/tasks">Browse all {desk.length + build.length + proc.length} business tasks</a>.</p>
+  <p><a href="/tasks">Browse the {desk.length + build.length + proc.length} file, application and ERP tasks</a>.</p>
 
   <h2 id="how">How answers are checked</h2>
   <p>A report can look finished and still be wrong: a balanced workbook may leave out a customer, and a correct payment may break an approval rule. So each task lists exactly what a correct answer must contain, and a program checks it: the right rows, the right numbers, formulas that recalculate, and the facts a written summary has to mention. An answer is accepted only if every check passes. The tasks and the checks are public, so anyone can see what was asked and dispute a check.</p>
 
-  <h2 id="earlier">Earlier results</h2>
+  <h2 id="earlier">September agent studies</h2>
   <p>In the 16 September study, DeepSeek V4.1 Flash passed {SUMMARY_BY_ID["proto-deepseek"].passed} of {SUMMARY_BY_ID["proto-deepseek"].attempts} attempts and GPT-5.6 sol passed {SUMMARY_BY_ID["codex-sol"].passed}. The two models used different agents, so the results describe the combined setups. <a href="/results">See the earlier results</a>.</p>
 
   <h2 id="caveats">Keep in mind</h2>

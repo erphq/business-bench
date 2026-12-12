@@ -21,7 +21,10 @@ const desc = "Learn how Business Bench evaluates AI agents: task acceptance chec
   <h1>Methods</h1>
   <p class="lede">We count a task as complete when its output passes every required check. We report each study separately because the available tools, task sets and number of attempts differ.</p>
   <h2 id="direct">Single-response task completion</h2>
-  <p>In the <a href="/completion/104">104-task comparison</a>, each model got one fresh response and the same text representation of the source files. We counted a task as complete only if every deliverable met every required check. <a href="/completion/104#protocol">Read the selection criteria and grading rules</a>.</p>
+  <p>For the <a href="/completion/104">11 December 2026 study</a>, we selected 104 of 187 public file tasks with named text outputs and readable inputs. We supplied spreadsheet cells and extracted PDF text to seven models. Each got one reply per task, no tools and a 32,768-token limit. The 728 attempts used the same frozen checks.</p>
+  <p>Every requested file must pass. A cutoff or invalid file format fails the task and leaves its individual checks ungraded. We count all attempts in median time and total API cost, then divide cost by passes. <a href="/completion/104#protocol">Read the protocol</a> and the <a href="/completion/104#sensitivity">punctuation sensitivity check</a>.</p>
+  <h3>Separate 10,000-case collection</h3>
+  <p>The <a href="/tasks/10000#coverage">case catalogue</a> groups synthetic inputs into 153 workflow templates. We split by workflow family, reserving 7,978 cases for evaluation and 2,022 for development. Each reference answer passed. A blank workspace and a different case’s answer failed for each case. These controls test the checks. Model runs are pending.</p>
   <h3>Eight-task pilot</h3>
   <p>In the pilot, each model received {pilotTasks.length} public tasks, with the input files supplied as text. The frozen scorer checks one reply per task without tools. Only models with a complete set of responses enter the rankings. Equal pass counts share a rank regardless of time or cost.</p>
   {frontierRows.length > 0 && <>
@@ -33,6 +36,9 @@ const desc = "Learn how Business Bench evaluates AI agents: task acceptance chec
   <h3>Codex CLI subscription · {pilotDate}</h3>
   <p>The <a href="/completion#cli">CLI pilot</a> requested {new Intl.ListFormat("en").format(pilotRows.map(r => r.name))} through <code>{singlePilot.client}</code>. Each request used a fresh session and medium reasoning effort. Median CLI time includes failed responses and excludes grading. The subscription supplied token counts without per-task charges.</p>
   <p>The <a href="/completion#method">CLI protocol</a> and <a href="/completion.json">public records</a> document {singlePilot.attempts.length} observations. See <a href="/models">coverage by model</a> to identify the study behind each score.</p>
+
+  <h3>Repeated agent runs · 28 September 2026</h3>
+  <p>For <a href="/#latest">repeatability</a>, count a task only if all three attempts pass on the same inputs. For the individual pass rate, count successful attempts out of 561 per setup. The <a href="/results/complete-desk-comparison-2026-09-28#scores">paired interval</a> resamples task IDs, keeping each task’s three results together.</p>
 
   <h2 id="unit">Historical agent comparison · 16 September 2026</h2>
   <p>The <a href="/paper">September paper</a> covers desk release <code>{prov.campaign}</code>. The <a href={`${REPO}/blob/main/results/latest/provenance.json`} rel="noopener">campaign record</a> identifies the systems, and the <a href={`${REPO}/tree/main/${sc.dir}`} rel="noopener">frozen scorer</a> defines the primary historical verdict.</p>

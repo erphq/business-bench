@@ -41,13 +41,14 @@ const subsets = processGroups.map(({ id, label }) => {
 });
 const pilot = comparison("erp");
 const erpRows = pilot.rows.filter(row => row.model === name);
-const title = name + " benchmark results for business tasks";
-const description = `See ${name} pass rates, repeatability, median execution times and available cost estimates on ${tasks} file tasks, with results by business process.`;
+const title = name + " benchmark results · September 2026";
+const description = `September 2026 results for ${name} on ${tasks} file tasks, with pass rates, repeatability, median execution times and available cost estimates by process.`;
 const crumbs = [{name:"Models",path:"/models"},{name,path}];
 ---
 <Base title={title} description={description} path={path} preview={slug} crumbs={crumbs}>
   <section class="profile nums" style={`--model:${modelColor(name)}`}>
     <nav aria-label="Breadcrumb"><a href="/models">Models</a><span>/</span>{name}</nav>
+    <p class="archive">Historical results · September 2026 &nbsp; <a href="/models">Current model profiles →</a></p>
     <div class="intro">
       <div>
         <h1>{name}</h1>
@@ -133,6 +134,8 @@ const crumbs = [{name:"Models",path:"/models"},{name,path}];
   </section>
 </Base>
 <style>
+  .archive { background:#f6f7fa; border-radius:8px; padding:10px 14px; font-size:14px; margin:12px 0 20px; }
+  .archive a { display:inline-block; }
   nav, .intro, .tools, .tools a, .top, .key, .key span, .heading, .score { display:flex; align-items:center; gap:8px; }
   nav { margin:26px 0 12px; font-size:13px; color:var(--ink-2); }
   nav span { color:#99a0ad; }

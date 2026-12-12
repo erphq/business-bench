@@ -16,8 +16,8 @@ const leader=points[0],fastest=points.reduce((a,b)=>a.time<b.time?a:b);
 <section id="chart" class="nums" data-frontier={JSON.stringify(points)}>
   <div class="headline">
     <div>
-      <div class="kicker">{studyDate} · {points.length} models · One attempt per task</div>
-      <Heading>AI performance on {tasks} business tasks</Heading>
+      <div class="kicker">{studyDate} · {points.length} models · {tasks} tasks · {tasks * points.length} attempts</div>
+      <Heading>The economics of AI task completion</Heading>
     </div>
     <div class="plot-links">
       <button type="button" data-copy hidden><Icon name="share"/><span aria-live="polite">Share</span></button>
@@ -25,7 +25,7 @@ const leader=points[0],fastest=points.reduce((a,b)=>a.time<b.time?a:b);
       <a href="/study-104.png" data-download download="business-bench-cost.png"><Icon name="download"/><span>Download chart</span></a>
     </div>
   </div>
-  <p class="insight"><a href={"/completion/104#model-"+leader.id}>{leader.name}</a> passed the most tasks ({leader.n}/{tasks}). <a href={"/completion/104#model-"+fastest.id}>{fastest.name}</a> was fastest ({fastest.time.toFixed(1)}s median) and passed {fastest.n}.</p>
+  <p class="insight"><a href={"/completion/104#model-"+leader.id}>{leader.name}</a> passed {leader.n}/{tasks} tasks at {(leader.cost*100).toFixed(2)}¢ per pass. <a href={"/completion/104#model-"+fastest.id}>{fastest.name}</a> passed {fastest.n}/{tasks} at {(fastest.cost*100).toFixed(2)}¢ and was fastest ({fastest.time.toFixed(1)}s median).</p>
   <input class="manual" type="url" hidden readonly aria-label="Copy the chart link"/>
   <div class="settings">
     <div class="switch" role="group" aria-label="Horizontal axis" hidden>
@@ -64,7 +64,7 @@ const leader=points[0],fastest=points.reduce((a,b)=>a.time<b.time?a:b);
   .headline,.plot-links,.plot-links a,.plot-links button,.settings,.switch,.axes,.detail,.caption{display:flex;align-items:center;gap:10px}
   .headline,.settings,.axes,.caption{justify-content:space-between;flex-wrap:wrap}
   .kicker{font-size:13px;font-weight:610;color:var(--accent)}
-  h1,h2{font:520 clamp(28px,3.1vw,40px)/1.15 var(--serif);margin:7px 0 0;border:0;letter-spacing:-.041em;padding:0}
+  h1,h2{text-wrap:balance;font:520 clamp(28px,3.1vw,40px)/1.15 var(--serif);margin:7px 0 0;border:0;letter-spacing:-.041em;padding:0}
   button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
   .plot-links{gap:8px;flex-wrap:wrap;border:0;padding:0;margin:0}.detail small{font:inherit}
   .plot-links a,.plot-links button{border:1px solid var(--line);border-radius:8px;padding:9px 13px;font:550 13px/1.55 var(--sans);color:#303b51;gap:7px}

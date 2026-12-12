@@ -1,0 +1,174 @@
+---
+import Icon from "./Icon.astro";
+import { studyDate, studyRows, taskCount } from "@/lib/study104";
+import { money } from "@/lib/frontier";
+import { percent } from "@/lib/model-comparison";
+import { dollars } from "@/lib/volume";
+
+interface Props { title: string; archiveLabel: string }
+const { title, archiveLabel } = Astro.props;
+const rows = [...studyRows].sort((a,b) => (a.costPerPass ?? Infinity) - (b.costPerPass ?? Infinity));
+const initial = 100;
+---
+<section class="measured nums" id="measured" aria-labelledby="cost-title">
+  <div class="stamp">{studyDate} · {taskCount} tasks · {rows.length} models</div>
+  <h1 id="cost-title">{title}</h1>
+  <p class="intro">A task passed only when the answer met every required check. We calculated cost per pass by dividing
+    each model’s total OpenRouter charges, including failed attempts, by the number of tasks it passed.</p>
+  <div class="controls" hidden>
+    <label for="successes">Successful tasks</label>
+    <input id="successes" type="number" inputmode="numeric" min="1" max="1000000" step="1"
+      value={initial} required aria-describedby="success-guidance"/>
+    <button type="button" data-share-budget><Icon name="share" size={15}/><span aria-live="polite">Share estimate</span></button>
+    <input hidden readonly type="url" data-budget-link aria-label="Copy the estimate link"/>
+    <span id="success-guidance" role="status"></span>
+  </div>
+  <noscript>Estimates cover {initial} successful tasks. Enable JavaScript to change the number.</noscript>
+  <div class="sheet">
+    <table>
+      <caption class="sr">Measured performance and projected spending in USD, sorted by cost per successful task.</caption>
+      <thead><tr>
+        <th scope="col">Model<span class="compact">Median time</span></th>
+        <th scope="col">Passed</th>
+        <th scope="col" class="wide">Median time</th>
+        <th scope="col" aria-sort="ascending">Cost<span class="wide"> per pass</span><span class="compact">per pass</span></th>
+        <th scope="col">Estimate<span class="wide"> (USD)</span></th>
+      </tr></thead>
+      <tbody>{rows.map(row => <tr data-cost-model={row.id}>
+        <th scope="row"><a href={"/models/study/"+row.id}>{row.name}</a><span class="compact">{row.median.toFixed(1)} s</span></th>
+        <td>
+          <div class="success"><i aria-hidden="true"><b style={{width:percent(row.rate)}}/></i>
+            <span>{row.passed}/{taskCount}</span><small>{percent(row.rate)}</small>
+          </div>
+        </td>
+        <td class="wide">{row.median.toFixed(1)} s</td>
+        <td>{money(row.costPerPass)}</td>
+        <td data-project={row.costPerPass ?? ""}>{row.costPerPass === null ? "—" : dollars(row.costPerPass * initial)}</td>
+      </tr>)}</tbody>
+    </table>
+  </div>
+  <p class="notes">The study allowed one response per task, no tools and up to 32,768 output tokens. Median time includes failures.
+    The estimate multiplies the unrounded cost per pass by your target. It assumes the same task mix, pass rate,
+    caching and prices. Actual results can vary. Labor and infrastructure are excluded.</p>
+  <nav aria-label="Cost study resources">
+    <a href="/completion/104">Compare all models →</a>
+    <a href="/study-104.csv" download><Icon name="download" size={15}/>Attempts CSV</a>
+    <a href="/study-104.png" download><Icon name="download" size={15}/>Chart PNG</a>
+    <a href="#archive">{archiveLabel} ↓</a>
+  </nav>
+</section>
+
+<script>
+  import { estimate, dollars } from "@/lib/volume";
+  const root = document.querySelector<HTMLElement>("#measured")!;
+  const input = root.querySelector<HTMLInputElement>("#successes")!;
+  const status = root.querySelector<HTMLElement>("#success-guidance")!;
+  const button = root.querySelector<HTMLButtonElement>("[data-share-budget]")!;
+  const label = button.querySelector("span")!;
+  const fallback = root.querySelector<HTMLInputElement>("[data-budget-link]")!;
+  const cells = root.querySelectorAll<HTMLElement>("[data-project]");
+  const params = new URLSearchParams(location.search);
+  if (params.has("passes")) input.value = params.get("passes")!;
+  function updateBudget() {
+    const count = input.valueAsNumber;
+    const valid = input.validity.valid && estimate(1, count) !== null;
+    input.setAttribute("aria-invalid", String(!valid));
+    button.disabled = !valid;
+    label.textContent = "Share estimate";
+    fallback.hidden = true;
+    status.textContent = valid
+      ? "Projected spend for " + count.toLocaleString("en-US") + (count === 1 ? " pass" : " passes")
+      : "Enter a whole number from 1 to 1,000,000.";
+    for (const cell of cells) {
+      const total = valid && cell.dataset.project ? estimate(Number(cell.dataset.project), count) : null;
+      cell.textContent = total === null ? "—" : dollars(total, total < 0.1 ? 5 : 2);
+    }
+    const url = new URL(location.href);
+    if (valid && count !== Number(input.defaultValue)) url.searchParams.set("passes", String(count));
+    else url.searchParams.delete("passes");
+    if (url.href !== location.href) history.replaceState(history.state, "", url);
+  }
+  input.oninput = updateBudget;
+  button.onclick = async () => {
+    const url = new URL(location.pathname, location.origin);
+    url.searchParams.set("passes", input.value);
+    url.hash = "measured";
+    try {
+      await navigator.clipboard.writeText(url.href);
+      label.textContent = "Estimate copied";
+      setTimeout(() => { label.textContent = "Share estimate"; }, 2200);
+    } catch {
+      fallback.value = url.href;
+      fallback.hidden = false;
+      fallback.select();
+    }
+  };
+  fallback.onblur = () => { fallback.hidden = true; };
+  updateBudget();
+  root.querySelector<HTMLElement>(".controls")!.hidden = false;
+</script>
+
+<style>
+  .measured { --purple:#5d39bd; border-bottom:1px solid var(--line); padding-bottom:26px; margin-bottom:34px; }
+  .stamp { font-size:13px; font-weight:600; color:var(--purple); }
+  h1 { margin:7px 0 0; padding:0; border:0; font:500 clamp(34px,4vw,56px)/1.1 var(--serif); letter-spacing:-.045em; }
+  p { margin:14px 0; color:var(--ink-2); }
+  .intro { font-size:16px; max-width:860px; }
+  .notes { font-size:13px; max-width:980px; }
+  .controls,button,nav,nav a,.success { display:flex; align-items:center; gap:8px; }
+  .controls,nav { flex-wrap:wrap; font-size:14px; font-weight:550; }
+  .controls { gap:10px; margin:18px 0; padding:14px 18px; background:#f5f3fc; border-radius:10px; }
+  button,input { border:1px solid #cdd4df; border-radius:7px; height:40px; padding:8px 12px; background:white; color:var(--ink); font:500 16px var(--sans); }
+  button { cursor:pointer; font-size:13px; }
+  button:hover { border-color:var(--purple); }
+  button:disabled { opacity:.6; cursor:default; }
+  #successes { width:126px; }
+  input[aria-invalid=true] { border-color:#a13515; }
+  [data-budget-link] { width:100%; }
+  #success-guidance { font-size:13px; margin-left:auto; color:var(--purple); }
+  input[aria-invalid=true] ~ #success-guidance { color:#a13515; }
+  .sheet { border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  table { width:100%; table-layout:fixed; border-collapse:collapse; }
+  th,td { padding:13px 16px; text-align:right; font-size:15px; line-height:1.4; font-weight:450; }
+  thead th { font-size:13px; font-weight:550; color:var(--ink-2); background:#f6f7fa; }
+  th:first-child { width:28%; text-align:left; font-weight:550; }
+  th:nth-child(2) { width:27%; }
+  tbody tr { border-top:1px solid var(--line); }
+  th a { color:inherit; }
+  tbody tr:hover { background:#f8f9fb; }
+  .success { justify-content:flex-end; }
+  small,.compact { color:var(--ink-2); font-size:12px; font-weight:450; }
+  small { width:52px; }
+  i,b { display:block; background:#e9eaf3; height:9px; border-radius:3px; }
+  i { flex:1; }
+  b { background:#6745c9; }
+  td:nth-last-child(2) { font-weight:600; }
+  td:last-child { color:var(--purple); font-weight:600; background:#f8f6ff; }
+  nav { margin-top:16px; gap:12px 22px; font-size:13px; }
+  nav a:last-child { margin-left:auto; }
+  [hidden],.compact { display:none; }
+  @media(max-width:850px) {
+    th,td { font-size:13px; padding:10px 8px; }
+    .controls { padding:12px; }
+    nav a:last-child { margin:0; }
+  }
+  @media(max-width:680px) {
+    .wide,i { display:none; }
+    .compact,.success,small { display:block; }
+    .intro { font-size:14px; }
+    .compact,small { font-size:11px; width:auto; margin-top:2px; }
+    th,td,thead th { padding:10px 5px; font-size:clamp(11px,3.1vw,13px); }
+    th:first-child { width:31%; overflow-wrap:anywhere; }
+    th:nth-child(2) { width:18%; }
+    th:last-child { width:28%; }
+    .controls { font-size:13px; gap:8px; }
+    .controls label { flex:1; }
+    #success-guidance { margin:0; }
+    button { font-size:12px; padding:7px; }
+  }
+  @media(max-width:470px) {
+    .controls label { flex:none; width:calc(100% - 136px); }
+    #success-guidance { flex:1; font-size:12px; }
+    td:last-child { font-size:clamp(10px,2.8vw,13px); }
+  }
+</style>

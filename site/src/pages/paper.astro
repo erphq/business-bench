@@ -8,7 +8,7 @@ import "katex/dist/katex.min.css";
 const { html, toc } = renderMarkdown(readRepoFile("SPEC.md"), { stripFirstH1: true, linkBase: `${REPO}/blob/main/`, math: true });
 const sections = html.split("<!-- headline-figure -->");
 if (sections.length !== 2) throw new Error("The paper must contain exactly one headline-figure marker.");
-const desc = "Read the Business Bench research paper on evaluating AI agents: business tasks, scoring methods, results, resource use and benchmark limitations.";
+const desc = "Read the September 2026 Business Bench paper on agent evaluation, with links to the later 104-task model study and 10,000-case catalogue.";
 ---
 <Base title="Research Paper: Evaluating AI Agents on Business Work" description={desc} path="/paper" ogType="article" jsonld={[{
   "@context": "https://schema.org", "@type": "ScholarlyArticle", headline: "Business Bench: Evaluating Agents on Business Deliverables",
@@ -19,7 +19,8 @@ const desc = "Read the Business Bench research paper on evaluating AI agents: bu
   <p class="meta"><a href="/research">Research</a><span class="sep">·</span>Historical paper revised 27 September 2026</p>
   <h1>Business Bench: Evaluating Agents on Business Deliverables</h1>
   <p class="muted" style="margin-top:8px">Somesh Misra, Somnath Misra, Shashank Dixit · ERP AI Research · September 2026</p>
-  <p class="lede">This manuscript reports the <a href="/results#historical">16 September 2026 agent comparison</a>. Later December studies used one response per task without tools. See the OpenRouter results for <a href="/completion">{extendedRows.length} models at 32,768 tokens</a> and <a href="/completion/8192">{frontierRows.length} models at 8,192 tokens</a>, plus the separate <a href="/completion#cli">Codex CLI pilot</a>.</p>
+  <p class="lede">This archived paper reports the <a href="/results#historical">16 September 2026 agent comparison</a>. It predates the <a href="/#latest">28 September repeatability study</a> and the <a href="/completion/104">December comparison of seven models on 104 tasks</a>.</p>
+  <p>Later work includes the <a href="/completion#cli">Codex CLI pilot</a>, eight-task runs with <a href="/completion">{extendedRows.length} models at 32,768 tokens</a> and <a href="/completion/8192">{frontierRows.length} at 8,192</a>, and a <a href="/tasks/10000">catalogue of 10,000 synthetic cases</a> for future evaluation.</p>
   <div class="article-links">
     <a href={`${REPO}/blob/main/docs/business-harness-bench-spec.pdf`} rel="noopener">PDF</a>
     <a href={`${REPO}/blob/main/SPEC.md`} rel="noopener">Markdown source</a>

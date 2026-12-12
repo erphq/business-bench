@@ -1,0 +1,136 @@
+---
+import Icon from "./Icon.astro";
+import { money } from "@/lib/frontier";
+import { percent } from "@/lib/model-comparison";
+import { studyRows, studyDate } from "@/lib/study104";
+import { studyGroups, rankStudyGroup } from "@/lib/study104-views";
+
+interface Props { id: string; label: string; focus: string; archiveDates: string }
+const { id, label, focus, archiveDates } = Astro.props;
+const attempts = studyRows[0].attempts;
+const group = studyGroups(attempts).find(g => g.id === id);
+const rows = group ? rankStudyGroup(studyRows, group) : [];
+const only = !group && attempts.find(a => a.process === label || a.category === id);
+const study = "/completion/104";
+const link = study + (group && group.kind !== "all" ? "?" + group.kind + "=" + group.id : "") + "#study-104";
+const asset = id === "all" ? "/study-104" : "/study-104/views/" + id;
+---
+<section data-study-group={id} aria-label={label + " in the December study"} class="nums">
+  <header>
+    <div>
+      <div class="stamp"><a href={study}>104-task study</a> · {studyDate}</div>
+      <p class="subject">{label}{group && <> · {group.n} {group.n === 1 ? "task" : "tasks"}</>}</p>
+    </div>
+    {group && <nav aria-label="December study downloads">
+      <a href={asset + ".csv"} download><Icon name="download" size={15}/> CSV</a>
+      <a href={asset + ".png"} download><Icon name="download" size={15}/> PNG</a>
+    </nav>}
+  </header>
+  {group ? <>
+    <p class="method">Each model had one reply per task and no tools. A pass required every mandatory check.
+      {group.n === 1 ? " This single task cannot establish a general ranking." : group.n < 10 ? " This is a small sample." : ""}
+    </p>
+    <div class="frame">
+      <table>
+        <caption class="sr">{label} completion, median time and cost per pass on {studyDate}</caption>
+        <thead><tr>
+          <th scope="col">#</th><th scope="col">Model</th><th scope="col">Passed</th>
+          <th scope="col"><span class="long">Median </span>time</th>
+          <th scope="col"><span class="long">Cost per pass</span><span class="short">Cost/pass</span></th>
+        </tr></thead>
+        <tbody>{rows.map(row => <tr data-group-model={row.id} class:list={{leader:row.rank === 1}}>
+          <td>{row.rank}</td>
+          <th scope="row"><a href={"/models/study/" + row.id}>{row.name}</a></th>
+          <td><div class="completion-rate">
+            <span class="track" aria-hidden="true"><i style={{width:percent(row.rate)}}></i></span>
+            <strong>{percent(row.rate)}</strong><small>{row.passed}/{group.n}</small>
+          </div></td>
+          <td>{row.median.toFixed(1)} s</td>
+          <td>{money(row.costPerPass)}</td>
+        </tr>)}</tbody>
+      </table>
+    </div>
+    <div class="explanation">
+      <p>Ties share a rank. Median time includes failures. Cost per pass divides all OpenRouter charges by tasks passed.
+        {rows.some(r => r.costPerPass === null) && " A dash means no passes."}</p>
+      <a href={link}>Explore these results →</a>
+    </div>
+  </> : <p class="method" data-uncovered>
+    {only ? <>Only <a href={"/tasks/" + only.task + "#study-104"}>one {label.toLowerCase()} task</a> qualified for the December study. We do not publish a process ranking from a single task.</> :
+      <>The December study covered files that models could read and return as text. No {label.toLowerCase()} tasks qualified.</>}
+    {" "}<a href={link}>Compare all 104 tasks →</a>
+  </p>}
+  <div class="archive-context">
+    <strong>Archived agent runs · {archiveDates}</strong>
+    <a href="#compare">{focus ? "See " + focus + " in the archive" : "See the archived comparison"} ↓</a>
+  </div>
+</section>
+<style>
+  section { padding-top:28px; color:var(--ink); }
+  header,nav,nav a,.explanation,.archive-context,.completion-rate { display:flex; align-items:center; gap:10px; }
+  header,.explanation,.archive-context { justify-content:space-between; flex-wrap:wrap; }
+  .stamp { color:#5d39bd; font-size:13px; font-weight:600; }
+  .stamp a { color:inherit; }
+  p { margin:0; }
+  .subject { margin-top:5px; font:500 clamp(26px,3vw,38px)/1.15 var(--serif); letter-spacing:-.04em; }
+  nav a { gap:6px; font-size:13px; font-weight:550; color:var(--ink); padding:8px 12px; border:1px solid var(--line); border-radius:8px; }
+  nav a:hover { background:#f4f6fa; text-decoration:none; }
+  .method { font-size:15px; color:var(--ink-2); margin:10px 0 14px; }
+  .frame { overflow:hidden; border:1px solid var(--line); border-radius:11px; }
+  table { width:100%; border-collapse:collapse; table-layout:fixed; }
+  th,td { padding:9px 12px; text-align:right; font-size:15px; font-weight:500; }
+  tr > :first-child { text-align:center; width:5%; }
+  tr > :nth-child(2) { text-align:left; width:27%; }
+  tr > :nth-child(3) { text-align:left; width:36%; }
+  tr > :last-child { padding-right:20px; }
+  tr > :nth-last-child(-n+2) { white-space:nowrap; }
+  thead th { font-size:13px; font-weight:550; color:var(--ink-2); background:#f6f7fa; }
+  tbody tr { border-top:1px solid var(--line); }
+  tbody th a { color:inherit; font-weight:600; letter-spacing:-.02em; }
+  .leader { background:#f6f4ff; color:#5d39bd; }
+  tbody tr:hover { background:#f1f4fb; }
+  .track { flex:1; height:12px; border-radius:3px; overflow:hidden; background:#e8edf5; }
+  .track i { display:block; height:100%; background:#8599b9; border-radius:inherit; }
+  .leader i { background:#6945cd; }
+  strong { font-weight:600; }
+  .completion-rate strong { min-width:62px; text-align:right; }
+  small { color:var(--ink-2); text-align:right; min-width:56px; font-size:13px; }
+  .explanation { color:var(--ink-2); font-size:13px; margin:10px 0 0; }
+  .explanation p { flex:1 1 460px; }
+  .explanation a,.archive-context a { font-weight:550; }
+  .archive-context { border-top:1px solid var(--line); padding-top:20px; margin-top:24px; font-size:14px; color:var(--ink-2); }
+  .short { display:none; }
+  @media(max-width:900px) {
+    th,td { padding:9px 6px; font-size:14px; }
+    tr > :last-child { padding-right:10px; }
+    thead th { font-size:12px; }
+  }
+  @media(max-width:720px) {
+    section { padding-top:18px; }
+    .method,.archive-context { font-size:13px; }
+    nav { gap:6px; }
+    nav a { font-size:12px; padding:8px; }
+    .completion-rate { display:grid; gap:1px; }
+    .track,.long { display:none; }
+    .short { display:inline; }
+    .completion-rate strong,small { min-width:0; text-align:left; }
+    small { font-size:11px; }
+    th,td { padding:8px 4px; font-size:13px; line-height:1.4; }
+    thead th { font-size:11px; }
+    thead th:nth-child(4)::first-letter { text-transform:uppercase; }
+    tr > :first-child { width:6%; }
+    tr > :nth-child(2) { width:32%; }
+    tr > :nth-child(3) { width:21%; }
+    tr > :nth-child(4) { width:17%; }
+    tr > :last-child { padding-right:7px; }
+    .archive-context { gap:5px; margin-top:18px; padding-top:16px; }
+  }
+  @media(max-width:420px) {
+    th,td { font-size:12px; padding-inline:3px; }
+    thead th { font-size:10px; }
+  }
+  @media(max-width:360px) {
+    th,td { font-size:11px; }
+    thead th { font-size:9px; }
+  }
+</style>

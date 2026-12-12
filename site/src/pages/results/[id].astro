@@ -25,14 +25,15 @@ const sections = [["scores", "Scores"], ["categories", "Category results"], ["sc
 const desc = `Compare ${arms.length} AI agent setups across ${n} business tasks with ${repText} each. Explore pass rates, per-task outcomes and scoring for ${camp.date}.`;
 ---
 <Base title={`AI Agent Benchmark Results: ${camp.date}`} description={desc} path={`/results/${id}`} crumbs={[{ name: "Results", path: "/results" }, { name: camp.title, path: `/results/${id}` }]}>
-  <p class="meta"><a href="/results">Results</a><span class="sep">·</span>{camp.date}, {hm(camp.window[0])}–{hm(camp.window[1])} UTC</p>
+  <p class="meta"><a href="/results">Results</a><span class="sep">·</span>Historical study · {camp.window[0].slice(0,10)} {hm(camp.window[0])} to {camp.window[1].slice(0,10)} {hm(camp.window[1])} UTC</p>
   <h1>{camp.title}</h1>
-  <p class="lede">{words(arms.length).charAt(0).toUpperCase() + words(arms.length).slice(1)} AI agent setups each did all {n} file tasks {reps === 1 ? "once" : `${words(reps)} times`}, and every answer was checked with the same rules: {fmt.int(camp.attempts.length)} answers in total, none left out.</p>
+  <p class="lede">{words(arms.length).charAt(0).toUpperCase() + words(arms.length).slice(1)} AI agent setups each attempted all {n} file tasks {reps === 1 ? "once" : `${words(reps)} times`}. The ledger contains {fmt.int(camp.attempts.length)} scored attempts under the same frozen rules.</p>
+  {id === DESK_CAMPAIGN && <p>Compare <a href="/#latest">individual passes with three consecutive passes</a> or <a href="/repeatability.csv" download>download the attempt CSV</a>. The separate <a href="/completion/104">December study</a> gave seven models one reply per task. The <a href="/tasks/10000">10,000-case catalogue</a> awaits model evaluations.</p>}
 
   <nav slot="contents" class="toc" aria-label="On this page"><span class="toc-h">On this page</span>{sections.map(([s, label]) => <a href={`#${s}`}>{label}</a>)}</nav>
   <div class="callout">
     <span class="t">Keep in mind</span>
-    <p>ERP.AI develops Proto and runs this benchmark. The tasks were available during development. {id === DESK_CAMPAIGN ? "The two GPT-6 sol setups share model settings and an account, but machine load varied between runs." : prov.limitations} These results are separate from the <a href="/results">16 September results</a>.</p>
+    <p>ERP.AI develops Proto and runs this benchmark. The tasks were available during development. {id === DESK_CAMPAIGN ? "The two GPT-6 sol setups share model settings and an account, but machine load varied between runs." : prov.limitations} These results are separate from the <a href="/results#historical">16 September results</a>.</p>
   </div>
 
   <h2 id="scores">Frozen and raw scores</h2>
@@ -46,7 +47,8 @@ const desc = `Compare ${arms.length} AI agent setups across ${n} business tasks 
         <td class="n">{(s.median_wall_s / 60).toFixed(2)}</td><td class="n">{(s.p90_wall_s / 60).toFixed(2)}</td>
       </tr>); })}</tbody>
   </table></div>
-  {pair && <p>{pa.system} minus {pb.system} is {signed(pair.difference_percentage_points)} percentage points under the frozen scorer. A paired, task-clustered bootstrap ({fmt.int(pair.samples)} resamples, seed {pair.seed}) gives a descriptive 95% interval of {signed(pair.bootstrap_95_percent_interval_pp[0])} to {signed(pair.bootstrap_95_percent_interval_pp[1])} points. {shared.length > 0 && `The two share ${shared.map((k) => `${k} ${camp.configurations[pa.id][k]}`).join(" and ")}. `}The interval describes variation across these tasks; it excludes related task families, evaluator selection and deployment shift.</p>}
+  {pair && <p>The difference in individual attempt pass rates for {pa.system} minus {pb.system} is {signed(pair.difference_percentage_points)} percentage points under the frozen scorer. A paired, task-clustered bootstrap ({fmt.int(pair.samples)} resamples, seed {pair.seed}) gives a descriptive 95% interval of {signed(pair.bootstrap_95_percent_interval_pp[0])} to {signed(pair.bootstrap_95_percent_interval_pp[1])} points. {shared.length > 0 && `The two share ${shared.map((k) => `${k} ${camp.configurations[pa.id][k]}`).join(" and ")}. `}The interval describes variation across these tasks; it excludes related task families, evaluator selection and deployment shift.</p>}
+  {id === DESK_CAMPAIGN && <p>We reran 68 Proto and GPT-6 sol trials after sign-in failures prevented any model request. One DeepSeek run timed out after producing files that passed every check. The score counts the accepted files and records the timeout separately. <a href="#provenance">Review the run conditions</a>.</p>}
   {reps === 1 && <p class="muted">With one repetition each score is a single draw per task; this campaign does not measure repeated success.</p>}
   {reps > 1 && <p class="muted">The same supplied inputs are used in each repetition, so variation here measures execution repeatability, not performance on new business cases. Task times depend on what else was running (see Provenance).</p>}
 

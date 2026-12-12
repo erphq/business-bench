@@ -31,7 +31,7 @@ const desc = "Read the ERP process benchmark specification: agent roles, busines
 ---
 <Base title="ERP Process Benchmark Specification" description={desc} path="/process/spec" crumbs={[{ name: "Process track", path: "/process" }, { name: "Specification", path: "/process/spec" }]}>
   <p class="meta"><a href="/process">Process track</a><span class="sep">·</span>specification<span class="sep">·</span>rendered from <a href={`${REPO}/tree/main/docs/process`} rel="noopener">docs/process</a></p>
-  <h1>Process track specification</h1>
+  <h1>ERP workflow specification</h1>
   <p class="lede">The track design, the ERP the agent operates, and the planned task catalogue. Read the design requirements alongside the implemented inventory and recorded campaign conditions below.</p>
   <nav slot="contents" class="toc" aria-label="On this page"><span class="toc-h">On this page</span>{toc.map((t) => <a href={`#${t.id}`} class={`d${t.depth}`}>{t.text}</a>)}</nav>
   <section aria-labelledby="implementation-status">
@@ -40,7 +40,7 @@ const desc = "Read the ERP process benchmark specification: agent roles, busines
       <thead><tr><th>Layer</th><th>Current status</th><th>What to consult</th></tr></thead>
       <tbody>
         <tr><td>Implemented environment and tasks</td><td>bb-erp, a multi-turn runner, validators, and {inventory.length} task packs. The runner currently uses local processes.</td><td><a href="/process#tasks">Task inventory</a>; <a href={`${REPO}/blob/main/bench/process_run.py`} rel="noopener">runner</a>; <a href={`${REPO}/blob/main/bench/validate_process.py`} rel="noopener">validator</a>.</td></tr>
-        <tr><td>Published empirical evidence</td><td>{pilot.tasks.length} tasks, seed {pilot.seed}, {pilot.repetitions} repeated attempts per system. Fixed-seed repeatability under pilot conditions.</td><td><a href="/process#campaign">Campaign results and conditions</a>; <a href={`${REPO}/blob/main/results/process/${PROCESS_PILOT}/provenance.json`} rel="noopener">provenance</a>.</td></tr>
+        <tr><td>Published empirical evidence</td><td>{pilot.tasks.length} tasks, seed {pilot.seed}, {pilot.repetitions} repeated attempts per system. Fixed-seed repeatability under pilot conditions.</td><td><a href="/compare/erp">Compare agents</a> · <a href="/process#campaign">Pilot conditions</a> · <a href={`${REPO}/blob/main/results/process/${PROCESS_PILOT}/provenance.json`} rel="noopener">provenance</a>.</td></tr>
         <tr><td>Design and planned coverage</td><td>The documents below describe the broader task catalogue, desired execution boundaries, and evaluation procedures. A requirement in this specification is not evidence of implementation or validation.</td><td><a href="/roadmap">Roadmap</a>; <a href={`${REPO}/blob/main/STATUS.md`} rel="noopener">repository status</a>.</td></tr>
       </tbody>
     </table></div>

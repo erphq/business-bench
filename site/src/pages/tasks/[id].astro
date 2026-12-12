@@ -2,6 +2,7 @@
 import Base from "@/layouts/Base.astro";
 import { pilotTasks } from "@/lib/direct-pilot";
 import Reps from "@/components/Reps.astro";
+import TaskStudy from "@/components/TaskStudy.astro";
 import RelatedTasks from "@/components/RelatedTasks.astro";
 import { taskNeighbors } from "@/lib/task-navigation";
 import { groupHref } from "@/lib/model-comparison";
@@ -26,10 +27,11 @@ const area = processGroups.find(group => group.taskIds.includes(task.id));
 <Base title={pageTitle} description={desc} path={`/tasks/${task.id}`} crumbs={[{ name: "Tasks", path: "/tasks" }, { name: task.title, path: `/tasks/${task.id}` }]}>
   <p class="meta"><a href="/tasks">Tasks</a><span class="sep">·</span><a href="/tasks#desk">File tasks</a><span class="sep">·</span><a href={`/tasks#${task.category}`}>{CATEGORY_LABEL[task.category]}</a></p>
   <h1>{task.title}</h1>
-  <p class="meta mono" style="margin-top:12px;font-size:12.5px">{task.id}<span class="sep">·</span>time budget {task.timeout_s} s<span class="sep">·</span><a href={`${REPO}/tree/main/tasks/desk/${task.id}`} rel="noopener">source</a></p>
+  <p class="meta mono" style="margin-top:12px;font-size:12.5px">{task.id}<span class="sep">·</span>original agent time budget {task.timeout_s} s<span class="sep">·</span><a href={`${REPO}/tree/main/tasks/desk/${task.id}`} rel="noopener">source</a></p>
+  <TaskStudy task={task.id} />
   <nav class="task-rankings" aria-label="Rankings that include this task">
-    <span>Model rankings</span>
-    {pilotTasks.some(t=>t.id===task.id) && <a href="/completion#api-evidence">Frontier model results →</a>}
+    <span>Archived comparisons</span>
+    {pilotTasks.some(t=>t.id===task.id) && <a href="/completion#api-evidence">Eight-task pilot →</a>}
     {area && <a href={groupHref(area.id)}>{area.label} →</a>}
     <a href={groupHref(task.category)}>{CATEGORY_LABEL[task.category]} →</a>
   </nav>
@@ -50,8 +52,8 @@ const area = processGroups.find(group => group.taskIds.includes(task.id));
     </section>
   </div>
 
-  <h2 id="checks">Recorded acceptance checks</h2>
-  <p>The table uses check names and outcomes from the <strong>frozen campaign ledger</strong>. Acceptance requires all required predicates to pass; a predicate may itself contain a tolerance or coverage threshold. Its scope is part of the measurement contract.</p>
+  <h2 id="checks">Acceptance checks in the original release</h2>
+  <p>The table uses check names and outcomes from the <strong>original agent runs</strong> under the frozen scoring rules. Every required check must pass. A check can allow a tolerance or a coverage threshold.</p>
   {schemaChanged && <div class="callout"><p>The frozen scorer's check set differs from this task's source declaration. These are different evaluator versions. The counts below report only checks actually recorded; a missing check is never counted as a pass.</p></div>}
   <div class="tbl-wrap"><table class="tbl">
     <thead><tr><th>Recorded check</th><th>Type</th><th>Required</th><th class="n">Failed / observed</th></tr></thead>
@@ -62,7 +64,7 @@ const area = processGroups.find(group => group.taskIds.includes(task.id));
     <ul>{task.checks.map(c => <li>{c.name} — <code>{c.type}</code>, {c.required ? "required" : "diagnostic"}</li>)}</ul>
   </details>
 
-  <h2 id="release-results">Recorded results, desk release</h2>
+  <h2 id="release-results">Archived agent results · Original file tasks</h2>
   {isEq && <div class="callout"><p>This is one of the {scorer().equivalenceTasks.length} tasks with a task-specific equivalence grader in the frozen scorer, intended to accept equivalent representations. Whether an equivalence rule matches the business requirement remains open to review. Original and frozen verdicts can differ; see <a href="/results#scorer">what the frozen scorer changed</a>.</p></div>}
   <div class="legend"><span><i class="rep p"></i> pass</span><span><i class="rep p eq"></i> pass, frozen scorer only</span><span><i class="rep f"></i> fail</span><span><i class="rep f t"></i> timed out</span></div>
   <div class="tbl-wrap"><table class="tbl">
@@ -75,7 +77,7 @@ const area = processGroups.find(group => group.taskIds.includes(task.id));
 
   {later.map((c) => { const rs = c.matrix[task.id]; return (
     <>
-      <h2 id={`campaign-${c.label}`}>Recorded results, {c.title.charAt(0).toLowerCase() + c.title.slice(1)}</h2>
+      <h2 id={`campaign-${c.label}`}>Archived agent results · {c.title}</h2>
       <div class="tbl-wrap"><table class="tbl">
         <thead><tr><th>System</th><th>{c.repetitions === 1 ? "Attempt" : "Repetitions"}</th><th class="n">Frozen / {c.repetitions}</th><th class="n">Original / {c.repetitions}</th><th class="n">Median minutes</th></tr></thead>
         <tbody>{c.arms.map((a) => { const runs2 = rs[a.id]; const w = med(runs2.map((r) => r.wall_s as number)); return (

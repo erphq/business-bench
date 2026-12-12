@@ -59,6 +59,7 @@ const summaries = rows.map(model => {
           <div class="metadata">
             <span>{model.provider} · {model.model}</span>
             <div class="model-links">
+              <a href={"/models/study/" + model.id}>Model profile →</a>
               <a href={"#" + panel} aria-label={"Permanent link to " + model.name + " results"}>
                 <Icon name="link" size={14}/> Model link
               </a>

@@ -3,7 +3,7 @@ import Base from "@/layouts/Base.astro";
 import StudyChart from "@/components/StudyChart.astro";
 import StudyRanking from "@/components/StudyRanking.astro";
 import PilotLinks from "@/components/PilotLinks.astro";
-import {studyRows} from "@/lib/study104";
+import {studyDate, studyRows, taskCount} from "@/lib/study104";
 import { extendedRows, frontierRows } from "@/lib/frontier";
 import ModelComparisons from "@/components/ModelComparisons.astro";
 import Icon from "@/components/Icon.astro";
@@ -24,7 +24,7 @@ const current = rates.map(rate => ({
 }));
 const entries = [
   ...current.map(({name,extended,original,rate})=>({
-    name, url:extended ? SITE+"/completion/104#model-"+extended.cell :
+    name, url:extended ? SITE+"/models/study/"+extended.cell :
       original ? SITE+"/completion/8192#api-"+original.cell : rate.source,
   })),
   ...pilotRows.filter(row=>!rates.some(rate=>rate.model==="openai/"+row.model))
@@ -41,13 +41,20 @@ const jsonld = [{
     <div class="intro">
       <div>
         <h1>AI model benchmarks</h1>
-        <p>See which models completed business tasks, compare <a href="#coverage">token limits and API prices</a> or explore <a href="/research">our research</a>. Only models we tested have a Business Bench score.</p>
+        <p>Explore <a href="#profiles">model profiles</a>, compare <a href="#coverage">token limits and API prices</a> or read <a href="/research">our research</a>. Only models we tested have a Business Bench score.</p>
       </div>
       <ShareLink/>
     </div>
+    <section id="profiles">
+      <h2>Model profiles</h2>
+      <p>{studyDate} · Select a model to see its results by business process, cost per pass and missed tasks.</p>
+      <ul class="pilot-links">{studyRows.map(r => <li>
+        <a href={"/models/study/"+r.id}>{r.name}<strong>{r.passed}/{taskCount} →</strong></a>
+      </li>)}</ul>
+    </section>
     <PilotLinks/>
     <StudyChart/>
-  <StudyRanking rows={studyRows}/>
+    <StudyRanking rows={studyRows}/>
     <section id="coverage">
       <h2>Eight-task pilot and API prices</h2>
       <p>We gave <a href="/completion/8192">{frontierRows.length} models an 8,192-token limit</a> and ran the same {pilotTasks.length} tasks again with <a href="/completion">{extendedRows.length} models at 32,768 tokens</a>. Each score links to the files and checks for that run. A dash means the model was absent from that study.</p>
@@ -137,6 +144,10 @@ const jsonld = [{
   .pilot-links li { margin:0; }
   .pilot-links a { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:14px; color:var(--ink); font-size:14px; font-weight:550; border:1px solid var(--line); border-radius:9px; }
   .pilot-links strong { font-size:13px; letter-spacing:normal; color:#5d39bd; }
+  #profiles p { font-size:14px; color:var(--ink-2); }
+  #profiles a { height:100%; }
+  #profiles a:hover { background:#f6f4ff; }
+  #profiles strong { white-space:nowrap; }
   @media(max-width:650px) {
     .rates { display:none; }
     .stacked { display:table-cell; white-space:nowrap; }

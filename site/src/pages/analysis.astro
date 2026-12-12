@@ -3,9 +3,10 @@ import Base from "@/layouts/Base.astro";
 import Figure from "@/components/Figure.astro";
 import DotChart from "@/components/DotChart.astro";
 import Hist from "@/components/Hist.astro";
+import { studyRows, taskCount } from "@/lib/study104";
 import { pilotRows, pilotTasks, pilotDate } from "@/lib/direct-pilot";
 import { extendedRows, frontierRows, frontierDate } from "@/lib/frontier";
-import { ARMS, SUMMARY_BY_ID, findings, crossArm, scorerDelta, provenance, intervals, matrix, deskComparison, REPO, REPS, fmt } from "@/lib/data";
+import { deskTasks, ARMS, SUMMARY_BY_ID, findings, crossArm, scorerDelta, provenance, intervals, matrix, deskComparison, REPO, REPS, fmt } from "@/lib/data";
 const F = Object.fromEntries(ARMS.map((a) => [a.id, findings(a.id)]));
 const I = Object.fromEntries(ARMS.map((a) => [a.id, intervals(a.id)]));
 const D = Object.fromEntries(ARMS.map((a) => [a.id, scorerDelta(a.id)]));
@@ -28,15 +29,37 @@ const outcomes = (rows: readonly { cells: readonly { task: string; passed: boole
   return [counts.filter(n => n === rows.length).length, counts.filter(n => n > 0 && n < rows.length).length, counts.filter(n => n === 0).length];
 };
 const extended = outcomes(extendedRows), api = outcomes(frontierRows), cli = outcomes(pilotRows);
+const titles = new Map(deskTasks().map(t => [t.id, t.title]));
+const neon = studyRows.find(r => r.id === "neon")!;
+const sonnet = studyRows.find(r => r.id === "sonnet")!;
+const misses = neon.attempts.filter(a => !a.passed);
+const solved = (task: string) => studyRows.filter(r => r.attempts.some(a => a.task === task && a.passed));
+const unanimous = neon.attempts.filter(a => solved(a.task).length === studyRows.length).length;
+const recovered = misses.filter(a => solved(a.task).includes(sonnet)).length;
 const desc = "See where December task outcomes differ across models and what the historical September agent runs tell us about repeatability, scoring and cost.";
 ---
 <Base title="AI Agent Reliability and Benchmark Findings" description={desc} path="/analysis">
   <p class="meta"><a href="/research">Research</a><span class="sep">·</span>Findings</p>
   <h1>Task completion and repeatability</h1>
   <p class="lede">A task counts as complete when the output passes every required check. To learn whether the same setup can do it again, we need repeated attempts.</p>
-  <nav slot="contents" class="toc" aria-label="On this page"><span class="toc-h">On this page</span><a href="#pilot">December results</a>{sections.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}</nav>
+  <nav slot="contents" class="toc" aria-label="On this page"><span class="toc-h">On this page</span><a href="#matched">104 matched tasks</a><a href="#pilot">Eight-task pilots</a>{sections.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}</nav>
 
-  <h2 id="pilot">Where model outcomes differ</h2>
+  <h2 id="matched">What did the highest-scoring model miss?</h2>
+  <p>All {studyRows.length} models succeeded on {unanimous} of the {taskCount} tasks in the <a href="/completion/104">104-task comparison</a>. {neon.name} led with {neon.passed} passes. Of its {misses.length} misses, {misses.filter(a => a.status === "cutoff").length} reached the output limit before finishing.</p>
+  <div class="tbl-wrap"><table class="tbl">
+    <caption>Tasks that {neon.name} missed, with the number of other models that passed each one.</caption>
+    <thead><tr><th>Task</th><th>Neon outcome</th><th class="n">Others passing</th></tr></thead>
+    <tbody>{misses.map(a => <tr>
+      <td><a href={`/tasks/${a.task}`}>{titles.get(a.task)}</a></td>
+      <td>{a.status === "cutoff" ? "Output limit" : a.status === "format" ? "Invalid format" : "Failed a required check"}</td>
+      <td class="n">{solved(a.task).length} of {studyRows.length - 1}</td>
+    </tr>)}</tbody>
+  </table></div>
+  <p><strong>{sonnet.name} passed {recovered} of those {misses.length} tasks.</strong> Between them, the two models had a passing answer for {neon.passed + recovered} of {taskCount} tasks. Selecting the right answer would require knowing which output passed. We did not test a system that could make that choice in advance. <a href="/study-104/pairs/neon-vs-sonnet.png" download>Download the matchup</a>.</p>
+  <p>One result depended on punctuation. On DeepSeek’s refund letter, changing a curly apostrophe to a straight one let the grader recognize a negation. The <a href="/completion/104#sensitivity">sensitivity check</a> shows why a one-task difference deserves scrutiny.</p>
+  <p>Would those differences persist with new records? The <a href="/tasks/10000">10,000 synthetic cases</a> offer a way to test that question. No model has been scored on them yet.</p>
+
+  <h2 id="pilot">Earlier eight-task pilots</h2>
   <p>At <a href="/completion">32,768 tokens on {frontierDate}</a>, <strong>{extendedRows.filter(row => row.passed === pilotTasks.length).length} of {extendedRows.length} models</strong> passed every task. The <a href="/completion/8192">8,192-token study</a> covered a larger group, with {frontierRows.filter(row => row.passed === pilotTasks.length).length} of {frontierRows.length} models passing every task.</p>
   <p>Use the <a href="/completion#limits">same-model comparison</a> to see how results differed between runs. A model can cost more in total and less per pass if it completes more tasks. <a href="/research">See Gemini 4 Neon’s results</a>.</p>
   <p>In the <a href="/completion#cli">Codex CLI pilot on {pilotDate}</a>, <strong>{pilotRows.filter(row => row.passed === pilotTasks.length).length} of {pilotRows.length} requested models</strong> passed every task. The <a href="/completion.csv">CLI records</a> omit cost because the subscription provided no per-task charges.</p>
@@ -49,7 +72,7 @@ const desc = "See where December task outcomes differ across models and what the
   <p>Each model received {pilotTasks.length} public tasks once per study without tools. One task moves its completion rate by {(100 / pilotTasks.length).toFixed(1)} percentage points. The sample cannot establish repeatability or performance on unseen inputs.</p>
 
   <h2 id="definitions">Repeatability in the September 2026 study</h2>
-  <p>The remaining analyses use the <a href="/results">16 September release</a> (<code>{prov.campaign}</code>). Two agent setups made {fmt.int(attemptsTotal)} attempts, with {REPS} runs per task and setup. The <a href="/paper">historical paper</a> defines the measures below.</p>
+  <p>For three agent setups, see the <a href="/#latest">28 September repeatability results</a> and <a href="/repeatability.csv" download>task CSV</a>. The analyses below use the earlier <a href="/results#historical">16 September release</a> (<code>{prov.campaign}</code>). Two agent setups made {fmt.int(attemptsTotal)} attempts, with {REPS} runs per task and setup. The <a href="/paper">historical paper</a> defines the measures below.</p>
   <div class="tbl-wrap"><table class="tbl">
     <thead><tr><th>Question</th><th>Measure</th><th>What it observes</th></tr></thead>
     <tbody>

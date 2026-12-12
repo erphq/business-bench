@@ -13,10 +13,11 @@ type Props = Matchup;
 const pair = Astro.props;
 const { left, right, slug } = pair;
 const { overall, sections, insight, caveat } = matchupData(pair);
+const archiveDates = [...new Set(overall.sides.flat().map(r => r.date))].sort().map(dateLabel).join(" and ");
 const title = left + " vs " + right;
 const path = "/vs/" + slug;
 const previewPath = "/matchups/" + slug + ".png";
-const description = `Compare ${title} on ${overall.tasks} business tasks. Explore pass rates, time and published costs by business function, task type and agent.`;
+const description = `Compare ${title} on ${overall.tasks} business tasks in the September 2026 archive. Explore pass rates, time and published costs by business function, task type and agent.`;
 const crumbs = [{name:"Models", path:"/models"}, {name:title, path}];
 const metrics = [
   { key: "rate", title: "Pass rate", format: percent },
@@ -29,6 +30,10 @@ const shortDate = (date: string) => dateLabel(date).replace(/ \d{4}$/, "");
   <article class="matchup">
     <nav class="trail" aria-label="Breadcrumb"><a href="/models">Models</a> / Side-by-side comparison</nav>
     <h1>{left} <span>vs</span> {right}</h1>
+    <div class="archive-context">
+      <span>Archived agent runs · {archiveDates} · {overall.tasks} file tasks</span>
+      <a href="/completion/104#head-to-head">Compare December models on 104 tasks without tools →</a>
+    </div>
     <p class="summary">{insight}</p>
     <div class="duo">
       {overall.sides.map(side => (
@@ -131,6 +136,8 @@ const shortDate = (date: string) => dateLabel(date).replace(/ \d{4}$/, "");
   .matchup { padding:32px 0; font-variant-numeric:tabular-nums; }
   .trail, .below p, .note { font-size:13px; color:var(--ink-2); }
   .trail { margin-bottom:13px; }
+  .archive-context { margin-top:16px; display:flex; align-items:center; flex-wrap:wrap; gap:6px 20px; color:var(--ink-2); font-size:14px; }
+  .archive-context a { font-weight:550; }
   h1,h2 { padding:0; margin:0; border:none; letter-spacing:-.04em; }
   h1 { text-wrap:balance; font:500 clamp(36px,4.2vw,58px)/1.1 var(--serif); }
   h1 span { color:var(--ink-3); font-style:italic; }

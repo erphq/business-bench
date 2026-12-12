@@ -4,6 +4,7 @@ import { processGroups } from "@/lib/process-rankings";
 import { extendedRows, frontierRows } from "@/lib/frontier";
 import { pilotRows } from "@/lib/direct-pilot";
 import { rates } from "@/lib/pricing";
+import { studyRows } from "@/lib/study104";
 import { matchups } from "@/lib/matchups";
 
 export function GET() {
@@ -18,14 +19,15 @@ export function GET() {
   const entries = [
     ["/", "Business Bench", "Leaderboard", "rankings performance speed time all file tasks"],
     ["/tasks/10000", "10,000 business cases", "Tasks", "153 workflow templates catalogue synthetic development samples evaluation accounting finance sales HR inventory manufacturing procurement"],
-    ["/completion/104", "AI task completion · 104 business tasks", "Leaderboard", extendedRows.map(r=>r.name).join(" ")+" 32768 cost per pass time completion"],
+    ["/completion/104", "The economics of AI task completion", "Leaderboard", "104 business tasks "+studyRows.map(r=>r.name).join(" ")+" 32768 cost per pass time completion"],
     ["/completion", "Eight-task pilot · 32,768 tokens", "Leaderboard", extendedRows.map(r=>r.name).join(" ")+" 32768 rankings cost time"],
     ["/completion/8192", "AI task completion · 8,192 tokens", "Leaderboard", frontierRows.map(r=>r.name).join(" ")+" 8192 rankings cost time"],
     ["/research", "Frontier model research", "Research", "Claude Fable 5.2 Gemini 4 Neon GPT-6.3 agent open weight"],
-    ["/pricing", "GPT-6.3 Astra and AI model pricing", "Costs", rates.map(r=>r.name).join(" ")],
-    ["/models", "Model coverage and Codex CLI pilot", "Models", "directory token limits "+pilotRows.map(r=>r.name).join(" ")],
+    ["/pricing", "Model costs per successful task", "Costs", rates.map(r=>r.name).join(" ")],
+    ["/models", "Model profiles and coverage", "Models", "directory token limits "+pilotRows.map(r=>r.name).join(" ")],
     ["/tasks", "Business task library", "Tasks", "browse"],
     ["/cost-calculator", "Cost calculator", "Tool", "pricing budget estimate"],
+    ...studyRows.map(r => ["/models/study/" + r.id, r.name, "Model", "December 2026 · 104 tasks " + r.model + " " + r.provider]),
     ...Array.from(models, model => ["/models/" + modelSlug(model), model, "Model"]),
     ...matchups.map(({ slug, left, right }) => ["/vs/" + slug, left + " vs " + right, "Comparison"]),
     ...processGroups.map(g => [groupHref(g.id), g.label, "Business process", g.id === "hr" ? "human resources" : ""]),
@@ -33,6 +35,13 @@ export function GET() {
     [groupHref("erp"), "ERP pilot", "Leaderboard", "enterprise resource planning"],
     ["/methods", "Methodology", "Research", "scoring evaluation"],
     ["/results", "Published results", "Research", "campaign data"],
+    ["/analysis", "Task completion and repeatability", "Research", "analysis agreement misses"],
+    ["/audit", "Evidence and disclosures", "Research", "audit grading sensitivity"],
+    ["/reproduce", "Reproduce the results", "Research", "checks validation"],
+    ["/roadmap", "Research roadmap", "Research", "plans"],
+    ["/paper", "September paper", "Research", "manuscript"],
+    ["/process", "ERP process track", "Research", "ERP workflows agents"],
+    ["/process/spec", "Process track specification", "Research", "ERP workflow design"],
     ...tasks.map(t => ["/tasks/" + t.id, duplicates.has(t.title) ? t.title + " · " + t.id : t.title,
       "File task", [CATEGORY_LABEL[t.category], areas.get(t.id)].join(" ")]),
     ...buildTasks().map(t => ["/build/" + t.id, t.title, "Application", t.category]),

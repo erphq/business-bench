@@ -36,15 +36,15 @@ const desc = `Explore ${tasks.length} ERP tasks for AI agents, from invoice proc
 ---
 <Base title="ERP Process Tasks and AI Agent Pilot Results" description={desc} path="/process" crumbs={[{ name: "Process track", path: "/process" }]}>
   <p class="meta">Track<span class="sep">·</span>pilot<span class="sep">·</span>{tasks.length} tasks, {checks} checks, {negs} negative controls<span class="sep">·</span>pilot campaign published, provisional</p>
-  <h1>Process track</h1>
+  <h1>AI agents in an ERP</h1>
   <nav slot="contents" class="toc" aria-label="On this page"><span class="toc-h">On this page</span>
     <a href="#campaign">Pilot evidence</a><a href="#why">Measurement target</a><a href="#episode">An episode</a><a href="#environment">Environment</a><a href="#grading">Grading</a><a href="#tasks">Task inventory</a><a href="#validation">Validation</a><a href="#next">Next experiments</a>
   </nav>
   <p class="lede">Business processes run inside an ERP. The agent holds a role at a manufacturer, works through requests from colleagues over several business days, and is graded on the state it leaves in the system and on the audit log of every request it made.</p>
 
   <div class="callout">
-    <span class="t">Status</span>
-    <p>{tasks.length} task packs are implemented: {camp.tasks.length} clerical pilot tasks and {extraTasks.length} additional analyst task. Available tasks and evaluated tasks are different inventories. The <a href="#campaign">pilot campaign</a> below covers the six pilot tasks and is the track's first published result. It ran in local mode and before the practitioner review of the tasks, so it is provisional. The full design is in the <a href="/process/spec">specification</a>.</p>
+    <span class="t">{tasks.length} ERP tasks · {camp.tasks.length} evaluated · {extraTasks.length} awaiting evaluation</span>
+    <p>The <a href="/compare/erp">ERP pilot</a> measured agents working in a local business system before practitioner review. The results are provisional. Read the <a href="/process/spec">specification</a> or compare the separate <a href="/completion/104">file task study</a>.</p>
   </div>
 
 

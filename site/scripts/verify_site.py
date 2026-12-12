@@ -137,8 +137,11 @@ def main():
         if ('noindex' in page.meta.get('robots', '')) != (url == '/404'):
             failures.append('unexpected indexing directive')
         image = SITE + '/og.png'
-        if url in ('/models', '/cost-calculator'):
-            image = SITE + '/previews/all.png'
+        if url.startswith('/models/study/'):
+            image = SITE + '/study-104-preview.png'
+            slug = url.split('/')[-1]
+            if f'/study-104/{slug}.png' not in page.links:
+                failures.append('missing model profile chart')
         elif url.startswith('/models/'):
             image = SITE + '/previews/' + url.split('/')[-1] + '.png'
         elif url.startswith('/vs/'):
@@ -161,7 +164,7 @@ def main():
             for target in (f'/charts/{slug}.png', f'/charts/{group}.csv'):
                 if target not in page.links:
                     failures.append(f'missing comparison download {target}')
-        if url in ('/', '/models', '/completion/104', '/research'):
+        if url in ('/', '/models', '/completion/104', '/research', '/pricing', '/cost-calculator'):
             image = SITE + '/study-104-preview.png'
             if url != '/research':
                 for target in ('/study-104.csv', '/study-104.png'):
@@ -176,7 +179,6 @@ def main():
                 if target not in page.links:
                     failures.append(f'missing task completion download {target}')
         if url == '/pricing':
-            image = SITE + '/process-preview.png'
             if '/process-costs.png' not in page.links:
                 failures.append('missing process chart')
             for link in ('/process-costs.csv', '/prices.csv', '/prices.png'):
@@ -252,6 +254,15 @@ def main():
     search_urls = [entry[0] for entry in search]
     if len(set(search_urls)) != len(search_urls) or set(search_urls) - pages.keys():
         errors.append('search index has duplicate or unresolved URLs')
+    profiles = {'/models/study/' + cell for cell in expected['cells']}
+    if {url for url in pages if url.startswith('/models/study/')} != profiles or profiles - set(search_urls):
+        errors.append('Expected one searchable profile per study model')
+    for task in task_routes:
+        if task.startswith('/tasks/'):
+            links = profiles.intersection(pages[task].links)
+            included = task.removeprefix('/tasks/') in expected['tasks']
+            if links != (profiles if included else set()):
+                errors.append(f'{task}: incorrect December model coverage')
     if task_routes - set(search_urls):
         errors.append('search index is missing benchmark tasks')
     # Every public page must be reachable through server-rendered links,

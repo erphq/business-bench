@@ -1,0 +1,86 @@
+---
+import { studyRows, studyDate } from "@/lib/study104";
+import plan from "../../../studies/text104/plan.json";
+
+interface Props { task: string }
+const { task } = Astro.props;
+const attempts = studyRows.flatMap(row => {
+  const result = row.attempts.find(a => a.task === task);
+  return result ? [{ id: row.id, name: row.name, ...result }] : [];
+}).sort((a,b) => Number(b.passed) - Number(a.passed));
+const reason = new Map(Object.entries(plan.excluded)).get(task);
+if (reason ? attempts.length > 0 : attempts.length !== studyRows.length) throw Error("Inconsistent study coverage for " + task);
+const passed = attempts.filter(a => a.passed).length;
+const status = { pass: "Pass", fail: "Fail", cutoff: "Cutoff", format: "Format error" };
+const price = new Intl.NumberFormat("en-US", {style:"currency", currency:"USD", maximumFractionDigits:6});
+---
+<section id="study-104" data-task-study={reason ? "excluded" : "included"} class="nums" aria-labelledby="study-heading">
+  <div class="date"><a href="/completion/104">104-task study</a> · {studyDate}</div>
+  {reason ? <>
+    <h2 id="study-heading">Outside the 104-task study</h2>
+    <p>{reason.startsWith("PDF") ?
+      "At least one PDF page had no readable text layer. This study used text inputs only." :
+      "The study required fixed filenames and text outputs. This task requires a workbook or a filename that depends on the answer."}
+      The <a href="#release-results">archived agent results</a> below cover this task under a different protocol.</p>
+  </> : <>
+    <h2 id="study-heading">{passed} of {attempts.length} models passed this task</h2>
+    <p>Each model had one reply and no tools. We supplied the files as text. A pass required every mandatory check.</p>
+    <div class="frame">
+      <table>
+        <caption class="sr">Model outcomes, required checks, response time and charge for this task</caption>
+        <thead><tr>
+          <th scope="col">Model</th><th scope="col">Result</th><th scope="col">Checks met</th>
+          <th scope="col">Time</th><th scope="col">Cost (USD)</th>
+        </tr></thead>
+        <tbody>{attempts.map(a => <tr data-study-model={a.id} data-status={a.status}>
+          <th scope="row"><a href={"/models/study/" + a.id}>{a.name}</a></th>
+          <td><span class:list={["result", { pass:a.passed }]}>{status[a.status]}</span></td>
+          <td data-label="Checks met">{a.met === null ? "Ungraded" : a.met + "/" + a.required}</td>
+          <td data-label="Time" title={a.seconds + " seconds"}>{a.seconds.toFixed(1)} s</td>
+          <td data-label="Cost (USD)" title={"$" + a.reported_usd}>{price.format(a.reported_usd)}</td>
+        </tr>)}</tbody>
+      </table>
+    </div>
+    <p class="note">Time and cost cover this attempt, including failures. OpenRouter reported the charges.
+      {attempts.some(a => a.met === null) && " Cutoffs and format errors count as failures. Their individual checks remain ungraded."}
+      {" "}<a href="/completion/104#protocol">How we tested →</a></p>
+    {task === "refund-apology-letter" && <aside data-grader-note>
+      <strong>Apostrophe affected one verdict</strong>
+      <p>The grader missed a negation in DeepSeek V4.1 Flash 1017’s reply. Replacing a curly apostrophe with a straight one in a copy changed the result from 4/5 to 5/5. The table keeps the original grade. <a href="/completion/104#sensitivity">Read the grading audit →</a></p>
+    </aside>}
+  </>}
+</section>
+<style>
+  #study-104 { margin:22px 0 16px; padding:20px 0; border-block:1px solid var(--line); font:15px/1.55 "Inter Variable",var(--sans); }
+  .date { font-size:13px; font-weight:600; color:#5d39bd; }
+  .date a { color:inherit; }
+  h2 { font:500 clamp(24px,3vw,32px)/1.15 "Source Serif 4 Variable",var(--serif); letter-spacing:-.03em; padding:0; border:none; margin:6px 0 0; }
+  p { color:var(--ink-2); margin:8px 0 0; }
+  .frame { overflow:hidden; margin:15px 0 10px; border:1px solid var(--line); border-radius:10px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th,td { padding:10px 12px; text-align:right; font-weight:450; }
+  tr > :nth-child(-n+2) { text-align:left; }
+  thead th { background:#f6f7fa; color:var(--ink-2); font-size:12px; font-weight:550; }
+  tbody tr { border-top:1px solid var(--line); }
+  tbody tr:hover { background:#f7f9fd; }
+  tbody th a { color:var(--ink); font-weight:600; }
+  .result { padding:3px 7px; border-radius:5px; background:#fff0e9; color:#963918; font-weight:600; font-size:12px; white-space:nowrap; }
+  .pass { color:#006454; background:#e4f6ef; }
+  .note { font-size:13px; }
+  aside { margin-top:16px; padding:14px; border-radius:8px; font-size:14px; background:#f6f4ff; }
+  aside p { margin:4px 0 0; }
+  @media(max-width:680px) {
+    #study-104 { font-size:14px; }
+    table,tbody { display:block; }
+    thead { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; }
+    tbody tr { display:grid; grid-template-columns:repeat(3,1fr); align-items:center; gap:8px 4px; padding:12px; }
+    tbody tr:first-child { border:0; }
+    th,td { padding:0; }
+    tbody th { grid-column:span 2; }
+    tbody td { font-size:13px; }
+    tbody td:nth-child(2) { text-align:right; }
+    td:nth-child(3) { text-align:left; }
+    td:nth-child(4) { text-align:center; }
+    [data-label]::before { display:block; content:attr(data-label); font-size:11px; color:var(--ink-2); }
+  }
+</style>

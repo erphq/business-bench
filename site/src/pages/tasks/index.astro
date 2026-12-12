@@ -2,6 +2,7 @@
 import Base from "@/layouts/Base.astro";
 import { groupHref } from "@/lib/model-comparison";
 import { processGroups } from "@/lib/process-rankings";
+import { studyRows, studyDate } from "@/lib/study104";
 import { ARMS, REPS, CATEGORIES, deskTasks, buildTasks, processTasks, processCampaign, PROCESS_PILOT, FAMILY_LABEL, matrix, REPO } from "@/lib/data";
 const desk = deskTasks(), build = buildTasks(), proc = processTasks(), m = matrix();
 const pilot = processCampaign(PROCESS_PILOT);
@@ -9,18 +10,19 @@ const count = desk.length + build.length + proc.length;
 const desc = `Browse ${desk.length} file tasks, ${build.length} app-building tasks and ${proc.length} ERP workflows for AI agents, with input files, acceptance checks and published results.`;
 const searchText = (...parts: string[]) => parts.join(" ").toLocaleLowerCase();
 const areas = new Map(processGroups.flatMap(g => g.taskIds.map(id => [id, g] as const)));
+const study = new Map(studyRows[0].attempts.map(({task}, i) => [task, studyRows.filter(r => r.attempts[i].passed).length]));
 ---
 <Base title="Business Tasks for AI Agent Evaluation" description={desc} path="/tasks">
   <p class="meta">{desk.length} file tasks<span class="sep">·</span>{build.length} applications<span class="sep">·</span>{proc.length} ERP workflows</p>
   <h1>Business task library</h1>
-  <p class="lede">Find a task to inspect the request, input files, checks and published results. To explore performance across tasks, <a href="/models">browse the models</a>.</p>
+  <p class="lede">Open a task to inspect the request, files, checks and results. The <a href="/completion/104">{studyDate} study</a> compares {studyRows.length} models on <a href="/tasks?study=104#desk">{study.size} file tasks</a>. Each task page shows the outcome, cost and time for each model we tested.</p>
   <p><strong>New case catalogue</strong> · <a href="/tasks/10000">Explore 10,000 synthetic cases across 153 workflow templates</a> and try a sample from each of seven business functions.</p>
   <nav slot="contents" class="toc" aria-label="On this page"><span class="toc-h">On this page</span><a href="#desk">File tasks</a>{CATEGORIES.map((category) => <a class="d3" href={`#${category.id}`}>{category.label}</a>)}<a href="#build">Application tasks</a><a href="#process">ERP workflows</a><a href="#authoring">Authoring and exposure</a></nav>
 
   <div class="task-filter" hidden>
     <div><label for="task-query">Find a task</label><input id="task-query" type="search" placeholder="Search tasks, outputs or roles" autocomplete="off" /></div>
     <div><label for="task-track">Type of work</label><select id="task-track">
-      <option value="all">All tasks</option><option value="desk">File tasks</option><option value="build">Applications</option><option value="process">ERP workflows</option>
+      <option value="all">All tasks</option><option value="study-104">December study ({study.size})</option><option value="desk">All file tasks</option><option value="build">Applications</option><option value="process">ERP workflows</option>
       <optgroup label="File tasks by business process">{processGroups.map(g => <option value={g.id}>{g.label}</option>)}</optgroup>
     </select></div>
     <button class="btn" type="button" id="task-reset">Clear filters</button>
@@ -31,21 +33,24 @@ const areas = new Map(processGroups.flatMap(g => g.taskIds.map(id => [id, g] as 
   <section data-track-section="desk">
     <h2 id="desk">File tasks</h2>
     <nav class="area-links" aria-label="Model rankings by business process">
-      <strong>Model rankings by business process</strong>
+      <strong>Archived agent rankings by business process</strong>
       {processGroups.map(g => <a href={groupHref(g.id)}>{g.label}</a>)}
     </nav>
-    <p>Counts show how often each system passed the same task in {REPS} attempts in the <a href="/results">original release</a>. Each task page lists later results and explains any differences between the current checks and the frozen scoring rules.</p>
+    <p>The December column counts models that passed in one reply without tools. The other {desk.length-study.size} file tasks were outside the study. The archived columns show passes across {REPS} attempts per agent in the <a href="/results">original release</a>.</p>
     {CATEGORIES.map((c) => { const rows = desk.filter((t) => t.category === c.id); return (
       <section data-task-group>
         <div class="category-heading">
-          <h3 id={c.id}>{c.label} <span class="dim">· {rows.length} tasks</span></h3>
-          <a href={groupHref(c.id)} aria-label={`Compare models for ${c.label.toLowerCase()}`}>Compare models →</a>
+          <h3 id={c.id}>{c.label} <span class="dim">· <span data-group-count>{rows.length} tasks</span></span></h3>
+          {rows.some(t => study.has(t.id)) ?
+            <a href={"/completion/104?category=" + c.id + "#study-104"}>Compare December results →</a> :
+            <a href={groupHref(c.id)}>Compare archived runs →</a>}
         </div>
         <div class="muted">{c.deliverable}</div>
         <div class="tbl-wrap"><table class="tbl">
-          <thead><tr><th>Task</th><th>Deliverables</th><th class="n">Required checks</th>{ARMS.map(a => <th class="n" title={a.system}>{a.short}<br />accepted / {REPS}</th>)}</tr></thead>
-          <tbody>{rows.map(t => <tr data-task-row data-track="desk" data-area={areas.get(t.id)?.id} data-search={searchText(t.id, t.title, c.label, c.deliverable, areas.get(t.id)?.label ?? "", ...t.deliverables)}>
+          <thead><tr><th>Task</th><th class="n">December<br />models passed</th><th>Deliverables</th><th class="n">Required checks</th>{ARMS.map(a => <th class="n" title={a.system}>{a.short}<br />archive / {REPS}</th>)}</tr></thead>
+          <tbody>{rows.map(t => <tr data-task-row data-track="desk" data-study={study.has(t.id) ? "104" : undefined} data-area={areas.get(t.id)?.id} data-search={searchText(t.id, t.title, c.label, c.deliverable, areas.get(t.id)?.label ?? "", ...t.deliverables)}>
             <td><a href={`/tasks/${t.id}`}>{t.title}</a><div class="dim mono" style="font-size:12px">{t.id}</div></td>
+            <td class="n">{study.has(t.id) ? <a class="study-result" href={"/tasks/" + t.id + "#study-104"} aria-label={study.get(t.id) + " of " + studyRows.length + " models passed " + t.title}>{study.get(t.id)}/{studyRows.length}</a> : <span class="dim">Outside study</span>}</td>
             <td class="mono" style="font-size:13px">{t.deliverables.join(", ")}</td><td class="n">{t.checks.filter(c => c.required).length}</td>
             {ARMS.map(a => <td class="n">{m[t.id][a.id].filter(r => r.passed).length}</td>)}
           </tr>)}</tbody>
@@ -95,17 +100,31 @@ const areas = new Map(processGroups.flatMap(g => g.taskIds.map(id => [id, g] as 
   query.value = params.get("q") ?? "";
   const area = params.get("process");
   if (area && Array.from(track.options).some(o => o.value === area)) track.value = area;
+  if (params.get("study") === "104") track.value = "study-104";
   const filter = () => {
     const terms = query.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
     let visible = 0;
     for (const row of rows) {
-      const matches = track.value === "all" || row.dataset.track === track.value || row.dataset.area === track.value;
+      const matches = track.value === "all" || row.dataset.track === track.value || row.dataset.area === track.value ||
+        (track.value === "study-104" && row.dataset.study === "104");
       row.hidden = !matches || !terms.every(term => row.dataset.search!.includes(term));
       if (!row.hidden) visible++;
     }
-    for (const group of groups) group.hidden = !Array.from(group.querySelectorAll<HTMLTableRowElement>("[data-task-row]")).some(row => !row.hidden);
+    for (const group of groups) {
+      const n = group.querySelectorAll("[data-task-row]:not([hidden])").length;
+      group.hidden = !n;
+      const label = group.querySelector(":scope > .category-heading [data-group-count]");
+      if (label) label.textContent = n + (n === 1 ? " task" : " tasks");
+    }
     count.textContent = `${visible} of ${rows.length} tasks`;
     empty.hidden = visible > 0;
+    const url = new URL(location.href);
+    url.searchParams.delete("process");
+    url.searchParams.delete("study");
+    if (track.value === "study-104") url.searchParams.set("study", "104");
+    else if (track.value !== "all") url.searchParams.set("process", track.value);
+    if (query.value.trim()) url.searchParams.set("q", query.value.trim()); else url.searchParams.delete("q");
+    if (url.href !== location.href) history.replaceState(history.state, "", url);
   };
   if (panel) panel.hidden = false;
   query.addEventListener("input", filter);
@@ -120,6 +139,8 @@ const areas = new Map(processGroups.flatMap(g => g.taskIds.map(id => [id, g] as 
   .area-links { margin: 16px 0; }
   .area-links strong { flex-basis: 100%; }
   .area-links a { padding-block: 4px; }
+  .study-result { color:#5d39bd; font-weight:600; }
+  tr[data-track="desk"] td:first-child { min-width:180px; }
   .category-heading { justify-content: space-between; margin: 28px 0 4px; }
   .category-heading h3 { margin: 0; }
   .category-heading .dim { font-weight: 400; font-size: 14px; }

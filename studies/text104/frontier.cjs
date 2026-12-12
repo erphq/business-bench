@@ -49,14 +49,14 @@ function render(price) {
  const front=data.filter(d=>!data.some(e=>e[field]<=d[field] && e.n>=d.n && (e[field]<d[field]||e.n>d.n))).sort((a,b)=>a.x-b.x);
  const axis=price?'COST PER PASSED TASK (US CENTS)':'FASTER MEDIAN RESPONSE';
  const elements=['<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-labelledby="title summary">',
- '<title id="title">Seven AI models on '+n+' business tasks</title><desc id="summary">'+data.map(d=>esc(d.name+' passed '+d.n+' of '+n+', '+cents(d.cost)+' per pass, '+med(d)+' median, '+d.met+' checks verified and '+d.ungraded+' ungraded.')).join(' ')+'</desc>',
+ '<title id="title">The economics of AI task completion</title><desc id="summary">'+data.map(d=>esc(d.name+' passed '+d.n+' of '+n+', '+cents(d.cost)+' per pass, '+med(d)+' median, '+d.met+' checks verified and '+d.ungraded+' ungraded.')).join(' ')+'</desc>',
  '<defs><style>@font-face{font-family:BB;src:url(data:font/woff2;base64,'+font('inter')+');font-weight:100 900}@font-face{font-family:BBSerif;src:url(data:font/woff2;base64,'+font('source-serif-4')+');font-weight:200 900} text{font-variant-numeric:tabular-nums}</style>',
  '<linearGradient id="focus" x1="'+(price?100:0)+'%" y1="100%" x2="'+(price?0:100)+'%" y2="0%"><stop offset="0%" stop-color="#f6fafa"/><stop offset="100%" stop-color="#daf6ed"/></linearGradient></defs>',
  rect(0,0,W,H,'white'),fs.readFileSync(site+'/public/favicon.svg','utf8').trim().replace('<svg ','<svg x="63" y="38" width="41" height="41" '),
  txt(119,71,'Business Bench',38,565,ink,'start',-1.5,serif),
  txt(W-63,69,'11 Dec 2026     /     businessbench.org',24,505,muted,'end',-.4),
- txt(60,158,'Seven AI models on '+n+' business tasks',67,530,ink,'start',-2.7,serif),
- txt(64,205,'OpenRouter'+'   ·   '+(data.length*n)+' matched attempts   ·   One reply per task   ·   No tools   ·   32,768-token limit',25,470,muted,'start',-.4),
+ txt(60,158,'The economics of AI task completion',67,530,ink,'start',-2.7,serif),
+ txt(64,205,data.length+' models   ·   '+n+' tasks   ·   '+(data.length*n)+' attempts   ·   One reply per task   ·   No tools   ·   32,768-token limit',25,470,muted,'start',-.4),
  txt(66,265,'TASK COMPLETION  ↑',19,710,muted,'start',1.3),
  txt(R,265,price?'↖  HIGHER COMPLETION  +  LOWER COST':'HIGHER COMPLETION  +  FASTER RESPONSE  ↗',19,710,teal,'end',1.25),
  rect(price?L:x0,T,price?x0-L:R-x0,y0-T,'url(#focus)')];

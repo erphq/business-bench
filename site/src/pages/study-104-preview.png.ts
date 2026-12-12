@@ -24,8 +24,8 @@ export async function GET(){
     '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" font-family="Arial, sans-serif">',
     '<rect width="1200" height="630" fill="white"/><rect x="42" y="30" width="37" height="37" fill="#142338" rx="7"/>',
     '<path d="M53 57v-8 M60 57V43 M67 57V38" stroke="white" stroke-width="4"/>',
-    text(92,58,"Business Bench",28,ink,"start",true),text(1150,57,"businessbench.org   /   "+studyDate,20,muted,"end"),
-    '<text x="42" y="125" fill="#142338" font-size="50" font-family="Georgia,serif">'+pts.length+' AI models on '+taskCount+' business tasks</text>',
+    text(92,58,"Business Bench",28,ink,"start",true),text(1150,57,pts.length+" models · "+taskCount+" tasks · "+pts.length*taskCount+" attempts   /   "+studyDate,20,muted,"end"),
+    '<text x="42" y="125" fill="#142338" font-size="50" font-family="Georgia,serif">The economics of AI task completion</text>',
     text(43,169,"Tasks passed ↑",19,ink,"start",true),text(R,169,"↖ More passes at lower cost",19,"#067567","end",true),
     `<rect x="${L}" y="${T}" width="${x(.10)-L}" height="${y(.8)-T}" fill="#e8f8f3"/>`,
   ];

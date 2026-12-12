@@ -73,9 +73,56 @@ def check(browser, site, width):
         button.get_by_text('Copied', exact=True).wait_for()
         return page.evaluate('navigator.clipboard.readText()')
 
+    def check_study_routes():
+        records = json.loads(download('/study-104.json'))['rows']
+        visit('/analysis')
+        page.locator('.open-search').click()
+        page.fill('#site-query', 'Gemini 4 Neon')
+        page.locator('#site-matches a[href="/models/study/neon"]').wait_for()
+        page.keyboard.press("Enter")
+        page.wait_for_url("**/models/study/neon")
+        for row in records:
+            visit('/models/study/' + row['id'])
+            assert page.inner_text('h1') == row['name']
+            assert f"{row['passed']} of 104 tasks passed" in page.inner_text('article dl')
+            assert page.locator('article .pairs a').count() == len(records) - 1
+            assert page.locator('.pass-bar').evaluate_all("""bars => bars.length > 0 && bars.every(bar =>
+                bar.getBoundingClientRect().right <= bar.parentElement.getBoundingClientRect().right)""")
+        visit('/tasks?study=104#desk')
+        assert page.input_value('#task-track') == 'study-104'
+        assert page.locator('tr[data-task-row]:visible').count() == CHART_TASKS
+        assert page.locator('.study-result:visible').count() == CHART_TASKS
+        visit('/tasks/refund-apology-letter#study-104')
+        assert page.is_visible('[data-grader-note]')
+        for r in records:
+            attempt = next(a for a in r['attempts'] if a['task'] == 'refund-apology-letter')
+            assert page.get_attribute(f'tr[data-study-model="{r["id"]}"]', 'data-status') == attempt['status']
+        visit('/compare/accounting')
+        assert page.locator('tr[data-group-model]').count() == STUDY_MODELS
+        visit('/compare/manufacturing')
+        assert page.is_visible('[data-uncovered]')
+        assert not page.locator('tr[data-group-model]').count()
+        for path in ('/pricing', '/cost-calculator'):
+            visit(path)
+            page.fill('#successes', '0')
+            assert page.is_disabled('[data-share-budget]')
+            assert page.locator('[data-project]').all_inner_texts() == ['—'] * STUDY_MODELS
+            page.fill('#successes', '457')
+            page.click('[data-share-budget]')
+            page.get_by_text('Estimate copied', exact=True).wait_for()
+            link = page.evaluate('navigator.clipboard.readText()')
+            assert link == site + path + '?passes=457#measured', link
+            page.goto(link)
+            assert page.input_value('#successes') == '457'
+            for r in records:
+                cost = sum(a['reported_usd'] for a in r['attempts']) * 457 / r['passed']
+                assert page.inner_text(f'[data-cost-model="{r["id"]}"] [data-project]') == f'${cost:,.2f}'
+
     def check_study():
         chart = page.locator('#chart')
         ranking = page.locator('#study-104')
+        assert chart.locator('h2').inner_text() == 'The economics of AI task completion'
+        assert '7 models · 104 tasks · 728 attempts' in chart.locator('.kicker').inner_text()
         points = json.loads(chart.get_attribute('data-frontier'))
         chart_sizes = {p['tasks'] for p in points}
         assert chart_sizes == {CHART_TASKS}, f'Expected {CHART_TASKS} tasks on #chart, found {chart_sizes}'
@@ -291,6 +338,7 @@ def check(browser, site, width):
     assert 'tests AI agents on everyday business work' in page.inner_text('.introduction .lede')
     check_study()
     check_pairs_and_cases()
+    check_study_routes()
     visit('/completion')
     check_board(7, '7/8', 'extended')
     check_filters(7, 'extended-', 32768)

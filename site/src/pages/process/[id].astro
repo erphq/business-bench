@@ -34,11 +34,11 @@ const desc = `${task.title}: an AI agent works as ${task.agent.title.toLowerCase
   <p class="meta mono" style="font-size:12.5px">{task.id}<span class="sep">·</span>{task.agent.name}, {task.agent.title}, {task.company}<span class="sep">·</span><a href={`${REPO}/tree/main/tasks/process/${task.id}`} rel="noopener">source</a></p>
 
   {runs.length > 0 && (
-    <div class="callout"><span class="t">Pilot campaign</span>
-      <p>{runs.map((r) => `${r.name} passed ${r.passed} of ${r.n} attempts, median ${(r.wall / 60).toFixed(1)} minutes`).join("; ")}. Provisional: run in local mode, before the practitioner review. <a href="/process#campaign">Conditions and data</a>.</p>
+    <div class="callout"><span class="t">ERP pilot · {camp.label}</span>
+      <p>{runs.map((r) => `${r.name} passed ${r.passed} of ${r.n} attempts, median ${(r.wall / 60).toFixed(1)} minutes`).join("; ")}. The pilot ran locally before practitioner review. <a href="/compare/erp">Compare agents</a> or <a href="/process#campaign">inspect the pilot conditions</a>.</p>
     </div>)}
 
-  {runs.length === 0 && <div class="callout"><p><strong>No published attempts for this task.</strong> The task is available for inspection and validation; it is outside the six-task pilot matrix.</p></div>}
+  {runs.length === 0 && <div class="callout"><p><strong>No published attempts for this task.</strong> We published the task for inspection. See the <a href="/compare/erp">six workflows in the ERP pilot</a> for measured results.</p></div>}
   <h2 id="turns">The requests</h2>
   <p class="muted" style="font-size:16px">The example below is generated at seed 0. Each turn is a new agent session on the stated business date, with the ERP as the previous turns left it and the same working folder. The request is sent after a fixed preamble that names the company, the role, the business date, the <code>erp</code> command and the handbook folder.</p>
   <div>

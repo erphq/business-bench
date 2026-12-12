@@ -17,6 +17,12 @@ Plot completion vertically. Use a logarithmic horizontal axis. Cost per pass inc
 
 Offer one PNG per model, filtered charts and CSVs, and all 21 pair charts. Each pair compares the same task IDs and reports both successes, each model’s exclusive successes and shared misses. Keep the archive and pilot separate from these comparisons. The 104 file tasks cover five business processes with at least five examples each. The lone finance case contributes to the overall score. None of these 104 tasks covers manufacturing.
 
+### Study pages and costs
+
+Use “The economics of AI task completion” on the study, homepage chart, link preview and main downloads. Display the number of models, tasks and attempts together. Each model profile at `/models/study/<id>` links to six comparisons and the attempt ledger. Each of the 187 file pages shows the December results or the exclusion reason recorded in the plan. Filter the task library with `/tasks?study=104#desk`.
+
+On `/pricing` and `/cost-calculator`, show measured cost per pass, completion and median time together. Multiply the unrounded cost per pass by the requested number of successes for the projection. Keep the rate card and September volume estimates separate. State how caching, failures and the task mix affect interpretation.
+
 ### Case catalogue
 
 Use [the catalogue](https://businessbench.org/tasks/10000) for the index of 10,000 generated cases from 153 workflow templates across seven processes. Publish only the index and seven reviewed development packages. Reserve the 7,978 evaluation cases and their answers. The 2,022 development cases use separate templates. There are no model scores for this collection.
@@ -48,7 +54,7 @@ Compare the measured setups descriptively. Task exposure, provider, sampling and
 ## Discovery
 
 - Lead with current model names such as GPT-6.3 Astra and practical questions about work such as reconciling bank statements or processing invoices. Link the price chart to the underlying rates. Link historical scores to dated campaigns.
-- Use `/models` for pilot results, dated API rates and historical profiles. Keep the three September comparisons under `/vs/<pair>`. Show each setup separately, including repeatability, agent, date and available costs. Let people search `/tasks` by workflow, deliverable or role and inspect the checks.
+- Use `/models` for current profiles, pilot results, dated API rates and historical profiles. Keep the three September comparisons under `/vs/<pair>`. Show each setup separately, including repeatability, agent, date and available costs. Let people search `/tasks` by workflow, deliverable or role and inspect the checks.
 - In `/cost-calculator`, scale the two published historical cost estimates by attempt volume. For cost per pass, divide estimated spending across all observed attempts, including failures, by observed passes. Leave it unavailable for zero passes or missing costs.
 - Where Search Console is connected, track impressions and clicks from queries that omit the Business Bench name. Group them by model, workflow and landing page to guide the next comparisons.
 

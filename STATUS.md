@@ -16,6 +16,8 @@ Neither label establishes independent review or deployment readiness.
 
 ### Current work · 2026-12-11
 
+- Updated the homepage, chart exports and study with the title “The economics of AI task completion”. Added seven searchable model profiles, a cost per success calculator and December results or explicit exclusions on all 187 file tasks. Comparison pages distinguish the measured December groups from September agent runs. Historical research stays available with its original scope.
+
 - Built the [10,000-case catalogue](https://businessbench.org/tasks/10000) from 153 templates across seven business functions. Each case passed its reference check and rejected both blank and swapped answers. Public downloads include the metadata index and seven development ZIPs. Evaluating models on these cases and expert review remain future work.
 - Added an interactive [104-task study](https://businessbench.org/completion/104), downloadable cost and speed plots, process filters, a task-by-task comparison of every model pair and the [evaluation code](studies/text104/README.md). The [pilot](https://businessbench.org/completion) remains available separately.
 - Replayed 728 receipts for the 104-task comparison. OpenRouter reported $75.53. Gemini 4 Neon passed 99 tasks, GPT-6.3 Astra 95 and Claude Fable 5.2 93. Astra was fastest at 11.6 seconds median. Claude Sonnet 5.5 and DeepSeek V4.1 Flash 1017 each passed 85, with 67 shared successes. Kimi K3.1 Pro passed 75 and Qwen4 35B A3B passed 61.
