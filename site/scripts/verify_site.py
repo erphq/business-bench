@@ -6,6 +6,8 @@ pages generated from task templates. Run after `bun run build`.
 """
 from collections import Counter
 from check_catalogue import check_catalogue
+from csv import DictReader
+from decimal import Decimal
 from itertools import combinations
 from html.parser import HTMLParser
 from pathlib import Path
@@ -217,6 +219,25 @@ def main():
         errors.append('All seven paired runs are required for release')
     if [a for r in sorted(paired['rows'],key=lambda r:expected['cells'].index(r['id'])) for a in r['attempts']] != study_records:
         errors.append('Study export differs from verified source')
+    slug = 'gemini-4-neon-vs-gpt-6-3-astra'
+    matchup = '/vs/' + slug
+    chart = f'/matchups/{slug}-chart.png'
+    png = DIST / chart.lstrip('/')
+    if matchup not in pages or chart not in pages[matchup].links or not png.is_file() or png.read_bytes()[16:24] != struct.pack('>II', 2400, 1260):
+        errors.append('Missing or invalid full-size Neon vs Astra comparison')
+    with (DIST / 'matchups' / (slug + '.csv')).open(newline='') as data:
+        comparisons = list(DictReader(data))
+    if len(comparisons) != len(expected['tasks']) or {r['task'] for r in comparisons} != set(expected['tasks']):
+        errors.append('Missing or duplicate paired task in Neon vs Astra CSV')
+    receipts = {(a['cell'], a['task']): a for a in study_records}
+    for row in comparisons:
+        for model in ('neon', 'astra'):
+            attempt = receipts.get((model, row['task']))
+            if (not attempt or row['prompt_sha256'] != attempt['prompt_sha256']
+                    or row[model + '_status'] != attempt['status']
+                    or Decimal(row[model + '_reported_usd']) != Decimal(str(attempt['reported_usd']))
+                    or row[model + '_response_sha256'] != attempt['response_sha256']):
+                errors.append(f'Comparison export does not match {model} on {row["task"]}')
     for row in paired['rows']:
         if len(row['attempts']) != 104 or {a['task']:a['prompt_sha256'] for a in row['attempts']} != {k:v['prompt_sha256'] for k,v in expected['tasks'].items()}:
             errors.append('Unmatched 104-task prompts')
@@ -252,6 +273,8 @@ def main():
                 errors.append(f'Invalid full-size chart {name}')
     search = json.loads((DIST / 'search-index.json').read_text())
     search_urls = [entry[0] for entry in search]
+    if matchup not in search_urls:
+        errors.append('Neon vs Astra comparison missing from search')
     if len(set(search_urls)) != len(search_urls) or set(search_urls) - pages.keys():
         errors.append('search index has duplicate or unresolved URLs')
     profiles = {'/models/study/' + cell for cell in expected['cells']}

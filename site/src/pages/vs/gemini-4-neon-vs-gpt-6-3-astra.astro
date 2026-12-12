@@ -1,0 +1,180 @@
+---
+import Base from "@/layouts/Base.astro";
+import Icon from "@/components/Icon.astro";
+import ShareLink from "@/components/ShareLink.astro";
+import EmbedChart from "@/components/EmbedChart.astro";
+import { deskTasks, SITE } from "@/lib/data";
+import { studyDate, taskCount } from "@/lib/study104";
+import { astra, assets, cents, colour, description, matchup, neon, neonAstraPath as path, question, result, usd } from "@/lib/neon-astra";
+
+const { groups, both, neonOnly, astraOnly, neither, extra, premium, perExtra, faster, cheaper } = result;
+const previewPath=assets+".png", chart=assets+"-chart.png";
+const gapShare=(100*both.fraction).toFixed(1)+"%";
+const titles=new Map(deskTasks().map(t=>[t.id,t.title]));
+const examples=[neonOnly,astraOnly,neither,both];
+const crumbs=[{name:"Research",path:"/research"},{name:matchup,path}];
+const jsonld=[{
+  "@context":"https://schema.org","@type":"Article",headline:matchup+". "+question,description,
+  mainEntityOfPage:SITE+path, image:SITE+previewPath,datePublished:"2026-12-11",
+  author:{"@type":"Organization",name:"Business Bench",url:SITE+"/"},
+  isBasedOn:SITE+"/completion/104",isAccessibleForFree:true
+}];
+---
+<Base title={matchup+" on 104 business tasks"} {description} {path} {previewPath} {crumbs} {jsonld} ogType="article">
+  <article class="nums" style={`--neon:${colour.neon};--astra:${colour.astra}`}>
+    <div class="top">
+      <nav aria-label="Breadcrumb"><a href="/research">Research</a> <span>/</span> <time datetime="2026-12-11">{studyDate}</time></nav>
+      <div class="tools">
+        <ShareLink/>
+        <EmbedChart {path} src={chart} alt={description}/>
+        <a href={assets+".csv"} download><Icon name="download" size={15}/>CSV</a>
+        <a class="download" href={chart} download><Icon name="download" size={15}/>Download chart</a>
+      </div>
+    </div>
+    <h1><span>{matchup}</span> {question}</h1>
+    <p class="lead">Gemini 4 Neon cost <strong>{usd(premium)} more</strong> than GPT-6.3 Astra across {taskCount} business tasks. Neon passed {neon.passed} and Astra passed {astra.passed}. That works out to <strong>{usd(perExtra)} per additional pass</strong> for Neon. Astra responded faster on all {faster} tasks and cost less on {cheaper}.</p>
+
+    <div class="summary" role="group" aria-label="Model results across all 104 tasks">
+      {[neon,astra].map(m=><section class="model" style={`--c:var(--${m.id})`} data-model={m.id}>
+        <h2><a href={"/models/study/"+m.id}>{m.name}</a></h2>
+        <dl>
+          <div><dt>Passed</dt><dd>{m.passed}<small>/{taskCount}</small></dd></div>
+          <div><dt>Total cost</dt><dd>{usd(m.totalUsd)}</dd></div>
+          <div><dt>Per pass</dt><dd>{cents(m.costPerPass!)}</dd></div>
+          <div><dt>Median time</dt><dd>{m.median.toFixed(1)} s</dd></div>
+        </dl>
+      </section>)}
+    </div>
+
+    <section id="spend">
+      <h2>Where did the extra money go?</h2>
+      <p><strong>{gapShare} of the spending difference came from the {both.count} tasks both models passed.</strong> Those tasks cost {usd(both.left)} with Neon and {usd(both.right)} with Astra. The remaining {taskCount-both.count} tasks accounted for {usd(premium-both.difference)} of the gap.</p>
+      <figure>
+        <div class="labels"><strong>Both passed · {gapShare}</strong><span>Other tasks · {(100-100*both.fraction).toFixed(1)}%</span></div>
+        <div class="split" aria-hidden="true"><i style={{width:gapShare}}></i></div>
+        <table class="costs">
+          <caption class="sr">API spending in US dollars by task outcome</caption>
+          <thead><tr><th>Outcome</th><th>Tasks</th><th>Neon</th><th>Astra</th><th>Difference</th></tr></thead>
+          <tbody>{groups.map(g=><tr>
+            <th scope="row"><a href={"#"+g.id}>{g.label}</a></th><td>{g.count}</td>
+            <td>{usd(g.left)}</td><td>{usd(g.right)}</td><td>+{usd(g.difference)}</td>
+          </tr>)}</tbody>
+          <tfoot><tr><th scope="row">Total</th><td>{taskCount}</td><td>{usd(neon.totalUsd)}</td><td>{usd(astra.totalUsd)}</td><td>+{usd(premium)}</td></tr></tfoot>
+        </table>
+        <figcaption>OpenRouter charges include failed attempts. We calculated differences before rounding, so displayed amounts can differ by a cent.</figcaption>
+      </figure>
+      <details class="math"><summary>How we calculated {usd(perExtra)} per additional pass</summary>
+        <p>We subtracted Astra’s total bill ({usd(astra.totalUsd,6)}) from Neon’s ({usd(neon.totalUsd,6)}) and divided the difference ({usd(premium,6)}) by the {extra} extra passes. This measures the cost of choosing Neon for this whole batch. A single successful task cost {cents(neon.costPerPass!)} on average with Neon and {cents(astra.costPerPass!)} with Astra, including money spent on failures.</p>
+      </details>
+    </section>
+    <section id="differences">
+      <h2>Eight tasks decided the result</h2>
+      <p>Neon passed {neonOnly.count} tasks Astra missed. Astra passed {astraOnly.count} that Neon missed. On both of those, Neon used the entire 32,768-token allowance for reasoning and returned no file to grade.</p>
+      <p>For a <a href="/tasks/shopify-product-import#study-104">Shopify import</a>, the store needed 44 rows with product IDs intact, leading zeros in barcodes and sale prices on the right variants. Neon passed all 10 checks. Astra passed eight. The public record gives the count without identifying which two checks failed.</p>
+      <p>For <a href="/tasks/mileage-reimbursement#study-104">mileage reimbursement</a>, payroll needed to reconcile 1,155 app records with a separate odometer log. Astra passed all five checks in 16 seconds. Neon reached the limit after 167 seconds.</p>
+      <div class="evidence">
+        <div class="evidence-head"><h3>Results by task</h3><a href={assets+".csv"} download>Download all {taskCount} pairs ↓</a></div>
+        <p>Each fraction shows how many mandatory checks passed. Open a task for its files, timing and cost.</p>
+        {examples.map(g=><details id={g.id} open={g.id==="neon"||g.id==="astra"} style={`--group:${colour[g.id]}`}>
+          <summary>{g.label} <span>{g.count} tasks</span></summary>
+          <table>
+            <caption class="sr">{g.label} · checks met on each task</caption>
+            <thead><tr><th>Task</th><th>Neon</th><th>Astra</th></tr></thead>
+            <tbody>{g.rows.map(({a,b,task})=><tr data-task={task}>
+              <th scope="row"><a href={"/tasks/"+task+"#study-104"}>{titles.get(task)}</a></th>
+              {[a,b].map(x=><td class:list={{ok:x.passed}}>{x.met===null?"Cutoff":x.met+"/"+x.required}</td>)}
+            </tr>)}</tbody>
+          </table>
+        </details>)}
+      </div>
+    </section>
+
+    <section id="method">
+      <h2>How much weight should you give four passes?</h2>
+      <p>If every completed task has the same value, the four extra passes would need to be worth {usd(perExtra)} each to cover Neon’s higher bill. But a correct Shopify import and a mileage reimbursement may be worth very different amounts to your team. Start with the eight tasks where the models disagreed.</p>
+      <p>We sent the same prompts to both models once per task, with no tools. We tested text files and supplied the inputs as text. A pass required every mandatory check. With one attempt each, we can’t say how often the four-task lead would repeat.</p>
+      <p>We used {neon.provider} and {astra.provider} through OpenRouter. Requests ran at different times and provider load can affect latency. Median time includes failed responses. The costs exclude staff time and infrastructure.</p>
+      <nav class="more"><a href="/completion/104#protocol">Study methods</a><a href="/completion/104#study-104">All seven models</a><a href="/completion/104?pair=neon-vs-astra#head-to-head">Compare another pair</a><a href="/study-104.json" download>Full study JSON</a><a href={previewPath} download>Social card</a><a href="/audit">Disclosures</a></nav>
+    </section>
+  </article>
+</Base>
+<script>
+  // Open a collapsed outcome when following its link from the spending table.
+  function revealOutcome() {
+    const target=document.getElementById(location.hash.slice(1));
+    if(target instanceof HTMLDetailsElement && !target.open) {
+      target.open=true;
+      target.scrollIntoView({block:"start"});
+    }
+  }
+  window.addEventListener("hashchange",revealOutcome);
+  revealOutcome();
+</script>
+<style>
+  article{max-width:1016px;margin:auto;padding-top:28px;color:#162236}
+  .top,nav,.tools,.tools a,.labels,.evidence-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .top,.labels,.evidence-head{justify-content:space-between}
+  nav{font-size:14px;color:var(--ink-2)}
+  .tools{gap:8px;min-height:40px}
+  .tools a{font-size:13px;font-weight:550;line-height:1.55;gap:6px;text-decoration:none;color:#27354c;border:1px solid var(--line);border-radius:8px;padding:9px 12px}
+  .tools a:hover{background:#f5f7fa}
+  .tools .download{color:white;background:#182133;border-color:#182133}
+  .tools .download:hover{background:#303e54}
+  h1,h2,h3{border:0;padding:0;letter-spacing:-.04em;line-height:1.1;margin:0;font-weight:520}
+  h1{font-size:clamp(36px,4.35vw,59px);margin:27px 0 17px;text-wrap:balance}
+  h1 span{display:block;font:610 clamp(16px,2vw,21px)/1.4 var(--sans);letter-spacing:-.02em;margin-bottom:10px;color:#5134a6}
+  h2{font-size:clamp(28px,3.4vw,38px);text-wrap:balance}
+  p{font-size:17px;line-height:1.65;max-width:860px;color:#344258;margin:14px 0 0}
+  strong{font-weight:640;color:#15253a}
+  .lead{font-size:clamp(17px,2vw,20px);max-width:930px}
+  .summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin:28px 0 0}
+  .model{padding:19px 21px 21px;border:1px solid var(--line);border-top:3px solid var(--c);border-radius:10px}
+  .model h2{font:640 20px/1.3 var(--sans);letter-spacing:-.03em}
+  .model h2 a{color:var(--c)}
+  dl{margin:16px 0 0;display:flex;justify-content:space-between}
+  dt{font-size:13px;color:#515e71}
+  dd{font-size:clamp(19px,2.2vw,25px);font-weight:570;line-height:1.23;letter-spacing:-.04em;margin:4px 0 0}
+  dd small{font-size:.67em;color:var(--ink-2);font-weight:480}
+  article>section{padding:35px 0;border-bottom:1px solid var(--line)}
+  figure{margin:20px 0 0}
+  .labels{font-size:14px;color:#425673}
+  .labels strong{color:var(--neon)}
+  .split{height:19px;background:#d8e1ef;border-radius:4px;margin:7px 0 16px;overflow:hidden}
+  .split i{display:block;background:var(--neon);height:100%}
+  table{border-collapse:collapse;width:100%;font-size:15px}
+  th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:right;font-weight:460}
+  th:first-child{text-align:left}
+  thead th{background:#f5f7fa;color:#4d586a;font-size:13px;font-weight:550}
+  tfoot :is(th,td){font-weight:650}
+  figcaption,.evidence p,.math p{font:400 14px/1.55 var(--sans);color:var(--ink-2);margin:11px 0}
+  details{margin:0}
+  summary{cursor:pointer;color:var(--link);font-weight:550}
+  .evidence{margin-top:28px}
+  .evidence-head a,.more a{font-size:14px;font-weight:560}
+  .evidence details{border-top:1px solid var(--line)}
+  .evidence summary{padding:14px 0;font-weight:630;color:var(--ink)}
+  .evidence summary::marker{color:var(--group)}
+  .evidence summary span{margin-left:9px;font-weight:480;color:#4d5c72;font-size:14px}
+  .evidence table{margin-bottom:15px}
+  .evidence td{width:15%;white-space:nowrap}
+  .evidence th a{color:var(--ink);text-decoration:underline;text-decoration-color:#bac4d6;text-underline-offset:3px}
+  .evidence th a:hover{color:var(--link)}
+  .ok{font-weight:630;color:#006d5f}
+  .more{margin-top:21px;gap:10px 24px}
+  @media(max-width:890px){.summary{gap:10px}.model{padding:14px}.model dt{font-size:12px}}
+  @media(max-width:750px){
+    .summary{grid-template-columns:1fr;margin-top:18px}.model h2{font-size:17px}dl{margin-top:10px}
+    article{padding-top:18px}.top{gap:14px}h1{margin-top:19px}
+    p{font-size:16px}article>section{padding:26px 0}
+    table{font-size:13px}thead th{font-size:12px}th,td{padding:10px 6px}
+    .labels{font-size:12px}.tools{gap:5px}.tools a{padding:8px;font-size:12px}
+  }
+  @media(max-width:480px){
+    .tools :global(svg){display:none}.tools a,.tools :global(button){padding:9px;font-size:12px}
+    .tools :global(.share-box input){left:0;right:auto}
+    .model{padding:12px 10px}dd{font-size:18px}.model dt{font-size:11px}
+    .costs{font-size:12px}.costs thead th{font-size:11px}.costs :is(th,td){padding:10px 3px}
+    .evidence td{width:17%}figcaption,.math p,.evidence p{font-size:13px}
+  }
+  @media(max-width:370px){.tools a,.tools :global(button){padding:9px 6px}.model dt{font-size:10px}dd{font-size:16px}.costs{font-size:11px}.labels{font-size:11px}}
+</style>

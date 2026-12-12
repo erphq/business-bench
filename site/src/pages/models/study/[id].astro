@@ -4,6 +4,7 @@ import Icon from "@/components/Icon.astro";
 import ShareLink from "@/components/ShareLink.astro";
 import EmbedChart from "@/components/EmbedChart.astro";
 import { studyRows, studyDate, taskCount } from "@/lib/study104";
+import { neonAstraPath } from "@/lib/neon-astra";
 import { study104Views } from "@/lib/study104-views";
 import { money } from "@/lib/frontier";
 import { percent } from "@/lib/model-comparison";
@@ -39,6 +40,10 @@ const verified = attempts.reduce((s,a) => s + (a.met ?? 0), 0);
 const required = attempts.reduce((s,a) => s + a.required, 0);
 const ungraded = attempts.reduce((s,a) => s + (a.met === null ? a.required : 0), 0);
 const others = studyRows.filter(r => r.id !== id);
+const comparisonLink = (other: string) =>
+  (id === "neon" && other === "astra") || (id === "astra" && other === "neon")
+    ? neonAstraPath
+    : study + "?pair=" + id + "-vs-" + other + "#head-to-head";
 ---
 <Base title={name + " · Business task completion, speed and cost"} {description} {path} {crumbs} previewPath="/study-104-preview.png">
   <article class="nums">
@@ -91,7 +96,7 @@ const others = studyRows.filter(r => r.id !== id);
     </section>
     <section>
       <h2>Compare {name} with another model</h2>
-      <div class="pairs">{others.map(other => <a href={study+"?pair="+id+"-vs-"+other.id+"#head-to-head"}>
+      <div class="pairs">{others.map(other => <a href={comparisonLink(other.id)}>
         {other.name}<span>{other.passed}/{taskCount} →</span>
       </a>)}</div>
     </section>

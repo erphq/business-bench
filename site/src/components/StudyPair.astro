@@ -1,5 +1,6 @@
 ---
 import { studyRows } from "@/lib/study104";
+import { neonAstraPath } from "@/lib/neon-astra";
 import { deskTasks } from "@/lib/data";
 import Icon from "./Icon.astro";
 
@@ -33,6 +34,7 @@ const both=tasks.filter((_,i)=>first.results[i]==="1"&&second.results[i]==="1").
         <div class="summary"></div>
       </div>)}
     </div>
+    <a href={neonAstraPath} data-neon-astra hidden>Read the Gemini 4 Neon vs GPT-6.3 Astra comparison →</a>
     <div class="matrix"></div>
     <div class="legend" aria-live="polite">
       {[0,1,2,3].map(i=><button data-group={i} type="button" aria-expanded="false" aria-controls="paired-list"><i></i><strong></strong><span></span></button>)}
@@ -47,6 +49,7 @@ const both=tasks.filter((_,i)=>first.results[i]==="1"&&second.results[i]==="1").
     const selects=Array.from(root.querySelectorAll("select"));
     const counts=Array.from(root.querySelectorAll<HTMLButtonElement>("[data-group]"));
     const link=root.querySelector<HTMLAnchorElement>("[data-pair-png]")!;
+    const comparison=root.querySelector<HTMLAnchorElement>("[data-neon-astra]")!;
     const copy=root.querySelector<HTMLButtonElement>("[data-share-pair]")!;
     const input=root.querySelector("input")!;
     const list=root.querySelector<HTMLElement>("#paired-list")!;
@@ -98,7 +101,9 @@ const both=tasks.filter((_,i)=>first.results[i]==="1"&&second.results[i]==="1").
       const url=new URL("/completion/104#head-to-head",location.origin);
       url.searchParams.set("pair",a.id+"-vs-"+b.id);
       input.value=url.href;
-      link.href="/study-104/pairs/"+[a.id,b.id].sort().join("-vs-")+".png";
+      const pairKey=[a.id,b.id].sort().join("-vs-");
+      link.href="/study-104/pairs/"+pairKey+".png";
+      comparison.hidden=pairKey!=="astra-vs-neon";
     }
     let timeout:number;
     copy.onclick=async()=>{
@@ -129,6 +134,7 @@ const both=tasks.filter((_,i)=>first.results[i]==="1"&&second.results[i]==="1").
   .choice+ .choice{--color:var(--b)}
   select{max-width:100%;width:100%;border:none;background:transparent;color:var(--color);cursor:pointer;font:635 18px/1.4 var(--sans);letter-spacing:-.025em}
   .summary{font-size:14px;color:var(--ink-2);margin-top:5px}
+  [data-neon-astra]:not([hidden]){display:inline-block;margin-top:12px;font-size:14px;font-weight:550}
   .matrix{display:grid;grid-template-columns:repeat(52,1fr);gap:4px;margin:20px 0 14px}
   .matrix :global(a),i{background-color:var(--tone);display:block;aspect-ratio:1;border-radius:3px}
   .matrix :global(a:hover){box-shadow:0 0 0 2px var(--ink)}

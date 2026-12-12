@@ -5,6 +5,7 @@ import { extendedRows, frontierRows } from "@/lib/frontier";
 import { pilotRows } from "@/lib/direct-pilot";
 import { rates } from "@/lib/pricing";
 import { studyRows } from "@/lib/study104";
+import { neonAstraPath } from "@/lib/neon-astra";
 import { matchups } from "@/lib/matchups";
 
 export function GET() {
@@ -28,6 +29,7 @@ export function GET() {
     ["/tasks", "Business task library", "Tasks", "browse"],
     ["/cost-calculator", "Cost calculator", "Tool", "pricing budget estimate"],
     ...studyRows.map(r => ["/models/study/" + r.id, r.name, "Model", "December 2026 · 104 tasks " + r.model + " " + r.provider]),
+    [neonAstraPath, "Gemini 4 Neon vs GPT-6.3 Astra", "Comparison", "Gemini vs Astra Neon vs GPT 6.3 Google OpenAI versus head to head 104 tasks completion speed cost per pass"],
     ...Array.from(models, model => ["/models/" + modelSlug(model), model, "Model"]),
     ...matchups.map(({ slug, left, right }) => ["/vs/" + slug, left + " vs " + right, "Comparison"]),
     ...processGroups.map(g => [groupHref(g.id), g.label, "Business process", g.id === "hr" ? "human resources" : ""]),

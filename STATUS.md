@@ -16,6 +16,8 @@ Neither label establishes independent review or deployment readiness.
 
 ### Current work · 2026-12-11
 
+- Added [Gemini 4 Neon vs GPT-6.3 Astra](https://businessbench.org/vs/gemini-4-neon-vs-gpt-6-3-astra) with paired results, downloadable evidence and a shareable chart. Neon passed six tasks Astra missed and missed two Astra passed. The four additional passes cost $10.95 across the batch. The 93 tasks both passed account for 92.3% of the spending gap.
+
 - Updated the homepage, chart exports and study with the title “The economics of AI task completion”. Added seven searchable model profiles, a cost per success calculator and December results or explicit exclusions on all 187 file tasks. Comparison pages distinguish the measured December groups from September agent runs. Historical research stays available with its original scope.
 
 - Built the [10,000-case catalogue](https://businessbench.org/tasks/10000) from 153 templates across seven business functions. Each case passed its reference check and rejected both blank and swapped answers. Public downloads include the metadata index and seven development ZIPs. Evaluating models on these cases and expert review remain future work.

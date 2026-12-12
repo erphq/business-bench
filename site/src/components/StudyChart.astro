@@ -1,5 +1,6 @@
 ---
 import {studyRows, studyDate} from "@/lib/study104";
+import {neonAstraPath} from "@/lib/neon-astra";
 import Icon from "@/components/Icon.astro";
 import EmbedChart from "@/components/EmbedChart.astro";
 interface Props {page?:boolean}
@@ -25,7 +26,7 @@ const leader=points[0],fastest=points.reduce((a,b)=>a.time<b.time?a:b);
       <a href="/study-104.png" data-download download="business-bench-cost.png"><Icon name="download"/><span>Download chart</span></a>
     </div>
   </div>
-  <p class="insight"><a href={"/completion/104#model-"+leader.id}>{leader.name}</a> passed {leader.n}/{tasks} tasks at {(leader.cost*100).toFixed(2)}¢ per pass. <a href={"/completion/104#model-"+fastest.id}>{fastest.name}</a> passed {fastest.n}/{tasks} at {(fastest.cost*100).toFixed(2)}¢ and was fastest ({fastest.time.toFixed(1)}s median).</p>
+  <p class="insight"><a href={"/completion/104#model-"+leader.id}>{leader.name}</a> passed {leader.n}/{tasks} at {(leader.cost*100).toFixed(2)}¢ per pass. <a href={"/completion/104#model-"+fastest.id}>{fastest.name}</a> passed {fastest.n}/{tasks} at {(fastest.cost*100).toFixed(2)}¢ and was fastest ({fastest.time.toFixed(1)}s median). <a class="analysis-link" href={neonAstraPath}>What did four extra passes cost?</a></p>
   <input class="manual" type="url" hidden readonly aria-label="Copy the chart link"/>
   <div class="settings">
     <div class="switch" role="group" aria-label="Horizontal axis" hidden>
@@ -74,6 +75,7 @@ const leader=points[0],fastest=points.reduce((a,b)=>a.time<b.time?a:b);
   .manual{width:min(100%,520px);padding:10px;border-radius:7px;border:1px solid var(--line)}
   .insight{font-size:clamp(14px,1.3vw,16px);color:var(--sub);margin:12px 0 0;max-width:100%;line-height:1.55}
   .insight a{font-weight:620;color:var(--ink)}
+  .insight .analysis-link{display:inline-block;max-width:100%;color:#5134a6;text-decoration:underline;text-underline-offset:3px}
   .settings{margin:16px 0 8px}
   .settings p,.caption p{margin:0;font-size:14px;color:var(--sub);max-width:none}
   .switch{padding:4px;background:#f0f2f7;border-radius:9px;gap:3px}

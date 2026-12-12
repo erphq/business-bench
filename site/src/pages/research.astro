@@ -1,5 +1,6 @@
 ---
 import {studyRows} from "@/lib/study104";
+import { neonAstraPath } from "@/lib/neon-astra";
 import { createHash } from "node:crypto";
 import { extendedRows, frontierRows, frontierDate, money } from "@/lib/frontier";
 import LimitStudy from "@/components/LimitStudy.astro";
@@ -65,6 +66,7 @@ const chargeback = pilotTasks.findIndex(t=>t.id==="chargeback-tracker");
       <p>Sonnet took {sonnet104.median.toFixed(1)} seconds at the median, compared with {flash104.median.toFixed(1)} for DeepSeek. DeepSeek cost {money(flash104.costPerPass)} per successful task, compared with {money(sonnet104.costPerPass)} for Sonnet. Both prices include failed attempts.</p>
       <h2>Which model fits a tight deadline or budget?</h2>
       <p>{fast104.name} responded fastest at the median ({fast104.median.toFixed(1)} seconds) and completed {fast104.passed}/104 tasks. {low104.name} had the lowest cost per pass ({money(low104.costPerPass)}) and completed {low104.passed}/104. These are observed request times and charges. Provider load and caching varied.</p>
+      <p>Which tasks did the fastest model miss? <a href={neonAstraPath}>Compare Gemini 4 Neon and GPT-6.3 Astra task by task →</a></p>
       <p>Each model got one attempt per task without tools. We checked all required files together. One extra success moves a model by just under one percentage point, and a single run cannot tell us whether a small lead will hold. See the <a href="/completion/104#protocol">protocol</a> or download the <a href="/study-104.csv" download>attempt records</a>.</p>
       <h2>Does the leader change by process?</h2>
       <p>Gemini 4 Neon completed <a href="/completion/104?process=accounting#study-104">{processScore("neon","Accounting")} accounting tasks</a>. Claude Fable 5.2 led <a href="/completion/104?process=hr#study-104">HR at {processScore("fable","HR")}</a>. Claude Sonnet 5.5 and DeepSeek V4.1 Flash 1017 each completed <a href="/completion/104?process=procurement#study-104">{processScore("sonnet","Procurement")} procurement tasks</a>.</p>

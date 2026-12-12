@@ -6,12 +6,14 @@ import argparse
 import csv
 import io
 import json
+from decimal import Decimal
 from urllib.parse import urlparse, parse_qs
 
 from playwright.sync_api import sync_playwright
 
 STUDY_MODELS = 7
 CHART_TASKS = 104
+NEON_ASTRA = '/vs/gemini-4-neon-vs-gpt-6-3-astra'
 
 
 def check(browser, site, width):
@@ -86,6 +88,11 @@ def check(browser, site, width):
             assert page.inner_text('h1') == row['name']
             assert f"{row['passed']} of 104 tasks passed" in page.inner_text('article dl')
             assert page.locator('article .pairs a').count() == len(records) - 1
+            target = page.locator(f'article .pairs a[href="{NEON_ASTRA}"]')
+            if row['id'] in ('neon', 'astra'):
+                assert ('Astra' if row['id'] == 'neon' else 'Neon') in target.inner_text()
+            else:
+                assert not target.count()
             assert page.locator('.pass-bar').evaluate_all("""bars => bars.length > 0 && bars.every(bar =>
                 bar.getBoundingClientRect().right <= bar.parentElement.getBoundingClientRect().right)""")
         visit('/tasks?study=104#desk')
@@ -245,15 +252,69 @@ def check(browser, site, width):
         ranking.locator('a[href="/completion/104#model-kimi"]').click()
         page.locator('#model-kimi[open]').wait_for()
 
+    def check_neon_astra():
+        page.wait_for_url('**' + NEON_ASTRA)
+        article = page.locator('article')
+        assert ' '.join(article.locator('h1').inner_text().split()) == (
+            'Gemini 4 Neon vs GPT-6.3 Astra What did four extra successful tasks cost?')
+        assert 'passed. Those tasks' in article.locator('#spend > p').inner_text()
+        assert article.locator('tr[data-task]:visible').count() == 8
+        assert page.evaluate('document.body.scrollWidth <= innerWidth'), width
+        asset = NEON_ASTRA.replace('/vs/', '/matchups/')
+        assert download(asset + '-chart.png').startswith(b'\x89PNG')
+        assert download(asset + '.png').startswith(b'\x89PNG')
+        embed = copied(article.locator('[data-embed-chart]'))
+        assert NEON_ASTRA in embed and asset + '-chart.png' in embed
+        article.locator('[data-copy-page]').click()
+        article.get_by_text('Link copied', exact=True).wait_for()
+        assert page.evaluate('navigator.clipboard.readText()') == site + NEON_ASTRA
+
+        rows = list(csv.DictReader(io.StringIO(download(asset + '.csv').decode())))
+        assert len(rows) == len({r['task'] for r in rows}) == CHART_TASKS
+        gap = sum(Decimal(r['neon_reported_usd']) - Decimal(r['astra_reported_usd']) for r in rows)
+        counts = {key: sum(r['outcome'] == key for r in rows) for key in ('both', 'neon', 'astra', 'neither')}
+        assert counts == {'both': 93, 'neon': 6, 'astra': 2, 'neither': 3}
+        assert f'${gap:.2f}' in article.locator('.lead').inner_text()
+        assert f"${gap / (counts['neon'] - counts['astra']):.2f}" in article.locator('.math summary').inner_text()
+        article.locator('.math summary').click()
+        assert f'${gap:.6f}' in article.locator('.math p').inner_text()
+        for model in ('neon', 'astra'):
+            summary = article.locator(f'[data-model="{model}"]')
+            assert summary.locator('a').get_attribute('href') == '/models/study/' + model
+            assert summary.locator('dd').first.text_content() == f"{counts['both'] + counts[model]}/{CHART_TASKS}"
+        for key in counts:
+            article.locator(f'.costs a[href="#{key}"]').click()
+            tasks = article.locator(f'details#{key}[open] tr[data-task]')
+            tasks.first.wait_for()
+            assert set(tasks.evaluate_all('ts => ts.map(t => t.dataset.task)')) == {
+                r['task'] for r in rows if r['outcome'] == key}
+        assert page.evaluate('document.body.scrollWidth <= innerWidth'), width
+        article.locator('tr[data-task="shopify-product-import"] a').click()
+        page.wait_for_url('**/tasks/shopify-product-import#study-104')
+        assert page.is_visible('#study-104')
+
+        visit('/research')
+        assert page.is_visible(f'article a[href="{NEON_ASTRA}"]')
+        page.keyboard.press('Control+k')
+        for query in ('Gemini vs Astra', 'Neon vs GPT 6.3', 'Gemini 4 Neon vs GPT-6.3 Astra'):
+            page.fill('#site-query', query)
+            page.locator(f'#site-matches a:first-child[href="{NEON_ASTRA}"]').wait_for()
+        page.keyboard.press('Enter')
+        page.wait_for_url('**' + NEON_ASTRA)
+
     def check_pairs_and_cases():
         visit('/#head-to-head')
         pair = page.locator('#head-to-head')
+        article_link = pair.locator('[data-neon-astra]')
+        assert article_link.get_attribute('href') == NEON_ASTRA and article_link.is_hidden()
+        assert page.is_visible(f'main a[href="{NEON_ASTRA}"]:visible')
         assert pair.locator('.matrix a').count() == 104
         assert pair.locator('strong').all_text_contents() == ['18', '67', '18', '1']
         pair.locator('[data-group="0"]').click()
         assert pair.locator('#paired-list a').count() == 18
         pair.locator('select').first.select_option('neon')
         pair.locator('select').last.select_option('astra')
+        assert article_link.is_visible()
         assert sum(map(int, pair.locator('strong').all_text_contents())) == 104
         assert pair.locator('#paired-list').is_hidden()
         assert download('/study-104/pairs/astra-vs-neon.png').startswith(b'\x89PNG')
@@ -262,6 +323,15 @@ def check(browser, site, width):
         visit(shared[len(site):])
         assert pair.locator('select').first.input_value() == 'neon'
         assert pair.locator('select').last.input_value() == 'astra'
+        assert article_link.is_visible()
+        pair.locator('select').first.select_option('sonnet')
+        assert article_link.is_hidden()
+        pair.locator('select').last.select_option('neon')
+        pair.locator('select').first.select_option('astra')
+        assert article_link.is_visible()
+        assert pair.locator('[data-pair-png]').get_attribute('href') == '/study-104/pairs/astra-vs-neon.png'
+        article_link.click()
+        check_neon_astra()
         visit('/tasks/10000')
         assert page.locator('[data-sample]').count() == 7
         assert page.locator('tr[data-case]').count() == 20
@@ -501,6 +571,13 @@ if __name__ == "__main__":
         page.locator('#model-astra summary').click()
         assert page.locator('#model-astra tr[data-task]:visible').count() == 104
         assert page.locator('#model-astra .controls').is_hidden()
+        page.goto(site + NEON_ASTRA)
+        assert page.evaluate("document.body.scrollWidth <= innerWidth")
+        assert page.locator('article tr[data-task]').count() == CHART_TASKS
+        assert page.locator('article tr[data-task]:visible').count() == 8
+        page.locator('#both summary').click()
+        assert page.locator('#both tr[data-task]:visible').count() == 93
+        assert page.locator('article a[download]').first.is_visible()
         for route, anchor, count in [('/completion', 'extended-neon', 7), ('/completion/8192', 'api-neon', 23)]:
             page.goto(f'{site}{route}#{anchor}')
             assert page.locator('#completion tbody tr').count() == count
