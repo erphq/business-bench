@@ -1,12 +1,11 @@
 ---
 import Icon from "./Icon.astro";
-import { money } from "@/lib/frontier";
-import { percent } from "@/lib/model-comparison";
+import { money, percent } from "@/lib/format-study";
 import { studyRows, studyDate } from "@/lib/study104";
 import { studyGroups, rankStudyGroup } from "@/lib/study104-views";
 
-interface Props { id: string; label: string; focus: string; archiveDates: string }
-const { id, label, focus, archiveDates } = Astro.props;
+interface Props { id: string; label: string }
+const { id, label } = Astro.props;
 const attempts = studyRows[0].attempts;
 const group = studyGroups(attempts).find(g => g.id === id);
 const rows = group ? rankStudyGroup(studyRows, group) : [];
@@ -15,11 +14,11 @@ const study = "/completion/104";
 const link = study + (group && group.kind !== "all" ? "?" + group.kind + "=" + group.id : "") + "#study-104";
 const asset = id === "all" ? "/study-104" : "/study-104/views/" + id;
 ---
-<section data-study-group={id} aria-label={label + " in the December study"} class="nums">
+<section data-study-group={id} aria-label={label + " in the December study"} class="nums" id="compare">
   <header>
     <div>
       <div class="stamp"><a href={study}>104-task study</a> · {studyDate}</div>
-      <p class="subject">{label}{group && <> · {group.n} {group.n === 1 ? "task" : "tasks"}</>}</p>
+      <h1 class="subject">{label}{group && <> · {group.n} {group.n === 1 ? "task" : "tasks"}</>}</h1>
     </div>
     {group && <nav aria-label="December study downloads">
       <a href={asset + ".csv"} download><Icon name="download" size={15}/> CSV</a>
@@ -60,19 +59,15 @@ const asset = id === "all" ? "/study-104" : "/study-104/views/" + id;
       <>The December study covered files that models could read and return as text. No {label.toLowerCase()} tasks qualified.</>}
     {" "}<a href={link}>Compare all 104 tasks →</a>
   </p>}
-  <div class="archive-context">
-    <strong>Archived agent runs · {archiveDates}</strong>
-    <a href="#compare">{focus ? "See " + focus + " in the archive" : "See the archived comparison"} ↓</a>
-  </div>
 </section>
 <style>
   section { padding-top:28px; color:var(--ink); }
-  header,nav,nav a,.explanation,.archive-context,.completion-rate { display:flex; align-items:center; gap:10px; }
-  header,.explanation,.archive-context { justify-content:space-between; flex-wrap:wrap; }
+  header,nav,nav a,.explanation,.completion-rate { display:flex; align-items:center; gap:10px; }
+  header,.explanation { justify-content:space-between; flex-wrap:wrap; }
   .stamp { color:#5d39bd; font-size:13px; font-weight:600; }
   .stamp a { color:inherit; }
   p { margin:0; }
-  .subject { margin-top:5px; font:500 clamp(26px,3vw,38px)/1.15 var(--serif); letter-spacing:-.04em; }
+  .subject { border:0; padding:0; margin-top:5px; font:500 clamp(26px,3vw,38px)/1.15 var(--serif); letter-spacing:-.04em; }
   nav a { gap:6px; font-size:13px; font-weight:550; color:var(--ink); padding:8px 12px; border:1px solid var(--line); border-radius:8px; }
   nav a:hover { background:#f4f6fa; text-decoration:none; }
   .method { font-size:15px; color:var(--ink-2); margin:10px 0 14px; }
@@ -97,8 +92,7 @@ const asset = id === "all" ? "/study-104" : "/study-104/views/" + id;
   small { color:var(--ink-2); text-align:right; min-width:56px; font-size:13px; }
   .explanation { color:var(--ink-2); font-size:13px; margin:10px 0 0; }
   .explanation p { flex:1 1 460px; }
-  .explanation a,.archive-context a { font-weight:550; }
-  .archive-context { border-top:1px solid var(--line); padding-top:20px; margin-top:24px; font-size:14px; color:var(--ink-2); }
+  .explanation a a { font-weight:550; }
   .short { display:none; }
   @media(max-width:900px) {
     th,td { padding:9px 6px; font-size:14px; }
@@ -107,7 +101,7 @@ const asset = id === "all" ? "/study-104" : "/study-104/views/" + id;
   }
   @media(max-width:720px) {
     section { padding-top:18px; }
-    .method,.archive-context { font-size:13px; }
+    .method { font-size:13px; }
     nav { gap:6px; }
     nav a { font-size:12px; padding:8px; }
     .completion-rate { display:grid; gap:1px; }
@@ -123,7 +117,6 @@ const asset = id === "all" ? "/study-104" : "/study-104/views/" + id;
     tr > :nth-child(3) { width:21%; }
     tr > :nth-child(4) { width:17%; }
     tr > :last-child { padding-right:7px; }
-    .archive-context { gap:5px; margin-top:18px; padding-top:16px; }
   }
   @media(max-width:420px) {
     th,td { font-size:12px; padding-inline:3px; }

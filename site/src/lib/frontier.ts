@@ -20,7 +20,7 @@ function readLedgers(group:"frontier"|"extended"):Receipt[]{
     return ledger;
   });
 }
-export const money = (value:number|null) => value===null ? "—" : !value ? "$0" : value<0.00001 ? "<$0.00001" : "$"+value.toFixed(value<0.01 ? 5 : value<1 ? 4 : 2);
+export { money } from "./format-study";
 
 export const frontierLedgers = readLedgers("frontier");
 export const extendedLedgers = readLedgers("extended");

@@ -1,5 +1,5 @@
 ---
-import { deskComparison, fmt } from "@/lib/data";
+import { deskComparison, fmt } from "@/lib/archive-data";
 const comparison = deskComparison();
 const gap = (rate: number) => `${rate >= 0 ? "+" : "−"}${Math.abs(rate * 100).toFixed(2)} pp`;
 ---

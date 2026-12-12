@@ -1,7 +1,7 @@
 ---
 import Icon from "./Icon.astro";
 import EmbedChart from "./EmbedChart.astro";
-import { money } from "@/lib/frontier";
+import { money } from "@/lib/format-study";
 import type { StudyRow } from "@/lib/study104";
 import { study104Views } from "@/lib/study104-views";
 
@@ -60,7 +60,7 @@ const models = new Map(rows.map(r => [r.id, r]));
         <th scope="col" aria-sort="descending"><button type="button" data-order="passed" disabled>Completion <span aria-hidden="true">↓</span></button></th>
         <th scope="col" class="wide">Passed</th>
         <th scope="col"><button type="button" data-order="median" aria-label="Median time" disabled><span class="wide">Median time</span><span class="small">Time</span> <span aria-hidden="true">↕</span></button></th>
-        <th scope="col"><button type="button" data-order="cost" aria-label="Cost per pass" disabled>Cost<span class="wide"> per pass</span><span class="small">/pass</span> <span aria-hidden="true">↕</span></button></th>
+        <th scope="col"><button type="button" data-order="cost" disabled>Cost<span class="wide"> per pass</span><span class="small">/pass</span> <span aria-hidden="true">↕</span></button></th>
       </tr></thead>
       <tbody>
         {initial.map(m => {
@@ -86,7 +86,7 @@ const models = new Map(rows.map(r => [r.id, r]));
     <p>Ties share a rank. Median time includes failures. Cost per pass divides OpenRouter charges for all attempts by tasks passed. Cache use varied. <a href="/completion/104#sensitivity">One grade depended on punctuation.</a></p>
     <nav aria-label="Study links">
       <a href="/completion/104#head-to-head">Compare two models →</a>
-      <a href="/completion">Eight-task pilot →</a>
+      <a href="/results">Results by process →</a>
     </nav>
   </footer>
 </section>}

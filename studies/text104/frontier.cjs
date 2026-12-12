@@ -56,7 +56,7 @@ function render(price) {
  rect(0,0,W,H,'white'),fs.readFileSync(site+'/public/favicon.svg','utf8').trim().replace('<svg ','<svg x="63" y="38" width="41" height="41" '),
  txt(119,71,'Business Bench',38,565,ink,'start',-1.5,serif),
  txt(W-63,69,'11 Dec 2026     /     businessbench.org',24,505,muted,'end',-.4),
- txt(60,158,display.title,62,530,ink,'start',-2.4,serif,'id="headline"'),
+ txt(60,158,display.title,56,530,ink,'start',-2.4,serif,'id="headline"'),
  txt(64,205,data.length+' models   ·   '+n+' file tasks   ·   '+(data.length*n)+' attempts   ·   One reply per task   ·   No tools   ·   32,768-token limit',25,470,muted,'start',-.4),
  txt(66,265,'TASK COMPLETION  ↑',19,710,muted,'start',1.3),
  txt(R,265,price?'↖  HIGHER COMPLETION  +  LOWER COST':'HIGHER COMPLETION  +  FASTER RESPONSE  ↗',19,710,teal,'end',1.25),

@@ -1,111 +1,29 @@
 ---
 import Base from "@/layouts/Base.astro";
-import { pilotTasks, singlePilot } from "@/lib/direct-pilot";
-import { extendedRows, frontierRows } from "@/lib/frontier";
-import { readRepoFile, REPO, processCampaign, PROCESS_PILOT } from "@/lib/data";
-import { renderMarkdown } from "@/lib/markdown";
-const readme = readRepoFile("README.md");
-const body = readme.slice(readme.indexOf("## Requirements"));
-const { html } = renderMarkdown(body, { linkBase: `${REPO}/blob/main/` });
-const pilot = processCampaign(PROCESS_PILOT);
-const sections = [["choose-evidence", "Choose an evidence level"], ["public-accounting", "Verify public accounting"], ["study-104", "104-task rankings"], ["case-index", "Evaluation case index"], ["api-study", "Eight-task pilots"], ["direct-pilot", "Codex CLI pilot"], ["fresh-experiment", "Run a new desk experiment"], ["score-workspace", "Score an output workspace"], ["process-experiment", "Process experiments"], ["historical-record", "Historical reproducibility"], ["repository-instructions", "Full repository instructions"]];
-const desc = "Verify Business Bench scores from public records, run new AI agent experiments and score saved outputs. Includes commands and historical evidence limits.";
+import { studyRows as rows, taskCount, studyDate } from "@/lib/study104";
+import { REPO } from "@/lib/data";
+const attempts = rows.flatMap(r=>r.attempts);
+const [example] = rows;
+const description = "Recalculate study rankings, costs and median time from the public CSV, check task coverage and understand what is required to regrade an answer.";
 ---
-<Base title="Reproduce and Verify AI Benchmark Results" description={desc} path="/reproduce">
-  <nav slot="contents" class="toc" aria-label="On this page"><span class="toc-h">On this page</span>{sections.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}</nav>
-  <p class="meta">Reproduction and evidence<span class="sep">·</span><a href={`${REPO}/blob/main/docs/reproducibility.md`} rel="noopener">repository guide</a></p>
-  <h1>Reproduce</h1>
-  <p class="lede">Start by checking the released accounting without calling a model. Running a new agent and regrading a historical output are separate experiments, with different requirements and evidence.</p>
-
-  <h2 id="choose-evidence">Choose the evidence you need</h2>
-  <div class="tbl-wrap"><table class="tbl">
-    <thead><tr><th>Goal</th><th>Needed</th><th>What success establishes</th></tr></thead>
-    <tbody>
-      <tr><td><a href="#study-104">Verify the 104-task comparison</a></td><td>Public attempt records and a spreadsheet.</td><td>All seven model rankings reconcile with the same 104 tasks.</td></tr>
-      <tr><td><a href="#case-index">Check the evaluation case index</a></td><td>The index CSV.</td><td>Case, workflow and business function counts match the library.</td></tr>
-      {frontierRows.length > 0 && <tr><td><a href="#api-study">Recalculate the eight-task pilots</a></td><td>Public API study records and a spreadsheet.</td><td>Recorded outcomes and charges reconcile with the ranking.</td></tr>}
-      <tr><td><a href="#direct-pilot">Check the Codex CLI pilot</a></td><td>Python dependencies, pilot plan and public JSON ledger.</td><td>All {singlePilot.attempts.length} records match the declared model–task pairs, scoring rules and checksums.</td></tr>
-      <tr><td><a href="#september">Verify the September release</a></td><td>Repository and Python dependencies.</td><td>Published ledgers, summaries, and declared fingerprints agree.</td></tr>
-      <tr><td><a href="#fresh-experiment">Run a new configured system</a></td><td>Authorized model access, an adapter, declared tools/settings, and an evaluation host.</td><td>A new observation under the configuration and conditions you recorded.</td></tr>
-      <tr><td><a href="#score-workspace">Regrade an output</a></td><td>That output workspace, the chosen scorer, and native recalculation where required.</td><td>The chosen evaluator's verdict on those bytes.</td></tr>
-      <tr><td><a href="#historical-record">Replay the exact historical campaign</a></td><td>Historical outputs and a complete original environment.</td><td>This is not supported by the public clone alone; those materials are not fully distributed.</td></tr>
-    </tbody>
-  </table></div>
-
-  <h2 id="public-accounting">1. Verify public accounting without a model</h2>
-  <h3 id="study-104">Recalculate the 104-task rankings</h3>
-    <p>Group the <a href="/study-104.csv" download>728 attempt records</a> by model. Each group must contain the same 104 distinct task IDs. For each task, compare <code>prompt_sha256</code> across models. The <a href="/study-104.json" download>JSON download</a> groups attempts by model.</p>
-    <p>Count rows with <code>status</code> equal to <code>pass</code>. Divide by 104 for completion. For cost per pass, sum <code>reported_usd</code> across all attempts and divide by that pass count. Take the median of all 104 values of <code>seconds</code>. Compare with the <a href="/completion/104">rankings</a>.</p>
-    <p>After installing the repository dependencies, run these offline checks from the repository root. They rebuild prompts and test the grader on 104 reference solutions and negative controls. The <a href="https://github.com/erphq/business-bench/tree/codex/model-comparison/studies/text104">study guide</a> covers setup. Replaying the <a href="/completion/104#sensitivity">punctuation check</a> requires the private responses.</p>
-    <pre><code>{`python -B studies/text104/prepare.py
-python -B studies/text104/grade_study.py`}</code></pre>
-    <h3 id="case-index">Check the evaluation case index</h3>
-    <p>Download the <a href="/case-index.csv" download>index CSV</a> and check that every row has <code>evaluation</code> in the <code>split</code> column. You should find 7,978 unique <code>case_id</code> values, 122 distinct <code>workflow</code> templates and seven <code>domain</code> values. Compare the counts by business function with the <a href="/cases">evaluation library</a>. The index contains no model scores.</p>
-    <p>The <a href="/cases#samples">seven sample ZIPs</a> contain unscored development requests and inputs. Their case IDs should be absent from the evaluation index.</p>
-    <h3>Check the September repeatability chart</h3>
-    <p>Group the <a href="/repeatability.csv" download>28 September CSV</a> by model, agent and task. Require three distinct runs per group. Count tasks with three true values of <code>passed_frozen_v7</code> and divide by 187. Compare with the <a href="/#latest">repeatability chart</a>.</p>
-  {frontierRows.length > 0 && <>
-    <h3 id="api-study">Recalculate the eight-task pilot rankings</h3>
-    <ul>
-      <li><a href="/completion">32,768 tokens · {extendedRows.length} models</a> · <a href="/extended.csv" download>CSV</a> · <a href="/extended.json" download>JSON</a> · <a href="/extended.png" download>Chart</a></li>
-      <li><a href="/completion/8192">8,192 tokens · {frontierRows.length} models</a> · <a href="/frontier.csv" download>CSV</a> · <a href="/frontier.json" download>JSON</a> · <a href="/frontier.png" download>Chart</a></li>
-    </ul>
-    <p>Use one CSV at a time. Group by <code>model_id</code> and confirm one record per model for each of the {pilotTasks.length} tasks. Count passes, including cutoffs as failures. Rank by pass count, preserving ties.</p>
-    <p>Sum <code>reported_usd</code> across all attempts, including failures, then divide by passes. Leave cost per pass blank when none passed. The <code>total_usd</code> column repeats the model total on every row. Compare against the <a href="/completion#api-evidence">task records</a> and <a href="/completion#api-method">API protocol</a>.</p>
-    <p>After setting up the repository below, run this offline test to check every published model ledger, including both output limits. Regrading files requires the private answers.</p>
-    <pre><code>python -m unittest discover -s tests -p 'test_direct_evidence.py'</code></pre>
-  </>}
-  <h3 id="direct-pilot">Verify the Codex CLI pilot offline</h3>
-  <p>Use Python 3.11 or 3.12. After installing dependencies, print the <a href="/completion#cli">pilot</a> plan and verify the <a href="/completion.json">public CLI ledger</a>. Neither command uses a subscription.</p>
-  <pre><code>{`git clone --branch codex/model-comparison https://github.com/erphq/business-bench.git
-cd business-bench
-python3.12 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python bench/direct_pilot.py
-python bench/export_direct_pilot.py --verify site/src/data/direct-pilot.json`}</code></pre>
-  <p>The verifier checks the plan and prompt hashes, frozen scorer, timing checksums, token counts and agreement between required checks and verdicts. The <a href="/completion.csv">CLI data</a> omit per-task charges. Regrading requires the private responses.</p>
-  <p>Only the pilot runner’s <code>--run NEW_PRIVATE_DIRECTORY</code> option sends requests through your Codex subscription. That creates a new study. Review the <a href="/completion#method">CLI protocol</a> and confirm model access and usage limits first.</p>
-
-  <h3 id="september">Verify the historical September campaigns</h3>
-  <p>From the same checkout, run the following offline checks.</p>
-  <pre><code>{`python bench/export_campaign.py --verify
-python bench/export_desk_campaign.py --verify
-python bench/export_process_campaign.py --verify`}</code></pre>
-  <p>The desk verifier recomputes the summary from the complete ledger and checks the recorded ledger and frozen-scorer fingerprints. The later desk campaigns under <code>results/desk</code> are checked the same way, including each declared paired bootstrap. The process verifier checks each published campaign's declared matrix, ledger hash, and recomputed summary. These checks cannot regrade private artifacts or establish that the tests measure every business requirement.</p>
-  <details><summary>Validate the task packages and runner behavior</summary>
-    <p>The <a href="#repository-instructions">full instructions</a> include unit tests, build-task validation, and strict desk validation with native workbook recalculation. These use reference solutions and deterministic test adapters, without spending model credits. Their positive and negative controls check specified behavior; they are not a human acceptance study. Consult the <a href={`${REPO}/blob/main/docs/validation.md`} rel="noopener">release validation notice</a> for fixture differences and exceptions.</p>
-    <p>Keep the supplied release inputs intact. A deterministic generator rerun can differ from the published bytes; version regenerated inputs as a new experimental condition.</p>
-  </details>
-
-  <h2 id="fresh-experiment">2. Run a new desk experiment</h2>
-  <p>Follow <a href="#run-the-desk-track-with-codex">the Codex setup and run commands</a> or <a href="#optional-proto-adapters">the optional Proto adapter instructions</a>. These runs use your authorized model access and may incur charges. Linux and Docker are the documented route for containerized desk evaluation; local-process mode does not isolate benchmark answers from the agent.</p>
+<Base title="Recalculate the study results" {description} path="/reproduce" previewPath="/study-104-preview.png">
+  <p class="meta"><a href="/research">Research</a> · {studyDate}</p>
+  <h1>Recalculate the results</h1>
+  <p class="lede">Use the published attempt records to verify the arithmetic without calling a model. A spreadsheet is enough.</p>
+  <nav class="article-links" aria-label="Study downloads"><a href="/study-104.csv" download>Download attempts (CSV)</a><a href="/study-104.json" download>Download usage (JSON)</a><a href="/results">Published results</a></nav>
+  <h2 id="study-104">Verify the 104-task rankings</h2>
   <ol>
-    <li>Declare the repository/task versions, model and provider route, harness version, image digest, skills, sampling controls, budgets, task list, and repetitions before launch.</li>
-    <li>Use a dedicated benchmark home, perform a one-task smoke run, then use a fresh label for the full campaign. The runner rejects existing labels and incomplete result matrices.</li>
-    <li>Keep execution status, original grades, output artifacts, usage, and any later frozen-scorer grades separately. Record unavailable fields as unknown.</li>
+    <li>Group the CSV by <code>model_id</code>. Each of the {rows.length} groups should have one row for each of the same {taskCount} task IDs, giving {attempts.length} rows in total. For each task, check that every model has the same <code>prompt_sha256</code>.</li>
+    <li>Count rows where <code>status</code> is <code>pass</code>. Divide by {taskCount} for the completion rate. Rank by passes, assigning each model one plus the number of models with strictly more passes.</li>
+    <li>Sort <code>seconds</code> numerically within each model, including failures. Average the 52nd and 53rd values for its median.</li>
+    <li>Sum <code>reported_usd</code> across all attempts for each model. Divide by that model’s pass count before rounding. The <code>total_usd</code> field repeats the model total on every row, so summing that field would overcount spending.</li>
   </ol>
-  <p>The published desk comparison uses three repetitions of each supplied fixture. <code>bench/run.py</code> defaults to one unless <code>--runs</code> is explicit. Repetition labels do not select new input seeds. New CLI versions, models, skill inventories, or fixtures define a new configuration; a successful current run does not reconstruct missing historical settings.</p>
-
-  <h2 id="score-workspace">3. Score an output workspace</h2>
-  <p>With an output workspace you already hold, configure native recalculation as in the installation instructions and call the frozen scorer directly:</p>
-  <pre><code>python scoring/frozen-v7/scorer.py TASK_ID WORKSPACE</code></pre>
-  <p>The command prints JSON. Inspect its <code>passed</code>, check results, and errors: the CLI does not use a failing verdict as its process exit code. Preserve the scorer fingerprint and workspace identity alongside the result. The standard runner's original grade and the frozen verdict are distinct fields.</p>
-  <p>This can reproduce a verdict only when the relevant output bytes and grading dependencies are available. Published hashes identify retained artifacts; they cannot reconstruct them. Regrading the same bytes measures evaluator sensitivity, not improvement in the agent.</p>
-
-  <h2 id="process-experiment">4. Validate and run process experiments</h2>
-  <p>Start with the process validator, which uses the reference policy, an inactive agent, and declared negative controls. For example:</p>
-  <pre><code>python bench/validate_process.py --task procure-to-pay-week --seeds 0,1 --strict</code></pre>
-  <p>It checks the specified controls, repeatable final state under each seed, and cited handbook clauses. The default seed is 0; more seeds must be explicit. These checks establish properties of the implemented contract, not independent practitioner agreement.</p>
-  <p><a href="#run-the-process-track">The process-run instructions</a> distinguish the no-model oracle run from a paid agent run. The current runner starts local processes and has no container isolation mode. Use a separate checkout for validation or scenario regeneration while a campaign is active, because scenario caches are shared within a checkout.</p>
-  <p>The published pilot covers {pilot.tasks.length} tasks at seed {pilot.seed}, each repeated {pilot.repetitions} times per system. Those repetitions are the same scenario, not {pilot.repetitions} seed draws. Running <code>--task all</code> uses the currently implemented inventory, which can exceed the historical pilot. Declare an exact task list and seed for a comparable new campaign, and report changed conditions.</p>
-  <p>Exporting results is separate from execution. Follow the <a href={`${REPO}/blob/main/docs/reproducibility.md#publishing-a-new-process-campaign`} rel="noopener">campaign declaration and publication checklist</a>; do not substitute a new run for the released snapshot.</p>
-
-  <h2 id="historical-record">5. What the historical record cannot reproduce alone</h2>
-  <p>The public release distributes ledger records, task packs, the frozen scorer, and provenance. It does not fully distribute the raw historical workspaces, traces, authenticated skill environment, private runtime binaries, or per-attempt container identities. The export process checked original result and receipt hashes against private source records; a public clone can verify the exported accounting, but cannot repeat that source comparison without access to those records.</p>
-  <p>Current runner defaults and a bare authenticated login are not replacements for a missing historical environment. The <a href="/audit#reviewability">evidence audit</a> states the resulting limits; <a href="/methods">methods</a> defines the quantities a new campaign should report.</p>
-
-  <h2 id="repository-instructions">Full repository instructions</h2>
-  <p>The following installation, adapter, build, process, and publication commands are rendered directly from <a href={`${REPO}/blob/main/README.md#requirements`} rel="noopener">README.md</a>. Steps that invoke agents require model access; optional model-assisted auditing also calls a provider unless <code>--dry-run</code> is supplied.</p>
-  <details open><summary>Installation and track-specific commands</summary><article class="prose" set:html={html} /></details>
+  <p>For example, {example.name} incurred ${example.totalUsd.toFixed(6)} across all attempts. Dividing by {example.passed} passes gives ${example.costPerPass!.toFixed(4)} per pass. Its median response took {example.median.toFixed(1)} seconds.</p>
+  <h2>Check a process or model pair</h2>
+  <p>Filter by <code>process</code> before calculating rates and costs for a business function. Use the number of tasks in that group as the denominator. Rows without a process label still belong in the overall calculation.</p>
+  <p>To compare two models, match their rows on <code>task</code>. Count tasks both passed, only the first passed, only the second passed and neither passed. The four counts should sum to {taskCount}. <a href="/vs/gemini-4-neon-vs-gpt-6-3-astra">Check the Neon and Astra comparison</a>.</p>
+  <h2>Check the grading procedure</h2>
+  <p>The <a href={REPO+"/tree/codex/model-comparison/studies/text104"}>study code and setup instructions</a> explain how to reconstruct prompts and test the grader on reference files. Regrading published replies requires the private responses. A fresh model call would produce a new observation and may incur charges. <a href="/audit">What can readers verify?</a></p>
+  <h2 id="case-index">Check the separate case index</h2>
+  <p>Every row in the <a href="/case-index.csv" download>index CSV</a> should have <code>evaluation</code> in the <code>split</code> column. Count 7,978 distinct case IDs, 122 workflow templates and seven business functions. The <a href="/cases#samples">seven development samples</a> are excluded. The index contains no model scores.</p>
 </Base>

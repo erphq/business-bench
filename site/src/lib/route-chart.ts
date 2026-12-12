@@ -55,7 +55,7 @@ export async function routeChart(
     rect(52, 50, 5, 10, "white"), rect(60, 44, 5, 16, "#74abff"), rect(68, 38, 5, 22, "white"),
     text(96, 61, "Business Bench", 34, ink, 400, "start", true),
     text(1158, 57, "businessbench.org/completion" + (tasks===104 || study104 ? "/104" : limit===8192 ? "/8192" : "") + "  ·  " + date, 22, muted, 400, "end"),
-    text(42, 134, scope ? scope+" · Task completion" : "AI task completion rankings", scope ? 41 : 53, ink, 400, "start", true),
+    text(42, 134, scope ? scope+" · Task completion" : tasks === 104 ? "Model rankings on business tasks" : "AI task completion rankings", scope ? 41 : 53, ink, 400, "start", true),
     text(1158, 131, cropped ? `Showing ${visible.length} of ${rows.length} models` : `${rows.length} ${rows.length === 1 ? "model" : "models"}`, 22, muted, 400, "end"),
     text(42, 175, `OpenRouter  ·  ${tasks} ${tasks===1?"task":"tasks"}  ·  One reply, no tools  ·  ${limit.toLocaleString("en-US")} token limit per task`, 25, muted),
     text(42, 222, "Rank", 20, muted),
@@ -82,7 +82,7 @@ export async function routeChart(
       text(959, y+8, row.median.toFixed(1) + " s", 23, ink, 400, "end"),
       text(1158, y+8, costLabel(row), 23, color, 700, "end"),
     );
-    if(tasks>30) {
+    if(tasks>20) {
       parts.push(rect(436,y-10,146,20,"#e2e8f1",4));
       if(row.passed)parts.push(rect(436,y-10,146*row.passed/tasks,20,emphasize?accent:"#8299ba",4));
     } else for (let j = 0; j < tasks; j++) {
@@ -92,7 +92,7 @@ export async function routeChart(
   });
   parts.push(
     rect(42, bottom, 1116, 1, "#ced5df"),
-    text(42, bottom+40, tasks===104 ? "A task passes when it meets every required check. Ties share a rank. Median time includes failures." : scope?.includes("Open weights") ? "Ranks include all models in this task group. Only open-weight models are shown." : "One segment per completed task. Cutoffs count as failures. Ties share a rank.", 22),
+    text(42, bottom+40, tasks>20 && !scope?.includes("Open weights") ? "A task passes when it meets every required check. Ties share a rank. Median time includes failures." : scope?.includes("Open weights") ? "Ranks include all models in this task group. Only open-weight models are shown." : "One segment per completed task. Cutoffs count as failures. Ties share a rank.", 22),
     text(42, bottom+77, "Cost per pass is total API spend in USD divided by tasks passed. A dash means zero passes.", 21, muted),
     "</svg>",
   );

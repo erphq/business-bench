@@ -1,47 +1,60 @@
 ---
 import "@/styles/global.css";
-import study from "@/data/study104-display.json";
 import SiteSearch from "@/components/SiteSearch.astro";
 import Icon from "@/components/Icon.astro";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/source-serif-4/standard.css";
+import interLatin from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
+import serifLatin from "@fontsource-variable/source-serif-4/files/source-serif-4-latin-standard-normal.woff2?url";
 import { REPO, SITE, ORG } from "@/lib/data";
 interface Crumb { name: string; path: string }
-interface Props { title: string; description: string; path: string; jsonld?: object[]; crumbs?: Crumb[]; noindex?: boolean; ogType?: string; preview?: string; previewPath?: string }
-const { title, description, path, preview, previewPath, jsonld = [], crumbs = [], noindex = false, ogType = "website" } = Astro.props;
+interface Props {
+  title: string; description: string; path: string; crumbs?: Crumb[]; noindex?: boolean;
+  ogType?: string; previewPath?: string; previewAlt?: string;
+  jsonld?: Array<Record<string, unknown> & { distribution?: { contentUrl: string; encodingFormat: string }[] }>;
+}
+const { title, description, path, previewPath, jsonld = [], crumbs = [], noindex = false, ogType = "website" } = Astro.props;
 const leaderboard = path === "/" || path.startsWith("/compare/");
 const models = path === "/models" || path.startsWith("/models/") || path.startsWith("/vs/");
 const compare = leaderboard || models || path === "/cases" || path.startsWith("/completion") || path === "/research" || path === "/cost-calculator" || path === "/pricing";
-const shareImage = SITE + (previewPath ?? (preview ? `/previews/${preview}.png` : "/og.png"));
-const imageAlt = previewPath ? title : preview ? `${title} – pass rates and median time per attempt` : "Business Bench – evaluating AI agents on business deliverables";
-const url = SITE + (path === "/" ? "/" : path);
+const shareImage = SITE + (previewPath ?? "/og.png");
+const imageAlt = Astro.props.previewAlt ?? (previewPath === "/study-104-preview.png"
+  ? "Task completion rate versus cost per pass for seven AI models on 104 business tasks"
+  : previewPath ? title : "Business Bench task library for file tasks, app building and ERP workflows");
+const url = SITE + path;
+// A data export is an alternate representation only on its own dataset page.
+const dataset = jsonld.find(item => item["@type"] === "Dataset" && item.url === url);
 const nav = [
-  ["/", "Leaderboard"], ["/completion/104", "Task completion"], ["/research", "Research overview"], ["/pricing", "Model costs"], ["/models", "Models"], ["/cost-calculator", "Cost calculator"], ["/results", "Results by study"], ["/analysis", "Findings"], ["/tasks", "Tasks"], ["/cases", "Case library"], ["/process", "Process track"], ["/methods", "Methods"],
-  ["/paper", "Paper"], ["/reproduce", "Reproduce"], ["/audit", "Audit"], ["/roadmap", "Roadmap"],
+  ["/", "Leaderboard"], ["/completion/104", "Task completion"], ["/research", "Research overview"], ["/pricing", "Model costs"], ["/models", "Models"], ["/cost-calculator", "Cost calculator"], ["/results", "Results by process"], ["/analysis", "Findings"], ["/tasks", "Tasks"], ["/cases", "Case library"], ["/process", "ERP tasks"], ["/methods", "Methods"],
+  ["/paper", "Technical report"], ["/reproduce", "Reproduce"], ["/audit", "Audit"], ["/roadmap", "Roadmap"],
 ];
 const current = (p: string) => (path === p || (p !== "/" && path.startsWith(p + "/"))) ? "page" : undefined;
-const breadcrumbLd = crumbs.length ? [{
+const trail = crumbs.length ? crumbs : [{ name: nav.find(([href]) => href === path)?.[1] ?? title, path }];
+const breadcrumbLd = path !== "/" && !noindex ? [{
   "@context": "https://schema.org", "@type": "BreadcrumbList",
-  itemListElement: [{ name: "Business Bench", path: "/" }, ...crumbs].map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.name, item: SITE + (c.path === "/" ? "/" : c.path) })),
+  itemListElement: [{ name: "Business Bench", path: "/" }, ...trail].map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.name, item: SITE + c.path })),
 }] : [];
 const ld = [...jsonld, ...breadcrumbLd];
-const fullTitle = title === "Business Bench" ? "Business Bench | " + study.title : `${title} | Business Bench`;
+const fullTitle = path === "/" ? "Business Bench | AI benchmarks for business tasks" : `${title} | Business Bench`;
 ---
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preload" href={interLatin} as="font" type="font/woff2" crossorigin />
+<link rel="preload" href={serifLatin} as="font" type="font/woff2" crossorigin />
 <title>{fullTitle}</title>
 <meta name="description" content={description} />
 <meta name="robots" content={noindex ? "noindex" : "index, follow, max-image-preview:large"} />
-<link rel="canonical" href={url} />
+{!noindex && <link rel="canonical" href={url} />}
 <meta property="og:site_name" content="Business Bench" />
 <meta property="og:title" content={fullTitle} />
 <meta property="og:description" content={description} />
 <meta property="og:url" content={url} />
 <meta property="og:type" content={ogType} />
 <meta property="og:image" content={shareImage} />
+<meta property="og:image:type" content="image/png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta property="og:image:alt" content={imageAlt} />
@@ -58,8 +71,9 @@ const fullTitle = title === "Business Bench" ? "Business Bench | " + study.title
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <link rel="manifest" href="/site.webmanifest" />
 <link rel="sitemap" href="/sitemap-index.xml" />
-<link rel="alternate" type="application/json" href={SITE + "/study-104.json"} title="December 2026 task results" />
-{ld.map((o) => <script type="application/ld+json" set:html={JSON.stringify(o)} />)}
+<slot name="head" />
+{dataset?.distribution?.map(file => <link rel="alternate" type={file.encodingFormat} href={file.contentUrl} title={String(dataset.name)} />)}
+{ld.map((o) => <script type="application/ld+json" set:html={JSON.stringify(o).replaceAll("<", "\\u003c")} />)}
 </head>
 <body class:list={["site-wide", {dashboard: compare}]}>
 <a class="sr" href="#main">Skip to content</a>
@@ -69,17 +83,17 @@ const fullTitle = title === "Business Bench" ? "Business Bench | " + study.title
       <img src="/favicon.svg" width="28" height="28" alt="" /> Business Bench
     </a>
       <nav class="primary" aria-label="Primary">
-        <a href="/" aria-current={(leaderboard || path.startsWith("/completion")) && !path.startsWith("/compare/erp") ? "page" : undefined}>Leaderboard</a>
+        <a href="/" aria-current={(leaderboard || path.startsWith("/completion")) ? "page" : undefined}>Leaderboard</a>
         <a href="/models" aria-current={models ? "page" : undefined}>Models</a>
         <a href="/pricing" aria-current={path==="/cost-calculator" ? "page" : current("/pricing")}>Costs</a>
         <a href="/tasks" aria-current={path.startsWith("/build/")?"page":current("/tasks")}>Tasks</a>
         <a href="/cases" aria-current={current("/cases")}>Case library</a>
-        <a href="/compare/erp" aria-current={path.startsWith("/compare/erp") || path.startsWith("/process") ? "page" : undefined}>ERP pilot</a>
+        <a href="/process" aria-current={current("/process")}>ERP tasks</a>
         <details class="popover">
           <summary>Research <Icon name="down" size={14}/></summary>
           <div>
-            {nav.filter(([p]) => !["/", "/models", "/tasks", "/pricing", "/cases"].includes(p)).map(([p, name]) => <a href={p} aria-current={current(p)}>{name}</a>)}
-            <a href="/#compare">Agent archive</a>
+            {nav.filter(([p]) => !["/", "/models", "/tasks", "/pricing", "/cases", "/process"].includes(p)).map(([p, name]) => <a href={p} aria-current={current(p)}>{name}</a>)}
+            <a href="/#compare">Business processes</a>
           </div>
         </details>
       </nav>
@@ -89,7 +103,7 @@ const fullTitle = title === "Business Bench" ? "Business Bench | " + study.title
         <a href={REPO} rel="noopener" class="github"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.82-.26.82-.58v-2.25c-3.34.72-4.04-1.41-4.04-1.41-.55-1.39-1.34-1.76-1.34-1.76-1.1-.75.08-.74.08-.74 1.21.09 1.85 1.25 1.85 1.25 1.08 1.85 2.82 1.32 3.51 1.01.11-.78.42-1.32.76-1.62-2.66-.3-5.46-1.34-5.46-5.95 0-1.31.47-2.39 1.24-3.23-.13-.3-.54-1.52.11-3.17 0 0 1-.32 3.3 1.23a11.4 11.4 0 0 1 6 0c2.3-1.55 3.3-1.23 3.3-1.23.65 1.65.24 2.87.12 3.17.77.84 1.23 1.92 1.23 3.23 0 4.62-2.8 5.64-5.48 5.94.44.38.82 1.11.82 2.24v3.29c0 .32.22.69.83.57A12 12 0 0 0 12 .5Z"/></svg>GitHub</a>
         <details class="popover compact">
           <summary aria-label="Navigation"><Icon name="menu" size={22}/></summary>
-          <div><a href="/completion/104#head-to-head">Head to head</a><a href="/compare/erp">ERP pilot</a>{nav.map(([p,name]) => <a href={p} aria-current={current(p)}>{name}</a>)}<a href="/#compare">Agent archive</a></div>
+          <div><a href="/completion/104#head-to-head">Head to head</a>{nav.map(([p,name]) => <a href={p} aria-current={current(p)}>{name}</a>)}<a href="/#compare">Business processes</a></div>
         </details>
       </nav>
   </div>
@@ -98,6 +112,15 @@ const fullTitle = title === "Business Bench" ? "Business Bench | " + study.title
   {!compare && <aside class="wiki-sidebar" aria-label="Site navigation and page contents">
     <details class="wiki-menu" open>
       <summary>Navigation and contents</summary>
+      <script is:inline>
+        // Set the initial state before laying out the article on narrow screens.
+        {
+          const menu = document.currentScript.closest("details");
+          const desktop = matchMedia("(min-width: 901px)");
+          menu.open = desktop.matches;
+          desktop.addEventListener("change", () => { menu.open = desktop.matches; });
+        }
+      </script>
       <div class="wiki-menu-body">
         <nav class="wiki-nav" aria-label="Research library">
           <span class="sidebar-heading">Explore</span>
@@ -112,11 +135,6 @@ const fullTitle = title === "Business Bench" ? "Business Bench | " + study.title
   </main>
 </div>
 <script>
-  const menu = document.querySelector<HTMLDetailsElement>(".wiki-menu");
-  const desktop = window.matchMedia("(min-width: 901px)");
-  const setMenuForViewport = () => { if (menu) menu.open = desktop.matches; };
-  setMenuForViewport();
-  desktop.addEventListener("change", setMenuForViewport);
   const popovers = document.querySelectorAll<HTMLDetailsElement>("details.popover");
   document.addEventListener("click", e => {
     for (const popover of popovers) if (!popover.contains(e.target as Node)) popover.open = false;
@@ -135,8 +153,8 @@ const fullTitle = title === "Business Bench" ? "Business Bench | " + study.title
       <a href="/study-104.csv" download>Results CSV</a><a href="/study-104.json" download>Attempt data</a>
     </nav>
     <nav aria-label="Reference links">
-      <a href="/research">Research</a><a href="/paper">Paper</a><a href="/methods">Methods</a><a href="/reproduce">Reproduction</a>
-      <a href={REPO + "/tree/codex/model-comparison"} rel="noopener">Source code</a><a href={`${REPO}/blob/main/results/latest/attempts.jsonl`} rel="noopener">16 September ledger</a>
+      <a href="/research">Research</a><a href="/paper">Technical report</a><a href="/methods">Methods</a><a href="/reproduce">Reproduction</a>
+      <a href={REPO + "/tree/codex/model-comparison"} rel="noopener">Source code</a><a href="/completion/104#study-evidence">Attempt records</a>
       <a href={`${REPO}/blob/main/LICENSE`} rel="noopener">MIT licence</a><a href={`${REPO}/issues`} rel="noopener">Report an error</a>
     </nav>
     <p>Published by <a href={ORG.url} rel="noopener">{ORG.name}</a>, the developer of Proto. <a href="/audit">Evidence and disclosures</a></p>

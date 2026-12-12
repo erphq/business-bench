@@ -1,44 +1,40 @@
 ---
 import Base from "@/layouts/Base.astro";
-import { pilotTasks } from "@/lib/direct-pilot";
-import Reps from "@/components/Reps.astro";
 import TaskStudy from "@/components/TaskStudy.astro";
 import RelatedTasks from "@/components/RelatedTasks.astro";
 import { taskNeighbors } from "@/lib/task-navigation";
-import { groupHref } from "@/lib/model-comparison";
 import { processGroups } from "@/lib/process-rankings";
-import { recordedChecks, sameCheckSchema } from "@/lib/task-evidence";
-import { ARMS, CATEGORY_LABEL, deskTasks, matrix, scorer, deskCampaign, deskCampaignLabels, REPO, REPS, type DeskTask } from "@/lib/data";
+import { studyRows, studyDate, taskCount } from "@/lib/study104";
+import { CATEGORY_LABEL, deskTasks, REPO, type DeskTask } from "@/lib/data";
 export async function getStaticPaths() { return deskTasks().map((t) => ({ params: { id: t.id }, props: { task: t } })); }
 const { task } = Astro.props as { task: DeskTask };
-const runs = matrix()[task.id];
-const isEq = scorer().equivalenceTasks.includes(task.id);
-const frozenChecks = recordedChecks(ARMS.flatMap(a => runs[a.id]));
-const schemaChanged = !sameCheckSchema(task.checks, frozenChecks);
-const med = (xs: number[]) => { const s = xs.filter((x) => x != null).sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : null; };
-const mean = (xs: (number | null)[]) => { const s = xs.filter((x): x is number => x != null); return s.length ? s.reduce((a, b) => a + b, 0) / s.length : null; };
-const later = deskCampaignLabels().map(deskCampaign).filter((c) => c.matrix[task.id]);
-// Two tasks can share a title (a task and its variant); the page title then carries the id so each is distinct.
-const pageTitle = deskTasks().filter((t) => t.title === task.title).length > 1 ? `${task.title} (${task.id})` : task.title;
-const desc = `${pageTitle}. Explore this ${CATEGORY_LABEL[task.category].toLowerCase()} benchmark task for AI agents, with input files, required outputs and recorded acceptance checks.`;
+const attempts = studyRows.flatMap(row => row.attempts.filter(a => a.task === task.id));
+const included = attempts.length > 0;
+const variant = deskTasks().find(t => t.id !== task.id && t.title === task.title);
+const pageTitle = variant ? `${task.title} (${task.id})` : task.title;
+const inputs = task.workspaceFiles.length;
+const required = task.checks.filter(c => c.required).length;
+const desc = included
+  ? `${pageTitle}. ${attempts.filter(a => a.passed).length} of ${attempts.length} AI models passed on ${studyDate}. Compare time and cost.`
+  : `${pageTitle}. Review ${inputs} input file${inputs === 1 ? "" : "s"} and ${required} required checks. Outside the ${taskCount}-task AI study.`;
 const related = taskNeighbors(deskTasks().filter((t) => t.category === task.category), task.id);
 const area = processGroups.find(group => group.taskIds.includes(task.id));
 ---
-<Base title={pageTitle} description={desc} path={`/tasks/${task.id}`} crumbs={[{ name: "Tasks", path: "/tasks" }, { name: task.title, path: `/tasks/${task.id}` }]}>
+<Base title={pageTitle} description={desc} path={`/tasks/${task.id}`} crumbs={[{ name: "Tasks", path: "/tasks" }, { name: pageTitle, path: `/tasks/${task.id}` }]}>
   <p class="meta"><a href="/tasks">Tasks</a><span class="sep">·</span><a href="/tasks#desk">File tasks</a><span class="sep">·</span><a href={`/tasks#${task.category}`}>{CATEGORY_LABEL[task.category]}</a></p>
-  <h1>{task.title}</h1>
-  <p class="meta mono" style="margin-top:12px;font-size:12.5px">{task.id}<span class="sep">·</span>original agent time budget {task.timeout_s} s<span class="sep">·</span><a href={`${REPO}/tree/main/tasks/desk/${task.id}`} rel="noopener">source</a></p>
+  <h1>{pageTitle}</h1>
+  <p class="meta mono" style="margin-top:12px;font-size:12.5px">{task.id}<span class="sep">·</span><a href={`${REPO}/tree/main/tasks/desk/${task.id}`} rel="noopener">source</a></p>
+  {variant && <p>Compare the <a href={`/tasks/${variant.id}`}>{variant.id} version</a> of this task with different input data.</p>}
   <TaskStudy task={task.id} />
-  <nav class="task-rankings" aria-label="Rankings that include this task">
-    <span>Archived comparisons</span>
-    {pilotTasks.some(t=>t.id===task.id) && <a href="/completion#api-evidence">Eight-task pilot →</a>}
-    {area && <a href={groupHref(area.id)}>{area.label} →</a>}
-    <a href={groupHref(task.category)}>{CATEGORY_LABEL[task.category]} →</a>
+  <nav class="task-rankings" aria-label="Related comparisons">
+    <span>Explore study coverage</span>
+    {area && <a href={`/compare/${area.id}`}>{area.label} →</a>}
+    <a href={`/compare/${task.category}`}>{CATEGORY_LABEL[task.category]} →</a>
   </nav>
 
   <h2>The request</h2>
   <blockquote class="ask">{task.ask}</blockquote>
-  <p class="muted" style="font-size:16px">This is the request supplied to the agent with the input files below. <a href="/methods">Runtime and evaluation methods</a> describe the tools, instructions and isolation limits.</p>
+  <p class="muted" style="font-size:16px">The files below are the source materials for this request. See <a href="/methods">how we prepared inputs and graded answers</a>.</p>
 
   <div class="task-files">
     <section>
@@ -52,40 +48,10 @@ const area = processGroups.find(group => group.taskIds.includes(task.id));
     </section>
   </div>
 
-  <h2 id="checks">Acceptance checks in the original release</h2>
-  <p>The table uses check names and outcomes from the <strong>original agent runs</strong> under the frozen scoring rules. Every required check must pass. A check can allow a tolerance or a coverage threshold.</p>
-  {schemaChanged && <div class="callout"><p>The frozen scorer's check set differs from this task's source declaration. These are different evaluator versions. The counts below report only checks actually recorded; a missing check is never counted as a pass.</p></div>}
-  <div class="tbl-wrap"><table class="tbl">
-    <thead><tr><th>Recorded check</th><th>Type</th><th>Required</th><th class="n">Failed / observed</th></tr></thead>
-    <tbody>{frozenChecks.map((c) => <tr><td>{c.name}</td><td><code>{c.type}</code></td><td>{c.required ? "yes" : "diagnostic"}</td><td class="n">{c.failed} / {c.observed}</td></tr>)}</tbody>
-  </table></div>
-  <details><summary>Current task declaration ({task.checks.length} checks)</summary>
-    <p>From <a href={`${REPO}/blob/main/tasks/desk/${task.id}/task.yaml`} rel="noopener">task.yaml</a>. Original runner grading and frozen retrospective scoring are separate. Read the <a href={`${REPO}/tree/main/scoring/frozen-v7`} rel="noopener">frozen source</a> for the rules behind the reported results.</p>
-    <ul>{task.checks.map(c => <li>{c.name} — <code>{c.type}</code>, {c.required ? "required" : "diagnostic"}</li>)}</ul>
-  </details>
-
-  <h2 id="release-results">Archived agent results · Original file tasks</h2>
-  {isEq && <div class="callout"><p>This is one of the {scorer().equivalenceTasks.length} tasks with a task-specific equivalence grader in the frozen scorer, intended to accept equivalent representations. Whether an equivalence rule matches the business requirement remains open to review. Original and frozen verdicts can differ; see <a href="/results#scorer">what the frozen scorer changed</a>.</p></div>}
-  <div class="legend"><span><i class="rep p"></i> pass</span><span><i class="rep p eq"></i> pass, frozen scorer only</span><span><i class="rep f"></i> fail</span><span><i class="rep f t"></i> timed out</span></div>
-  <div class="tbl-wrap"><table class="tbl">
-    <thead><tr><th>System</th><th>Repetitions</th><th class="n">Frozen / {REPS}</th><th class="n">Original / {REPS}</th><th class="n">Median minutes</th><th class="n">Mean model estimate (USD)</th></tr></thead>
-    <tbody>{ARMS.map((a) => { const rs = runs[a.id]; const w = med(rs.map((r) => r.wall_s as number)); const c = mean(rs.map((r) => r.cost_usd)); return (
-      <tr><td><span class="sys"><i class={`swatch s-${a.slot}`}></i>{a.system}</span></td><td><Reps runs={rs} /></td>
-        <td class="n">{rs.filter((r) => r.passed).length}</td><td class="n">{rs.filter((r) => r.raw_passed).length}</td><td class="n">{w != null ? (w / 60).toFixed(1) : "n/a"}</td><td class="n">{c != null ? c.toFixed(4) : "n/a"}</td></tr>); })}</tbody>
-  </table></div>
-  <p class="muted">These are repeated executions on the released fixture, not independent new business cases. Cost is captured model usage priced under the recorded assumptions, excluding infrastructure and human review. Per-attempt check verdicts, raw and frozen verdicts, usage, receipt and artifact hashes for this task are in <code>results/latest/attempts.jsonl</code> under <code>"task": "{task.id}"</code>.</p>
-
-  {later.map((c) => { const rs = c.matrix[task.id]; return (
-    <>
-      <h2 id={`campaign-${c.label}`}>Archived agent results · {c.title}</h2>
-      <div class="tbl-wrap"><table class="tbl">
-        <thead><tr><th>System</th><th>{c.repetitions === 1 ? "Attempt" : "Repetitions"}</th><th class="n">Frozen / {c.repetitions}</th><th class="n">Original / {c.repetitions}</th><th class="n">Median minutes</th></tr></thead>
-        <tbody>{c.arms.map((a) => { const runs2 = rs[a.id]; const w = med(runs2.map((r) => r.wall_s as number)); return (
-          <tr><td><span class="sys"><i class={`swatch s-${a.slot}`}></i>{a.system}</span></td><td><Reps runs={runs2} /></td>
-            <td class="n">{runs2.filter((r) => r.passed).length}</td><td class="n">{runs2.filter((r) => r.raw_passed).length}</td><td class="n">{w != null ? (w / 60).toFixed(1) : "n/a"}</td></tr>); })}</tbody>
-      </table></div>
-      <p class="muted">A separate campaign under the same frozen scorer, not pooled with the release. <a href={`/results/${c.label}`}>Conditions and data</a>.</p>
-    </>); })}
+  <h2 id="checks">Acceptance checks</h2>
+  <p>The <a href={`${REPO}/blob/main/tasks/desk/${task.id}/task.yaml`}>task specification</a> defines {required} mandatory checks. A valid answer must pass them all.</p>
+  <ul>{task.checks.map(c => <li>{c.name} <span class="muted">(<code>{c.type}</code>, {c.required ? "required" : "diagnostic"})</span></li>)}</ul>
+  {included && <p class="muted">The study reports how many checks each answer passed. The records do not identify individual failed checks. <a href="/completion/104#protocol">Read the study methods →</a></p>}
   <RelatedTasks title={`More ${CATEGORY_LABEL[task.category].toLowerCase()} tasks`}
     tasks={related.map((t) => ({ ...t, summary: t.ask }))} prefix="/tasks"
     browseHref={`/tasks#${task.category}`} browseLabel={`Browse all ${CATEGORY_LABEL[task.category].toLowerCase()} tasks`} />

@@ -1,21 +1,35 @@
 ---
 import Icon from "./Icon.astro";
 import { studyDate, studyRows, taskCount } from "@/lib/study104";
-import { money } from "@/lib/frontier";
-import { percent } from "@/lib/model-comparison";
-import { dollars } from "@/lib/volume";
+import { study104Views } from "@/lib/study104-views";
+import { costLedger, projectCost, unitCost, costLink } from "@/lib/measured-costs";
 
-interface Props { title: string; archiveLabel: string }
-const { title, archiveLabel } = Astro.props;
-const rows = [...studyRows].sort((a,b) => (a.costPerPass ?? Infinity) - (b.costPerPass ?? Infinity));
+interface Props { title: string; calculator?: boolean }
+const { title, calculator=false } = Astro.props;
+const scopes = study104Views(studyRows).map(({id,label,kind,n,rows}) => ({
+  id,label,kind,n,rows:costLedger(rows),
+}));
+const {rows} = scopes[0];
 const initial = 100;
+const percent = (v:number) => (100*v).toFixed(1)+"%";
+const first = studyRows[0];
+const other = calculator ? "/pricing" : "/cost-calculator";
 ---
-<section class="measured nums" id="measured" aria-labelledby="cost-title">
+<section class="measured nums" id="measured" aria-labelledby="cost-title" data-costs={JSON.stringify(scopes)}>
   <div class="stamp">{studyDate} · {taskCount} tasks · {rows.length} models</div>
   <h1 id="cost-title">{title}</h1>
-  <p class="intro">A task passed only when the answer met every required check. We calculated cost per pass by dividing
-    each model’s total OpenRouter charges, including failed attempts, by the number of tasks it passed.</p>
+  <p class="intro">{calculator
+    ? "Choose a model and the number of successful tasks you need. Compare its projected API bill with the other models on the same work."
+    : "We divided each model’s total OpenRouter charges, including failed attempts, by the number of tasks that passed every required check. The lowest cost per pass appears first."}</p>
   <div class="controls" hidden>
+    <label for="cost-group">Work</label>
+    <select id="cost-group" name="group">
+      <option value="all">All {taskCount} tasks</option>
+      {(["process","category"] as const).map(kind =>
+        <optgroup label={kind==="process"?"Business process":"File category"}>
+          {scopes.filter(g=>g.kind===kind).map(g=><option value={g.id}>{g.label} ({g.n})</option>)}
+        </optgroup>)}
+    </select>
     <label for="successes">Successful tasks</label>
     <input id="successes" type="number" inputmode="numeric" min="1" max="1000000" step="1"
       value={initial} required aria-describedby="success-guidance"/>
@@ -23,7 +37,16 @@ const initial = 100;
     <input hidden readonly type="url" data-budget-link aria-label="Copy the estimate link"/>
     <span id="success-guidance" role="status"></span>
   </div>
+  {calculator && <div class="target">
+    <div><label for="budget-model">Model</label><select id="budget-model" hidden>
+      {studyRows.map(r=><option value={r.id}>{r.name}</option>)}
+    </select><noscript>{first.name}</noscript></div>
+    <div>Projected spend <output id="budget-total">{projectCost(first.costPerPass,initial)}</output></div>
+    <div>Estimated attempts <output id="budget-attempts">{Math.ceil(initial*taskCount/first.passed)}</output></div>
+    <div>Measured pass rate <output id="budget-rate">{percent(first.rate)}</output></div>
+  </div>}
   <noscript>Estimates cover {initial} successful tasks. Enable JavaScript to change the number.</noscript>
+  <p id="sample" role="status">All tasks · {taskCount} tasks per model</p>
   <div class="sheet">
     <table>
       <caption class="sr">Measured performance and projected spending in USD, sorted by cost per successful task.</caption>
@@ -35,43 +58,55 @@ const initial = 100;
         <th scope="col">Estimate<span class="wide"> (USD)</span></th>
       </tr></thead>
       <tbody>{rows.map(row => <tr data-cost-model={row.id}>
-        <th scope="row"><a href={"/models/study/"+row.id}>{row.name}</a><span class="compact">{row.median.toFixed(1)} s</span></th>
-        <td>
-          <div class="success"><i aria-hidden="true"><b style={{width:percent(row.rate)}}/></i>
-            <span>{row.passed}/{taskCount}</span><small>{percent(row.rate)}</small>
-          </div>
-        </td>
-        <td class="wide">{row.median.toFixed(1)} s</td>
-        <td>{money(row.costPerPass)}</td>
-        <td data-project={row.costPerPass ?? ""}>{row.costPerPass === null ? "—" : dollars(row.costPerPass * initial)}</td>
+        <th scope="row"><a href={"/models/study/"+row.id}>{row.name}</a><span class="compact" data-time>{row.median.toFixed(1)} s</span></th>
+        <td><div class="success"><i aria-hidden="true"><b style={{width:percent(row.rate)}}/></i>
+          <span>{row.passed}/{taskCount}</span><small>{percent(row.rate)}</small>
+        </div></td>
+        <td class="wide" data-time>{row.median.toFixed(1)} s</td>
+        <td data-unit>{unitCost(row.costPerPass)}</td>
+        <td data-project={row.costPerPass ?? ""}>{projectCost(row.costPerPass,initial)}</td>
       </tr>)}</tbody>
     </table>
   </div>
-  <p class="notes">The study allowed one response per task, no tools and up to 32,768 output tokens. Median time includes failures.
-    The estimate multiplies the unrounded cost per pass by your target. It assumes the same task mix, pass rate,
-    caching and prices. Actual results can vary. Labor and infrastructure are excluded.</p>
+  <p class="notes">Each task allowed one response, no tools and up to 32,768 output tokens. Median time and spend include failures.
+    The estimate multiplies unrounded cost per pass by the target. A dash means zero passes or an invalid target.
+    Estimates assume the same mix of tasks, pass rates, caching and prices. Labor and infrastructure are excluded.</p>
   <nav aria-label="Cost study resources">
-    <a href="/completion/104">Compare all models →</a>
-    <a href="/study-104.csv" download><Icon name="download" size={15}/>Attempts CSV</a>
-    <a href="/study-104.png" download><Icon name="download" size={15}/>Chart PNG</a>
-    <a href="#archive">{archiveLabel} ↓</a>
+    <a href="/completion/104#study-104" data-cost-ranking>Compare results →</a>
+    <a href="/study-104.csv" data-cost-csv download><Icon name="download" size={15}/>Attempts CSV</a>
+    <a href="/study-104.png" data-cost-png download><Icon name="download" size={15}/>Chart PNG</a>
+    <a href={costLink(other,"all",initial)} data-other={other}>{calculator ? "Compare costs" : "Open cost calculator"} →</a>
   </nav>
 </section>
 
 <script>
-  import { estimate, dollars } from "@/lib/volume";
+  import { estimate } from "@/lib/volume";
+  import { costLink, projectCost, unitCost, type costLedger } from "@/lib/measured-costs";
   const root = document.querySelector<HTMLElement>("#measured")!;
+  const scopes: {id:string; kind:string; label:string; n:number; rows:ReturnType<typeof costLedger>}[] = JSON.parse(root.dataset.costs!);
   const input = root.querySelector<HTMLInputElement>("#successes")!;
+  const group = root.querySelector<HTMLSelectElement>("#cost-group")!;
+  const model = root.querySelector<HTMLSelectElement>("#budget-model");
   const status = root.querySelector<HTMLElement>("#success-guidance")!;
   const button = root.querySelector<HTMLButtonElement>("[data-share-budget]")!;
   const label = button.querySelector("span")!;
   const fallback = root.querySelector<HTMLInputElement>("[data-budget-link]")!;
-  const cells = root.querySelectorAll<HTMLElement>("[data-project]");
+  const other = root.querySelector<HTMLAnchorElement>("[data-other]")!;
   const params = new URLSearchParams(location.search);
   if (params.has("passes")) input.value = params.get("passes")!;
+  group.value = scopes.find(s => s.id === params.get("group"))?.id ?? "all";
+  if (model) {
+    if (scopes[0].rows.some(r => r.id === params.get("model"))) model.value = params.get("model")!;
+    model.hidden = false;
+  }
+  const selectedModel = () => model && model.selectedIndex > 0 ? model.value : "";
+  const percent = (v:number) => (100*v).toFixed(1)+"%";
+  const tbody = root.querySelector("tbody")!;
+  const nodes = new Map(Array.from(tbody.rows, row => [row.dataset.costModel!, row]));
   function updateBudget() {
     const count = input.valueAsNumber;
-    const valid = input.validity.valid && estimate(1, count) !== null;
+    const valid = input.validity.valid && estimate(1,count) !== null;
+    const scope = scopes.find(s => s.id === group.value)!;
     input.setAttribute("aria-invalid", String(!valid));
     button.disabled = !valid;
     label.textContent = "Share estimate";
@@ -79,20 +114,40 @@ const initial = 100;
     status.textContent = valid
       ? "Projected spend for " + count.toLocaleString("en-US") + (count === 1 ? " pass" : " passes")
       : "Enter a whole number from 1 to 1,000,000.";
-    for (const cell of cells) {
-      const total = valid && cell.dataset.project ? estimate(Number(cell.dataset.project), count) : null;
-      cell.textContent = total === null ? "—" : dollars(total, total < 0.1 ? 5 : 2);
+    root.querySelector("#sample")!.textContent = scope.label+" · "+scope.n+(scope.n===1?" task":" tasks")+" per model"+(scope.n<10?" · Small sample":"");
+    for (const r of scope.rows) {
+      const row = nodes.get(r.id)!;
+      row.querySelectorAll("[data-time]").forEach(el => el.textContent = r.median.toFixed(1)+" s");
+      row.querySelector(".success span")!.textContent = r.passed+"/"+scope.n;
+      row.querySelector("small")!.textContent = percent(r.rate);
+      row.querySelector("b")!.style.width = percent(r.rate);
+      row.querySelector("[data-unit]")!.textContent = unitCost(r.costPerPass);
+      const cell = row.querySelector<HTMLElement>("[data-project]")!;
+      cell.dataset.project = String(r.costPerPass ?? "");
+      cell.textContent = valid ? projectCost(r.costPerPass,count) : "—";
+      row.toggleAttribute("data-chosen", model?.value === r.id);
+      if (model?.value === r.id) {
+        root.querySelector("#budget-total")!.textContent = cell.textContent;
+        root.querySelector("#budget-attempts")!.textContent = valid && r.passed ? Math.ceil(count*scope.n/r.passed).toLocaleString("en-US") : "—";
+        root.querySelector("#budget-rate")!.textContent = percent(r.rate);
+      }
+      tbody.append(row);
     }
-    const url = new URL(location.href);
-    if (valid && count !== Number(input.defaultValue)) url.searchParams.set("passes", String(count));
-    else url.searchParams.delete("passes");
+    const base = scope.id === "all" ? "/study-104" : "/study-104/views/"+scope.id;
+    root.querySelector<HTMLAnchorElement>("[data-cost-csv]")!.href = base+".csv";
+    root.querySelector<HTMLAnchorElement>("[data-cost-png]")!.href = base+".png";
+    const query = scope.id === "all" ? "" : "?"+scope.kind+"="+scope.id;
+    root.querySelector<HTMLAnchorElement>("[data-cost-ranking]")!.href = "/completion/104"+query+"#study-104";
+    other.href = costLink(other.dataset.other!,scope.id,valid ? count : Number(input.defaultValue));
+    const url = new URL(costLink(location.pathname,group.value,count,selectedModel()), location.origin);
+    if (!valid || count === Number(input.defaultValue)) url.searchParams.delete("passes");
+    url.hash = location.hash;
     if (url.href !== location.href) history.replaceState(history.state, "", url);
   }
-  input.oninput = updateBudget;
+  input.oninput = group.onchange = updateBudget;
+  if (model) model.onchange = updateBudget;
   button.onclick = async () => {
-    const url = new URL(location.pathname, location.origin);
-    url.searchParams.set("passes", input.value);
-    url.hash = "measured";
+    const url = new URL(costLink(location.pathname,group.value,input.valueAsNumber,selectedModel()), location.origin);
     try {
       await navigator.clipboard.writeText(url.href);
       label.textContent = "Estimate copied";
@@ -118,7 +173,7 @@ const initial = 100;
   .controls,button,nav,nav a,.success { display:flex; align-items:center; gap:8px; }
   .controls,nav { flex-wrap:wrap; font-size:14px; font-weight:550; }
   .controls { gap:10px; margin:18px 0; padding:14px 18px; background:#f5f3fc; border-radius:10px; }
-  button,input { border:1px solid #cdd4df; border-radius:7px; height:40px; padding:8px 12px; background:white; color:var(--ink); font:500 16px var(--sans); }
+  button,input,select { border:1px solid #cdd4df; border-radius:7px; height:40px; padding:8px 12px; background:white; color:var(--ink); font:500 16px var(--sans); }
   button { cursor:pointer; font-size:13px; }
   button:hover { border-color:var(--purple); }
   button:disabled { opacity:.6; cursor:default; }
@@ -147,6 +202,9 @@ const initial = 100;
   nav { margin-top:16px; gap:12px 22px; font-size:13px; }
   nav a:last-child { margin-left:auto; }
   [hidden],.compact { display:none; }
+  @media (scripting: enabled) {
+    .controls[hidden] { display:flex; visibility:hidden; }
+  }
   @media(max-width:850px) {
     th,td { font-size:13px; padding:10px 8px; }
     .controls { padding:12px; }
@@ -167,8 +225,24 @@ const initial = 100;
     button { font-size:12px; padding:7px; }
   }
   @media(max-width:470px) {
-    .controls label { flex:none; width:calc(100% - 136px); }
+    .controls label { flex:none; width:auto; }
     #success-guidance { flex:1; font-size:12px; }
     td:last-child { font-size:clamp(10px,2.8vw,13px); }
+  }
+  #sample { font-size:13px; font-weight:550; margin:12px 0; }
+  .target { display:grid; grid-template-columns:1.4fr repeat(3,1fr); gap:16px; color:var(--ink-2); font-size:13px; padding:16px; border:1px solid var(--line); border-radius:10px; }
+  .target label { display:block; margin-bottom:6px; }
+  .target output { display:block; font-size:clamp(20px,2.4vw,30px); letter-spacing:-.04em; color:var(--ink); font-weight:600; margin-top:5px; }
+  #budget-total { color:var(--purple); }
+  select { max-width:100%; }
+  tr[data-chosen] th { box-shadow:inset 4px 0 var(--purple); color:var(--purple); }
+  @media(max-width:930px){ .target {grid-template-columns:1fr 1fr} }
+  @media(max-width:680px){
+    #cost-group { width:calc(100% - 68px); }
+    #successes { width:calc(100% - 140px); }
+    .target { grid-template-columns:repeat(2,minmax(0,1fr)); padding:12px; font-size:12px; }
+    .target div:first-child,.target div:nth-child(2) { grid-column:1/-1; }
+    #budget-model { width:100%; }
+    tr[data-chosen] th { padding-left:9px; }
   }
 </style>

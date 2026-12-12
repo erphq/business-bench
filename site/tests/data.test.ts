@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ARMS, CATEGORIES, deskTasks, buildTasks, attempts, summary, matrix, scorer, readRepoFile, deskCampaign, deskCampaignLabels, DESK_CAMPAIGN } from "../src/lib/data";
+import { ARMS, CATEGORIES, deskTasks, buildTasks, attempts, summary, matrix, scorer, readRepoFile, deskCampaign, deskCampaignLabels, DESK_CAMPAIGN } from "../src/lib/archive-data";
 import { slugify, renderMarkdown } from "../src/lib/markdown";
 
 const known = new Set(CATEGORIES.map((c) => c.id));
@@ -103,7 +103,7 @@ describe("markdown", () => {
   });
 });
 
-import { findings, crossArm, SUMMARY_BY_ID } from "../src/lib/data";
+import { findings, crossArm, SUMMARY_BY_ID } from "../src/lib/archive-data";
 describe("findings", () => {
   test("derived rates agree with summary.json and are internally consistent", () => {
     for (const a of ARMS) {

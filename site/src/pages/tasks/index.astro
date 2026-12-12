@@ -1,16 +1,15 @@
 ---
 import Base from "@/layouts/Base.astro";
-import { groupHref } from "@/lib/model-comparison";
+const groupHref = (id: string) => "/compare/" + id;
 import { processGroups } from "@/lib/process-rankings";
 import { studyRows, studyDate } from "@/lib/study104";
-import { ARMS, REPS, CATEGORIES, deskTasks, buildTasks, processTasks, processCampaign, PROCESS_PILOT, FAMILY_LABEL, matrix, REPO } from "@/lib/data";
-const desk = deskTasks(), build = buildTasks(), proc = processTasks(), m = matrix();
-const pilot = processCampaign(PROCESS_PILOT);
+import { CATEGORIES, deskTasks, buildTasks, processTasks, FAMILY_LABEL, REPO } from "@/lib/data";
+const desk = deskTasks(), build = buildTasks(), proc = processTasks();
 const count = desk.length + build.length + proc.length;
-const desc = `Browse ${desk.length} file tasks, ${build.length} app-building tasks and ${proc.length} ERP workflows for AI agents, with input files, acceptance checks and published results.`;
 const searchText = (...parts: string[]) => parts.join(" ").toLocaleLowerCase();
 const areas = new Map(processGroups.flatMap(g => g.taskIds.map(id => [id, g] as const)));
 const study = new Map(studyRows[0].attempts.map(({task}, i) => [task, studyRows.filter(r => r.attempts[i].passed).length]));
+const desc = `Explore ${desk.length} file tasks, ${build.length} app-building tasks and ${proc.length} ERP workflows for AI agents. Compare ${studyRows.length} models on the ${study.size} file tasks in the December study.`;
 ---
 <Base title="Business Tasks for AI Agent Evaluation" description={desc} path="/tasks">
   <p class="meta">{desk.length} file tasks<span class="sep">·</span>{build.length} applications<span class="sep">·</span>{proc.length} ERP workflows</p>
@@ -33,26 +32,23 @@ const study = new Map(studyRows[0].attempts.map(({task}, i) => [task, studyRows.
   <section data-track-section="desk">
     <h2 id="desk">File tasks</h2>
     <nav class="area-links" aria-label="Model rankings by business process">
-      <strong>Archived agent rankings by business process</strong>
+      <strong>Explore results by business process</strong>
       {processGroups.map(g => <a href={groupHref(g.id)}>{g.label}</a>)}
     </nav>
-    <p>The December column counts models that passed in one reply without tools. The other {desk.length-study.size} file tasks were outside the study. The archived columns show passes across {REPS} attempts per agent in the <a href="/results">original release</a>.</p>
+    <p>The December column counts models that passed in one reply without tools. The other {desk.length-study.size} file tasks were outside the study.</p>
     {CATEGORIES.map((c) => { const rows = desk.filter((t) => t.category === c.id); return (
       <section data-task-group>
         <div class="category-heading">
           <h3 id={c.id}>{c.label} <span class="dim">· <span data-group-count>{rows.length} tasks</span></span></h3>
-          {rows.some(t => study.has(t.id)) ?
-            <a href={"/completion/104?category=" + c.id + "#study-104"}>Compare December results →</a> :
-            <a href={groupHref(c.id)}>Compare archived runs →</a>}
+          <a href={groupHref(c.id)}>{rows.some(t => study.has(t.id)) ? "Compare results" : "Study coverage"} →</a>
         </div>
         <div class="muted">{c.deliverable}</div>
-        <div class="tbl-wrap"><table class="tbl">
-          <thead><tr><th>Task</th><th class="n">December<br />models passed</th><th>Deliverables</th><th class="n">Required checks</th>{ARMS.map(a => <th class="n" title={a.system}>{a.short}<br />archive / {REPS}</th>)}</tr></thead>
+        <div class="tbl-wrap" tabindex="0"><table class="tbl">
+          <thead><tr><th>Task</th><th class="n">December<br />models passed</th><th>Deliverables</th><th class="n">Required checks</th></tr></thead>
           <tbody>{rows.map(t => <tr data-task-row data-track="desk" data-study={study.has(t.id) ? "104" : undefined} data-area={areas.get(t.id)?.id} data-search={searchText(t.id, t.title, c.label, c.deliverable, areas.get(t.id)?.label ?? "", ...t.deliverables)}>
             <td><a href={`/tasks/${t.id}`}>{t.title}</a><div class="dim mono" style="font-size:12px">{t.id}</div></td>
-            <td class="n">{study.has(t.id) ? <a class="study-result" href={"/tasks/" + t.id + "#study-104"} aria-label={study.get(t.id) + " of " + studyRows.length + " models passed " + t.title}>{study.get(t.id)}/{studyRows.length}</a> : <span class="dim">Outside study</span>}</td>
+            <td class="n">{study.has(t.id) ? <a class="study-result" href={"/tasks/" + t.id + "#study-104"} aria-label={study.get(t.id) + "/" + studyRows.length + " models passed " + t.title}>{study.get(t.id)}/{studyRows.length}</a> : <span class="dim">Outside study</span>}</td>
             <td class="mono" style="font-size:13px">{t.deliverables.join(", ")}</td><td class="n">{t.checks.filter(c => c.required).length}</td>
-            {ARMS.map(a => <td class="n">{m[t.id][a.id].filter(r => r.passed).length}</td>)}
           </tr>)}</tbody>
         </table></div>
       </section>
@@ -61,8 +57,8 @@ const study = new Map(studyRows[0].attempts.map(({task}, i) => [task, studyRows.
 
   <section data-track-section="build" data-task-group>
     <h2 id="build">Application tasks</h2>
-    <p>Each task specifies an application, seed records and three changes. A tester must verify the running application against the <a href="/methods#build-baseline">enterprise baseline</a> and task checklist. <strong>No completed acceptance scores are published.</strong> Checklist counts measure specification size.</p>
-    <div class="tbl-wrap"><table class="tbl">
+    <p>Each task specifies an application, seed records and three changes. A tester must verify the running application against the shared requirements and each task’s own checklist. <strong>No completed acceptance scores are published.</strong> Checklist counts measure specification size.</p>
+    <div class="tbl-wrap" tabindex="0"><table class="tbl">
       <thead><tr><th>Application</th><th>Seed files</th><th class="n">Checklist items</th><th class="n">Change items</th></tr></thead>
       <tbody>{build.map(b => <tr data-task-row data-track="build" data-search={searchText(b.id, b.title, b.category, ...b.seed)}>
         <td><a href={`/build/${b.id}`}>{b.title}</a><div class="dim mono" style="font-size:12px">{b.id}</div></td>
@@ -73,18 +69,18 @@ const study = new Map(studyRows[0].attempts.map(({task}, i) => [task, studyRows.
 
   <section data-track-section="process" data-task-group>
     <h2 id="process">ERP workflows</h2>
-    <p>Agents work inside an ERP over several business days. Checks cover final state, audit rules and requested notes. <a href={groupHref("erp")}>Compare the ERP pilot results</a> for {pilot.tasks.length} of these {proc.length} tasks, at one seed with {pilot.repetitions} executions per system.</p>
-    <div class="tbl-wrap"><table class="tbl">
-      <thead><tr><th>Task</th><th>Role and family</th><th>Band</th><th class="n">Turns / checks</th><th>Published evidence</th></tr></thead>
+    <p>These <a href="/process">ERP specifications</a> describe decisions, business records and audit checks across one or more simulated days. The December study evaluated file tasks only.</p>
+    <div class="tbl-wrap" tabindex="0"><table class="tbl">
+      <thead><tr><th>Task</th><th>Role and family</th><th>Band</th><th class="n">Turns / checks</th></tr></thead>
       <tbody>{proc.map(t => <tr data-task-row data-track="process" data-search={searchText(t.id, t.title, t.agent.title, t.band, FAMILY_LABEL[t.family] ?? t.family)}>
         <td><a href={`/process/${t.id}`}>{t.title}</a><div class="dim mono" style="font-size:12px">{t.id}</div></td>
-        <td>{t.agent.title}<br /><span class="muted">{FAMILY_LABEL[t.family] ?? t.family}</span></td><td>{t.band}</td><td class="n">{t.turns.length} / {t.checks.length}</td><td>{pilot.tasks.includes(t.id) ? <a href="/process#campaign">Provisional pilot</a> : "No published attempts"}</td>
+        <td>{t.agent.title}<br /><span class="muted">{FAMILY_LABEL[t.family] ?? t.family}</span></td><td>{t.band}</td><td class="n">{t.turns.length} / {t.checks.length}</td>
       </tr>)}</tbody>
     </table></div>
   </section>
 
   <h2 id="authoring">Authoring and exposure</h2>
-  <p>The repository includes generators, fixtures, checks and reference policies. Rerolling names and amounts tests new instances of known templates; it does not make exposed task structure unseen or eliminate development contamination. Generalization needs separately held-out templates and a stated sampling frame. See the <a href="/audit#contamination">exposure analysis</a>.</p>
+  <p>The repository includes generators, fixtures, checks and reference policies. Changing names and amounts creates new examples of familiar tasks. Because the tasks are public, a model may have encountered similar examples before. See the <a href="/audit">study limitations</a>.</p>
   <p>To contribute or dispute a contract, start with the <a href={`${REPO}/blob/main/docs/task-format.md`} rel="noopener">task format</a>, <a href={`${REPO}/blob/main/docs/authoring-guide.md`} rel="noopener">desk authoring guide</a>, <a href={`${REPO}/blob/main/docs/authoring-guide-build.md`} rel="noopener">build authoring guide</a>, or <a href="/process/spec">process specification</a>. Explain which recipient requirement a check represents and include a valid output and a plausible invalid counterexample.</p>
 </Base>
 
@@ -147,6 +143,8 @@ const study = new Map(studyRows[0].attempts.map(({task}, i) => [task, studyRows.
   .category-heading + .muted { font-size: 14px; }
   .task-filter { display: grid; grid-template-columns: minmax(0, 1fr) 185px auto; align-items: end; gap: 12px; border-block: 1px solid var(--line); padding: 18px 0; margin: 24px 0; }
   .task-filter[hidden] { display: none; }
+  /* Reserve space until the filter is ready, but leave no gap without JavaScript. */
+  @media (scripting: enabled) { .task-filter[hidden] { display:grid; visibility:hidden; } }
   label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
   input, select { font: inherit; font-size: 14px; width: 100%; min-height: 40px; border: 1px solid var(--line-2); border-radius: 2px; background: var(--bg); color: var(--ink); padding: 8px; }
   #task-count { grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--ink-2); }

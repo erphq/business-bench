@@ -1,175 +1,36 @@
 ---
 import Base from "@/layouts/Base.astro";
-import Figure from "@/components/Figure.astro";
-import DotChart from "@/components/DotChart.astro";
-import Hist from "@/components/Hist.astro";
-import { studyRows, taskCount } from "@/lib/study104";
-import { pilotRows, pilotTasks, pilotDate } from "@/lib/direct-pilot";
-import { extendedRows, frontierRows, frontierDate } from "@/lib/frontier";
-import { deskTasks, ARMS, SUMMARY_BY_ID, findings, crossArm, scorerDelta, provenance, intervals, matrix, deskComparison, REPO, REPS, fmt } from "@/lib/data";
-const F = Object.fromEntries(ARMS.map((a) => [a.id, findings(a.id)]));
-const I = Object.fromEntries(ARMS.map((a) => [a.id, intervals(a.id)]));
-const D = Object.fromEntries(ARMS.map((a) => [a.id, scorerDelta(a.id)]));
-const comparison = deskComparison(), X = crossArm(), prov = provenance(), M = matrix();
-const pct = fmt.pct;
-const pp = (x: number, digits = 2) => (x * 100).toFixed(digits);
-const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(2)}`;
-const maxFailed = Math.max(...ARMS.flatMap((a) => Object.keys(F[a.id].failedDist).map(Number)));
-const xs = Array.from({ length: maxFailed }, (_, i) => i + 1);
-const attemptsTotal = ARMS.reduce((n, a) => n + SUMMARY_BY_ID[a.id].attempts, 0);
-const passN = (task: string, arm: string) => M[task][arm].filter((row) => row.passed).length;
-const differ = Object.keys(M).filter((task) => passN(task, comparison.left) !== passN(task, comparison.right)).length;
-const written = comparison.categories.filter((category) => ["reports", "drafting"].includes(category.id));
-const remainder = comparison.categories.filter((category) => !["reports", "drafting"].includes(category.id));
-const rest = { tasks: remainder.reduce((sum, c) => sum + c.tasks, 0), attempts: remainder.reduce((sum, c) => sum + c.attempts, 0),
-  left: remainder.reduce((sum, c) => sum + c.leftPassed, 0), right: remainder.reduce((sum, c) => sum + c.rightPassed, 0) };
-const sections = [["definitions", "Reading the measures"], ["conjunctive-gap", "Checks and acceptance"], ["near-miss", "Single-check failures"], ["reliability", "Repeated outcomes"], ["divergence", "Workload composition"], ["cost", "Cost of accepted work"], ["scorer", "Evaluator sensitivity"], ["saturation", "Next experiments"]];
-const outcomes = (rows: readonly { cells: readonly { task: string; passed: boolean }[] }[]) => {
-  const counts = pilotTasks.map(task => rows.filter(row => row.cells.some(c => c.task === task.id && c.passed)).length);
-  return [counts.filter(n => n === rows.length).length, counts.filter(n => n > 0 && n < rows.length).length, counts.filter(n => n === 0).length];
-};
-const extended = outcomes(extendedRows), api = outcomes(frontierRows), cli = outcomes(pilotRows);
+import { studyRows as rows, studyDate, taskCount } from "@/lib/study104";
+import { deskTasks } from "@/lib/data";
 const titles = new Map(deskTasks().map(t => [t.id, t.title]));
-const neon = studyRows.find(r => r.id === "neon")!;
-const sonnet = studyRows.find(r => r.id === "sonnet")!;
+const [neon] = rows;
+const sonnet = rows.find(r => r.id === "sonnet")!;
+const flash = rows.find(r => r.id === "deepseek-flash")!;
 const misses = neon.attempts.filter(a => !a.passed);
-const solved = (task: string) => studyRows.filter(r => r.attempts.some(a => a.task === task && a.passed));
-const unanimous = neon.attempts.filter(a => solved(a.task).length === studyRows.length).length;
+const solved = (task: string) => rows.filter(r => r.attempts.some(a => a.task === task && a.passed));
+const unanimous = neon.attempts.filter(a => solved(a.task).length === rows.length).length;
 const recovered = misses.filter(a => solved(a.task).includes(sonnet)).length;
-const desc = "See where December task outcomes differ across models and what the historical September agent runs tell us about repeatability, scoring and cost.";
+const overlap = sonnet.attempts.filter(a => a.passed && solved(a.task).includes(flash)).length;
+const description = "Inspect the tasks Gemini 4 Neon missed, how other models performed on them and which tasks separated two models tied on total completions.";
 ---
-<Base title="AI Agent Reliability and Benchmark Findings" description={desc} path="/analysis">
-  <p class="meta"><a href="/research">Research</a><span class="sep">·</span>Findings</p>
-  <h1>Task completion and repeatability</h1>
-  <p class="lede">A task counts as complete when the output passes every required check. To learn whether the same setup can do it again, we need repeated attempts.</p>
-  <nav slot="contents" class="toc" aria-label="On this page"><span class="toc-h">On this page</span><a href="#matched">104 matched tasks</a><a href="#pilot">Eight-task pilots</a>{sections.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}</nav>
-
-  <h2 id="matched">What did the highest-scoring model miss?</h2>
-  <p>All {studyRows.length} models succeeded on {unanimous} of the {taskCount} tasks in the <a href="/completion/104">104-task comparison</a>. {neon.name} led with {neon.passed} passes. Of its {misses.length} misses, {misses.filter(a => a.status === "cutoff").length} reached the output limit before finishing.</p>
+<Base title="Where AI models disagree on business tasks" {description} path="/analysis" previewPath="/study-104-preview.png">
+  <p class="meta"><a href="/research">Research</a> · Findings · {studyDate}</p>
+  <h1>Which tasks split the models?</h1>
+  <p class="lede">All {rows.length} models passed {unanimous} of the {taskCount} tasks. {neon.name} led with {neon.passed} passes, yet {sonnet.name} passed {recovered} of the {misses.length} tasks Neon missed.</p>
+  <h2>Where Neon fell short</h2>
+  <p>Neon reached the output limit on {misses.filter(a=>a.status==="cutoff").length} tasks. The grader never assessed individual checks on those replies. For the others, the records show the number of checks passed without identifying the rule that failed.</p>
   <div class="tbl-wrap"><table class="tbl">
-    <caption>Tasks that {neon.name} missed, with the number of other models that passed each one.</caption>
-    <thead><tr><th>Task</th><th>Neon outcome</th><th class="n">Others passing</th></tr></thead>
+    <caption>Each task links to its instructions, checks and model outcomes.</caption>
+    <thead><tr><th scope="col">Task</th><th scope="col">Neon outcome</th><th scope="col" class="n">Others passing</th></tr></thead>
     <tbody>{misses.map(a => <tr>
-      <td><a href={`/tasks/${a.task}`}>{titles.get(a.task)}</a></td>
-      <td>{a.status === "cutoff" ? "Output limit" : a.status === "format" ? "Invalid format" : "Failed a required check"}</td>
-      <td class="n">{solved(a.task).length} of {studyRows.length - 1}</td>
+      <td><a href={"/tasks/"+a.task}>{titles.get(a.task)}</a></td>
+      <td>{a.met===null ? (a.status==="cutoff" ? "Output limit" : "Invalid format") : a.met+" of "+a.required+" checks"}</td>
+      <td class="n">{solved(a.task).length} of {rows.length-1}</td>
     </tr>)}</tbody>
   </table></div>
-  <p><strong>{sonnet.name} passed {recovered} of those {misses.length} tasks.</strong> Between them, the two models had a passing answer for {neon.passed + recovered} of {taskCount} tasks. Selecting the right answer would require knowing which output passed. We did not test a system that could make that choice in advance. <a href="/study-104/pairs/neon-vs-sonnet.png" download>Download the matchup</a>.</p>
-  <p>One result depended on punctuation. On DeepSeek’s refund letter, changing a curly apostrophe to a straight one let the grader recognize a negation. The <a href="/completion/104#sensitivity">sensitivity check</a> shows why a one-task difference deserves scrutiny.</p>
-  <p>Would those differences persist with new records? The <a href="/cases">evaluation library</a> contains synthetic cases for testing how results change when the records vary. No model scores are available for those cases.</p>
-
-  <h2 id="pilot">Earlier eight-task pilots</h2>
-  <p>At <a href="/completion">32,768 tokens on {frontierDate}</a>, <strong>{extendedRows.filter(row => row.passed === pilotTasks.length).length} of {extendedRows.length} models</strong> passed every task. The <a href="/completion/8192">8,192-token study</a> covered a larger group, with {frontierRows.filter(row => row.passed === pilotTasks.length).length} of {frontierRows.length} models passing every task.</p>
-  <p>Use the <a href="/completion#limits">same-model comparison</a> to see how results differed between runs. A model can cost more in total and less per pass if it completes more tasks. <a href="/research">See Gemini 4 Neon’s results</a>.</p>
-  <p>In the <a href="/completion#cli">Codex CLI pilot on {pilotDate}</a>, <strong>{pilotRows.filter(row => row.passed === pilotTasks.length).length} of {pilotRows.length} requested models</strong> passed every task. The <a href="/completion.csv">CLI records</a> omit cost because the subscription provided no per-task charges.</p>
-  <div class="tbl-wrap"><table class="tbl">
-    <caption>Tasks by outcome within each study. OpenRouter columns show the requested token limit.</caption>
-    <thead><tr><th>Outcome</th><th class="n">32,768</th><th class="n">8,192</th><th class="n">Codex CLI</th></tr></thead>
-    <tbody>{["Every model passed", "Some models passed", "No model passed"].map((outcome,i) =>
-      <tr><td>{outcome}</td><td class="n">{extended[i]}</td><td class="n">{api[i]}</td><td class="n">{cli[i]}</td></tr>)}</tbody>
-  </table></div>
-  <p>Each model received {pilotTasks.length} public tasks once per study without tools. One task moves its completion rate by {(100 / pilotTasks.length).toFixed(1)} percentage points. The sample cannot establish repeatability or performance on unseen inputs.</p>
-
-  <h2 id="definitions">Repeatability in the September 2026 study</h2>
-  <p>For three agent setups, see the <a href="/#latest">28 September repeatability results</a> and <a href="/repeatability.csv" download>task CSV</a>. The analyses below use the earlier <a href="/results#historical">16 September release</a> (<code>{prov.campaign}</code>). Two agent setups made {fmt.int(attemptsTotal)} attempts, with {REPS} runs per task and setup. The <a href="/paper">historical paper</a> defines the measures below.</p>
-  <div class="tbl-wrap"><table class="tbl">
-    <thead><tr><th>Question</th><th>Measure</th><th>What it observes</th></tr></thead>
-    <tbody>
-      <tr><td>Did the handoff satisfy every required test?</td><td>Attempt acceptance</td><td>Accepted attempts divided by all scheduled attempts.</td></tr>
-      <tr><td>How much of the declared contract passed?</td><td>Mean within-attempt check fraction</td><td>Compute a fraction for each attempt, then average with equal attempt weights.</td></tr>
-      <tr><td>Was any run accepted?</td><td>At least one of {REPS}</td><td>Tasks with an accepted run, selected with hindsight.</td></tr>
-      <tr><td>Was every run accepted?</td><td>All {REPS} of {REPS}</td><td>Tasks accepted in every observed execution of the same inputs.</td></tr>
-    </tbody>
-  </table></div>
-  <div class="prose"><p>Acceptance means that all required predicates pass. A predicate can contain several rules or a tolerance, so passing the contract does not prove every possible property of an artifact. The <a href="/paper#5-worked-example-payment-reconciliation">payment example</a> shows an actual contract with a 90% agreement threshold inside one required predicate.</p></div>
-
-  <h2 id="conjunctive-gap">1. Check completion exceeds complete acceptance</h2>
-  <Figure n={1}>
-    <DotChart label="Attempt acceptance and mean within-attempt required-check completion."
-      domain={[0.8, 1]} ticks={[0.8, 0.85, 0.9, 0.95, 1]}
-      keys={[{ label: "attempt acceptance", shape: "" }, { label: "mean within-attempt check fraction", shape: "ring" }]}
-      rows={ARMS.map((arm) => ({ label: arm.system, slot: arm.slot, link: true,
-        points: [{ value: F[arm.id].taskRate }, { value: F[arm.id].meanCheckFraction, shape: "ring" }],
-        valueText: `${pp(F[arm.id].gap)} pp`, valueSub: "difference" }))} />
-    <Fragment slot="caption">Both measures give every attempt equal weight. Their difference measures how much required-check completion exceeds acceptance of the whole contract.</Fragment>
-  </Figure>
-  <div class="tbl-wrap"><table class="tbl">
-    <thead><tr><th>System</th><th class="n">Attempt acceptance</th><th class="n">Mean check fraction</th><th class="n">Difference (pp)</th><th class="n">Pooled checks passed</th></tr></thead>
-    <tbody>{ARMS.map((arm) => { const f = F[arm.id]; return <tr><td>{arm.system}</td><td class="n">{pct(f.taskRate, 2)}</td><td class="n">{pct(f.meanCheckFraction, 2)}</td><td class="n">{pp(f.gap)}</td><td class="n">{pct(f.pooledCheckRate, 2)}</td></tr>; })}</tbody>
-  </table></div>
-  <div class="prose">
-    <p>Averaging check outcomes gives partial credit to rejected artifacts. That is useful for diagnosis, but the mean fraction and complete acceptance answer different questions. Their difference is {ARMS.map((arm) => `${pp(F[arm.id].gap)} points for ${arm.short}`).join(" and ")}.</p>
-    <p>The pooled fraction divides all passed checks by all required checks. It gives more weight to tasks with more predicates and cannot be substituted for the attempt-weighted mean. Duplicating a predicate can change either partial-check metric without changing acceptance. The number of failed checks also does not establish repair effort or failure severity.</p>
-  </div>
-
-  <h2 id="near-miss">2. One failed predicate does not mean one small mistake</h2>
-  <Figure n={2}>
-    <Hist xs={xs} series={ARMS.map((arm) => ({ label: arm.system, slot: arm.slot, counts: F[arm.id].failedDist }))}
-      label="Failed attempts grouped by their number of failed required predicates." xLabel="Failed required predicates per failed attempt" />
-    <Fragment slot="caption">{ARMS.map((arm) => `${arm.short}: ${F[arm.id].singleFail}/${F[arm.id].failed} rejected attempts (${pct(F[arm.id].singleFail / F[arm.id].failed)}) fail exactly one required predicate`).join("; ")}.</Fragment>
-  </Figure>
-  <div class="tbl-wrap"><table class="tbl">
-    <thead><tr><th>System</th><th class="n">Failed attempts</th><th class="n">Exactly one failed predicate</th><th class="n">Mean check fraction within failures</th><th>Single failed predicate types</th></tr></thead>
-    <tbody>{ARMS.map((arm) => { const f = F[arm.id]; return <tr><td>{arm.system}</td><td class="n">{f.failed}</td><td class="n">{f.singleFail}</td><td class="n">{pct(f.meanFracInFailures)}</td><td>{f.singleFailTypes.map(([type, count]) => <span class="pill" style="margin:0 6px 4px 0"><code>{type}</code> {count}</span>)}</td></tr>; })}</tbody>
-  </table></div>
-  <div class="prose"><p>A <code>custom</code> predicate can bundle many business rules. The ledger establishes which tests failed; it does not show that the artifact was almost correct, that a single edit would repair it, or that the agent skipped self-verification. Distinguishing an agent error from an overly strict check requires artifact review against the task's requirements. That independent review has not been completed.</p></div>
-
-  <h2 id="reliability">3. Passing once and passing every time are different observations</h2>
-  <Figure n={3}>
-    <DotChart label={`All-${REPS} acceptance, attempt acceptance, and at-least-one acceptance on fixed fixtures.`}
-      domain={[0.6, 1]} ticks={[0.6, 0.7, 0.8, 0.9, 1]}
-      keys={[{ label: `all ${REPS} accepted`, shape: "ring" }, { label: "attempt acceptance", shape: "" }, { label: "at least one accepted", shape: "sq" }]}
-      rows={ARMS.map((arm) => ({ label: arm.system, slot: arm.slot, link: true,
-        points: [{ value: I[arm.id].passAll.value, lo: I[arm.id].passAll.ci[0], hi: I[arm.id].passAll.ci[1], shape: "ring" },
-          { value: I[arm.id].pass1.value }, { value: I[arm.id].passAny.value, lo: I[arm.id].passAny.ci[0], hi: I[arm.id].passAny.ci[1], shape: "sq" }],
-        valueText: `${F[arm.id].mixedTasks} tasks`, valueSub: "mixed outcomes" }))} />
-    <Fragment slot="caption">Whiskers use 20,000 task-bootstrap resamples, keeping repetitions together. They describe the empirical resampling scheme; related task families, scorer selection, and deployment changes are outside it.</Fragment>
-  </Figure>
-  <div class="tbl-wrap"><table class="tbl">
-    <thead><tr><th>System</th><th class="n">Attempt acceptance</th><th class="n">At least one of {REPS}</th><th class="n">All {REPS} of {REPS}</th><th class="n">Tasks with mixed outcomes</th></tr></thead>
-    <tbody>{ARMS.map((arm) => { const f = F[arm.id]; return <tr><td>{arm.system}</td><td class="n">{pct(f.pass1)}</td><td class="n">{pct(f.passAny)}</td><td class="n">{pct(f.passAll)}</td><td class="n">{f.mixedTasks} / {SUMMARY_BY_ID[arm.id].tasks}</td></tr>; })}</tbody>
-  </table></div>
-  <div class="prose">
-    <p>At-least-one acceptance uses the grader to identify a successful output after observing all runs. It does not establish a practical retry policy: a user needs a way to recognize success. All-{REPS} acceptance records repeatability on fixed inputs; it is not the probability that a monthly production workflow will succeed.</p>
-    <p>The all-repetitions interpretation follows <a href="https://arxiv.org/abs/2406.12045" rel="noopener">τ-bench's pass<sup>k</sup></a>. Here, different task difficulties and only {REPS} observations per fixture prevent a pooled pass rate from serving as a general reliability model. New fixtures and held-out templates test different forms of generalization.</p>
-  </div>
-
-  <h2 id="divergence">4. The comparison depends on which work receives weight</h2>
-  <div class="tbl-wrap"><table class="tbl">
-    <thead><tr><th>Category</th><th class="n">Tasks</th><th class="n">Proto accepted</th><th class="n">Codex accepted</th><th class="n">Difference (pp)</th><th class="n">Pass difference</th></tr></thead>
-    <tbody>{comparison.categories.map((category) => <tr><td><a href={`/tasks#${category.id}`}>{category.label}</a></td><td class="n">{category.tasks}</td><td class="n">{category.leftPassed}/{category.attempts}</td><td class="n">{category.rightPassed}/{category.attempts}</td><td class="n">{signed(category.difference)}</td><td class="n">{category.passDifference > 0 ? "+" : ""}{category.passDifference}</td></tr>)}</tbody>
-  </table></div>
-  <div class="prose">
-    <p>Reports and drafting contribute {written.reduce((sum, category) => sum + category.passDifference, 0)} additional Proto passes, exceeding the net difference of {comparison.passDifference}. Across the other {rest.tasks} tasks, the counts are {rest.left}/{rest.attempts} for Proto and {rest.right}/{rest.attempts} for Codex. This post hoc calculation locates the observed difference; it does not justify replacing the full comparison with a selected subset.</p>
-    <p>Weighting each category equally changes the gap from {pp(comparison.frozenDifference)} to {pp(comparison.equalCategories.difference)} points. Neither weighting measures business demand. Use the <a href="/results#workload">workload comparison</a> to inspect this sensitivity, then inspect relevant task contracts before treating a category label as a match for your own work. The data do not isolate whether differences arise from models, harnesses, skills, or evaluator coverage.</p>
-  </div>
-
-  <h2 id="cost">5. Spending per accepted attempt is an accounting ratio</h2>
-  <div class="tbl-wrap"><table class="tbl">
-    <thead><tr><th>System</th><th class="n">Est. model cost, USD</th><th class="n">Accepted attempts</th><th class="n">USD per accepted attempt</th><th class="n">Median / p90 seconds</th><th class="n">Input tokens</th></tr></thead>
-    <tbody>{ARMS.map((arm) => { const f = F[arm.id], s = SUMMARY_BY_ID[arm.id]; return <tr><td>{arm.system}</td><td class="n">{s.estimated_cost_sum_usd.toFixed(2)}</td><td class="n">{s.passed}</td><td class="n">{f.costPerPass.toFixed(4)}</td><td class="n">{s.median_wall_s.toFixed(1)} / {s.p90_wall_s.toFixed(1)}</td><td class="n">{fmt.m(s.usage.input)}</td></tr>; })}</tbody>
-  </table></div>
-  <div class="prose">
-    <p>Total captured estimated model spending divided by accepted attempts allocates spending on failures to the accepted outputs. It excludes human review, repairs, infrastructure, and uncaptured request usage. It is neither a provider invoice nor an expected cost for retrying until success.</p>
-    <p>Proto has lower estimated spending and median time, but more tokens, slightly more summed task time, and a worse p90. The cheaper model route therefore does not dominate every resource dimension. <a href="/results#resources">Resource accounting</a> gives the price basis and missing observations.</p>
-  </div>
-
-  <h2 id="scorer">6. Retrospective scoring changes the gap by {pp(comparison.scorerSensitivity)} points</h2>
-  <div class="tbl-wrap"><table class="tbl">
-    <thead><tr><th>System</th><th class="n">Original passes</th><th class="n">Fail → pass</th><th class="n">Ungraded → pass</th><th class="n">Pass → fail</th><th class="n">Frozen passes</th></tr></thead>
-    <tbody>{ARMS.map((arm) => { const d = D[arm.id]; return <tr><td>{arm.system}</td><td class="n">{d.rawPasses}</td><td class="n">{d.failToPass}</td><td class="n">{d.ungradedToPass}</td><td class="n">{d.passToFail}</td><td class="n">{d.frozenPasses}</td></tr>; })}</tbody>
-  </table></div>
-  <div class="prose">
-    <p>The original gap is {pp(comparison.rawDifference)} points; the frozen gap is {pp(comparison.frozenDifference)}. The {pp(comparison.scorerSensitivity)}-point change comes from evaluating the same retained outputs differently, including recovery from original grader errors. It is not agent improvement and does not by itself establish scorer bias.</p>
-    <p>The frozen scorer was constructed after outputs existed by the organization developing Proto. Sharing one scorer makes the primary comparison consistent, while freezing its fingerprint makes later changes detectable. Neither establishes that the scoring choices were independent of the observed outputs. Independent adjudication is needed to decide which verdicts better reflect business acceptance. See the <a href="/results#scorer">full transition accounting</a> and <a href="/audit#grading-validity">self-audit</a>.</p>
-  </div>
-
-  <h2 id="saturation">7. Broader evidence needs new tests, not a stronger label</h2>
-  <div class="prose">
-    <p>Both systems pass all repetitions on {X.bothAll}/{X.total} tasks; {X.anyZero} tasks have at least one system fail every repetition, and {X.allZero} have neither system pass. Their acceptance counts differ on {differ} tasks. These observations describe this public suite; high scores on a development-exposed task set do not establish that a class of business work is solved.</p>
-    <p>The next useful evidence is a scorer reviewed before execution, sealed fixtures and templates, and independent judgments of retained artifacts. A same-model harness experiment would address a different question from this system comparison. The <a href="/roadmap">research roadmap</a> separates these planned tests from the released desk results and the <a href="/process">process pilot</a>.</p>
-  </div>
-  <hr />
-  <p class="muted">September calculations use the public <a href={`${REPO}/blob/main/results/latest/attempts.jsonl`} rel="noopener">attempt ledger</a>. The <a href={`${REPO}/blob/main/site/src/lib/data.ts`} rel="noopener">measurement helpers</a> and release tests reconcile counts and denominators. Raw outputs remain private, so this arithmetic audit does not substitute for reviewing the artifacts.</p>
+  <p>Neon and Sonnet produced at least one passing answer between them for {neon.passed+recovered} tasks. We know this only after grading. A workflow that sends difficult tasks to a second model would need a way to flag failures and select the better answer. We did not test that workflow.</p>
+  <h2>How much does a tie hide?</h2>
+  <p>{sonnet.name} and {flash.name} each passed {sonnet.passed} tasks. They both passed {overlap}. Each completed {sonnet.passed-overlap} tasks the other missed. Compare the work you need done before treating these scores as interchangeable.</p>
+  <p>One judgment also depended on punctuation. Changing a curly apostrophe to a straight one in a copy of DeepSeek’s refund letter let the grader recognize a negation. The <a href="/audit">grading audit</a> explains why the published score stayed the same.</p>
+  <nav class="article-links" aria-label="More comparisons"><a href="/vs/gemini-4-neon-vs-gpt-6-3-astra">Neon vs Astra</a><a href="/completion/104">Compare all models</a><a href="/roadmap">What to test next</a></nav>
 </Base>

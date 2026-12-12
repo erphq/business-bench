@@ -1,189 +1,37 @@
 ---
-import {studyRows} from "@/lib/study104";
-import { neonAstraPath } from "@/lib/neon-astra";
-import { createHash } from "node:crypto";
-import { extendedRows, frontierRows, frontierDate, money } from "@/lib/frontier";
-import LimitStudy from "@/components/LimitStudy.astro";
 import Base from "@/layouts/Base.astro";
-import ShareLink from "@/components/ShareLink.astro";
-import Icon from "@/components/Icon.astro";
-import { pilotDate, pilotRows, pilotTasks, singlePilot } from "@/lib/direct-pilot";
-import { REPO, SITE } from "@/lib/data";
-
-const larger=(cell:string)=>studyRows.find(row=>row.id===cell)!;
-const processScore=(id:string,process:string)=>{
-  const tasks=larger(id).attempts.filter(a=>a.process===process);
-  return tasks.filter(a=>a.passed).length+"/"+tasks.length;
-};
-const sonnet104=larger("sonnet"), flash104=larger("deepseek-flash");
-const both104=sonnet104.attempts.filter((a,i)=>a.passed&&flash104.attempts[i].passed).length;
-const fast104=studyRows.slice().sort((a,b)=>a.median-b.median)[0];
-const low104=studyRows.slice().sort((a,b)=>a.costPerPass!-b.costPerPass!)[0];
-const neon=frontierRows.find(r=>r.cell==="neon")!;
-const neonHigh=extendedRows.find(r=>r.cell==="neon")!;
-const emptyHash = createHash("sha256").digest("hex");
-const emptyAnswers = neon.cells.filter(c => c.finish === "length" && c.response_sha256 === emptyHash && c.usage.reasoning === c.usage.output);
-const partial = neon.cells.find(c => c.finish === "length" && c.response_sha256 !== emptyHash)!;
-const highCutoff = neonHigh.cells.find(c => c.finish === "length")!;
-const astra = frontierRows.find(r => r.cell === "astra")!;
-const astraHigh = extendedRows.find(r => r.cell === "astra")!;
-const cached = astraHigh.cells.reduce((n,c) => n + c.usage.cached_input, 0);
-const inputs = astraHigh.cells.reduce((n,c) => n + c.usage.input, 0);
-const leaders=extendedRows.filter(r=>r.rank===1);
-const cheapest=leaders.slice().sort((a,b)=>a.costPerPass!-b.costPerPass!)[0];
-const fastest=leaders.slice().sort((a,b)=>a.median-b.median)[0];
-const openModel=extendedRows.find(r=>r.open)!;
-const attempts=extendedRows.flatMap(r=>r.cells);
-const list=new Intl.ListFormat("en");
-const difficulty=pilotTasks.map((task,i)=>({...task,passed:extendedRows.filter(r=>r.cells[i].passed).length,cutoffs:extendedRows.filter(r=>r.cells[i].finish==="length").length})).sort((a,b)=>a.passed-b.passed);
-const hardest=difficulty[0];
-const title = "Which AI models finished the work, and at what cost?";
-const description = "Compare completion, time and cost on 104 business tasks and our earlier eight-task study. See how Gemini 4 Neon used its reasoning budget and how caching affected GPT-6.3 Astra.";
-const note = REPO+"/blob/codex/model-comparison/docs/";
-const jsonld = [{"@context":"https://schema.org","@type":"Article",headline:title,description,url:SITE+"/research",datePublished:"2026-12-11",author:{"@type":"Organization",name:"Business Bench"}}];
-const stats = pilotRows.map(row=>{
-  const met=row.cells.reduce((sum,c)=>sum+c.met,0), total=row.cells.reduce((sum,c)=>sum+c.required,0);
-  return {...row,met,total};
-});
-const all = pilotTasks.filter((_,i)=>pilotRows.every(r=>r.cells[i].passed)).length;
-const chargeback = pilotTasks.findIndex(t=>t.id==="chargeback-tracker");
+import { studyRows as rows, taskCount, studyDate } from "@/lib/study104";
+import { studyChartSrcset } from "@/lib/study-chart";
+import { money } from "@/lib/format-study";
+const [leader] = rows;
+const fastest = rows.reduce((a,b) => a.median < b.median ? a : b);
+const cheapest = rows.reduce((a,b) => a.costPerPass! < b.costPerPass! ? a : b);
+const description = "Business Bench research on task completion, response time and the cost of successful business work. Explore our results, methods and evidence.";
 ---
-<Base {title} {description} path="/research" {jsonld} previewPath="/study-104-preview.png" ogType="article">
-  <article class="study nums">
-    <div class="top">
-      <div>
-        <div class="date">Business Bench research · {frontierDate}</div>
-        <h1>Which AI models finished the work, and at what cost?</h1>
-      </div>
-      <ShareLink/>
-    </div>
-    <p class="lead">We gave {studyRows.length} models the same 104 business tasks. {studyRows[0].name} completed {studyRows[0].passed} at {money(studyRows[0].costPerPass)} per pass and a median of {studyRows[0].median.toFixed(1)} seconds. <a href="/completion/104">Compare all {studyRows.length} models →</a></p>
-    <section class="body">
-      <a class="graphic" href="/study-104.png" download><img src="/study-104.png" width="3480" height="2540" alt="All models on 104 tasks by completion and cost per pass, with response times and checks met."/></a>
-      <h2>Does the same score mean the same work?</h2>
-      <p>Claude Sonnet 5.5 and DeepSeek V4.1 Flash 1017 each passed {sonnet104.passed} tasks. They agreed on {both104} successes. Each solved {sonnet104.passed-both104} tasks the other missed. <a href="/completion/104#head-to-head">See which tasks separated them →</a></p>
-      <p>The tie is sensitive to punctuation. When we changed curly apostrophes to straight ones in copies of the responses, one DeepSeek letter passed an extra check. The <a href="/completion/104#sensitivity">grading audit</a> explains why we report the original result.</p>
-      <p>Sonnet took {sonnet104.median.toFixed(1)} seconds at the median, compared with {flash104.median.toFixed(1)} for DeepSeek. DeepSeek cost {money(flash104.costPerPass)} per successful task, compared with {money(sonnet104.costPerPass)} for Sonnet. Both prices include failed attempts.</p>
-      <h2>Which model fits a tight deadline or budget?</h2>
-      <p>{fast104.name} responded fastest at the median ({fast104.median.toFixed(1)} seconds) and completed {fast104.passed}/104 tasks. {low104.name} had the lowest cost per pass ({money(low104.costPerPass)}) and completed {low104.passed}/104. These are observed request times and charges. Provider load and caching varied.</p>
-      <p>Which tasks did the fastest model miss? <a href={neonAstraPath}>Compare Gemini 4 Neon and GPT-6.3 Astra task by task →</a></p>
-      <p>Each model got one attempt per task without tools. We checked all required files together. One extra success moves a model by just under one percentage point, and a single run cannot tell us whether a small lead will hold. See the <a href="/completion/104#protocol">protocol</a> or download the <a href="/study-104.csv" download>attempt records</a>.</p>
-      <h2>Does the leader change by process?</h2>
-      <p>Gemini 4 Neon completed <a href="/completion/104?process=accounting#study-104">{processScore("neon","Accounting")} accounting tasks</a>. Claude Fable 5.2 led <a href="/completion/104?process=hr#study-104">HR at {processScore("fable","HR")}</a>. Claude Sonnet 5.5 and DeepSeek V4.1 Flash 1017 each completed <a href="/completion/104?process=procurement#study-104">{processScore("sonnet","Procurement")} procurement tasks</a>.</p>
-      <p>The procurement result covers only six of the 104 public file tasks. The separate <a href="/cases">evaluation library</a> includes 1,111 synthetic procurement cases. No model scores are available for them yet.</p>
-      <h2>What did the eight-task pilot show?</h2>
-      <p>At a requested limit of 32,768 tokens, {leaders.length} of {extendedRows.length} models completed every task. Each model had one response per task, without tools, to deliver seven CSV files and one written document.</p>
-      <h3>Which models completed every task?</h3>
-      <p>{list.format(leaders.map(r=>r.name))} tied on completion. Among these models, <strong>{cheapest.name}</strong> had the lowest cost per pass at {money(cheapest.costPerPass)}. {cheapest === fastest ? "It also" : fastest.name} had the shortest median time at {fastest.median.toFixed(1)} seconds.</p>
-      <p>Among open-weight models, {list.format(extendedRows.filter(r=>r.open && r.passed===openModel.passed).map(r=>r.name))} completed {openModel.passed} of {pilotTasks.length} tasks. <a href="/completion">Compare the 32,768-token results →</a></p>
-      <a class="graphic" href="/extended.png" download><img src="/extended.png" width="2400" height="1540" alt="Download the seven-model rankings at 32,768 tokens with task completion, median time and cost per pass."/></a>
-      <h2>Why did Gemini 4 Neon’s score change?</h2>
-      <p>In the <a href="/completion/8192#api-neon">8,192-token run</a>, Neon passed {neon.passed}/{pilotTasks.length} tasks. On {emptyAnswers.length} tasks, it reached the limit with an empty answer. The <a href="/frontier.json">provider records</a> count all 8,192 output tokens as reasoning for each of those tasks. On the <a href={"/tasks/"+partial.task}>SKU migration</a>, Neon returned a partial file before the cutoff. Both empty and partial files counted as failures.</p>
-      <p>At <a href="/completion#extended-neon">32,768 tokens</a>, Neon passed <strong>{neonHigh.passed}/{pilotTasks.length}</strong>. Its only cutoff was the <a href={"/tasks/"+highCutoff.task}>customer value summary</a>, where the provider again reported the entire output budget as reasoning.</p>
-      <p>Total charges rose from {money(neon.totalUsd)} to {money(neonHigh.totalUsd)}, yet <strong>cost per pass fell from {money(neon.costPerPass)} to {money(neonHigh.costPerPass)}</strong>. We divide all charges, including failures, by completed tasks. The extra passes outweighed the higher bill.</p>
-      <h2>Why did Astra cost less on the second run?</h2>
-      <p>GPT-6.3 Astra passed every task at both limits. Its cost per pass fell from <a href="/completion/8192#api-astra">{money(astra.costPerPass)}</a> to <a href="/completion#extended-astra">{money(astraHigh.costPerPass)}</a>. OpenRouter reported no cached input in the first run and {(100 * cached / inputs).toFixed(1)}% cached input in the second. A workload with fresh files may see a different price.</p>
-      <p>These are fresh attempts on identical inputs. Sampling, caching and service load can vary between runs. With one observation per task at each limit, we cannot isolate the effect of the token limit. <a href="/completion#limits">Compare both runs</a>.</p>
-      <h2>Where did models struggle at 32,768 tokens?</h2>
-      <p>{hardest.passed} of {extendedRows.length} models completed the <a href={"/tasks/"+hardest.id}>{hardest.title}</a> task. Across all {attempts.length} attempts, {attempts.filter(c=>c.passed).length} files passed and {attempts.filter(c=>c.finish==="length").length} responses reached the requested limit. The remaining files missed at least one mandatory check.</p>
-      <div class="difficulty">
-        <div class="line"><span>Task</span><span>Passed</span><span>Cut off</span></div>
-        {difficulty.map(t=><div class="line"><a href={"/tasks/"+t.id}>{t.title}</a><span>{t.passed}/{extendedRows.length}</span><span>{t.cutoffs}</span></div>)}
-      </div>
-      <p><a href="/completion#api-evidence">Inspect individual attempts</a> · <a href="/extended.csv" download>CSV</a> · <a href="/extended.png" download>Download chart</a> · <a href="/completion#api-method">Protocol</a></p>
-    </section>
-    <LimitStudy/>
-    <section class="evidence">
-      <h2>Separate Codex CLI pilot · {pilotDate}</h2>
-      <p>We also ran the same tasks through the Codex CLI subscription. Client settings differ, so these results have their own ranks. Compare the number of checks passed with the number of whole files accepted.</p>
-      <div class="legend"><span><i></i>Required checks passed</span><span><i></i>Tasks completed</span></div>
-      {stats.map(row=><div class="row">
-        <a href="/completion#cli">{row.name}</a>
-        <div>
-          <div class="measure"><b style={`width:${100*row.met/row.total}%`}></b><span>{row.met}/{row.total} checks</span></div>
-          <div class="measure"><b style={`width:${100*row.rate}%`}></b><span>{row.passed}/{pilotTasks.length} tasks</span></div>
-        </div>
-      </div>)}
-      <nav><a href="/completion#cli">Inspect all {singlePilot.attempts.length} attempts →</a><a href="/completion.csv" download><Icon name="download"/> CSV</a></nav>
-    </section>
-    <section class="body">
-      <h2>Two models tied in the CLI pilot</h2>
-      <p>GPT-6.3 Astra and GPT-6.2 Sol completed all eight tasks. Their median times were {stats[0].median.toFixed(1)} and {stats[1].median.toFixed(1)} seconds. These are local timings including startup. We ran up to three requests at once, so timing differences can reflect load.</p>
-      <p>All three models passed {all} task, the <a href="/tasks/job-posting-from-notes">job posting</a>. GPT-6 Luna missed at least one requirement on each of the seven CSV files. One writing task gives little evidence about writing ability more broadly.</p>
-      <h2>Where partial success breaks down</h2>
-      <p>Consider the <a href="/tasks/chargeback-tracker">chargeback tracker</a>. A business needs to know when to submit evidence for a dispute. The file has to include the right cases and get their deadlines right.</p>
-      <div class="example">
-        {stats.map(r=><div><span>{r.name}</span><strong>{r.cells[chargeback].met}/{r.cells[chargeback].required} checks</strong><span class:list={{miss:!r.cells[chargeback].passed}}>{r.cells[chargeback].passed?"Complete":"Incomplete"}</span></div>)}
-      </div>
-      <p>GPT-6 Luna missed the evidence deadline check. Reporting only its fraction of successful checks would hide the consequence of that error. Our rankings count complete files.</p>
-      <h2>What this pilot measures</h2>
-      <p>We selected eight public tasks that fit in a text prompt and require a single file. The <a href="/completion#method">pilot protocol</a> uses the same inputs and frozen grader for each model. A single task changes a score by 12.5 percentage points. With both leading models at the ceiling, this study cannot separate them on completion.</p>
-      <p>We measured accounting, inventory, sales and HR tasks. Procurement, manufacturing and finance need further trials. The larger <a href="/#compare">September studies</a> used tools and repeated attempts. Their scores stay separate. Our subscription provided no per-task charge.</p>
-      <h2 id="coverage">Pilot model coverage</h2>
-      <p>We repeated the <a href="/completion/8192">original {frontierRows.length}-model study</a> for a subset of {extendedRows.length} models at the higher limit. The two rankings cover different groups. Read the <a href={note+"direct-routes.md"}>cross-provider evaluation protocol</a> for task selection and cost controls.</p>
-      <div class="plan">
-        <h3>OpenRouter · 32,768 tokens · {extendedRows.length} models</h3>
-        <ul>{extendedRows.map(r=><li><a href={"/completion#extended-"+r.cell}>{r.name}</a></li>)}</ul>
-        <h3>OpenRouter · 8,192 tokens · {frontierRows.length} models</h3>
-        <ul>{frontierRows.map(r=><li><a href={"/completion/8192#api-"+r.cell}>{r.name}</a></li>)}</ul>
-        <h3>Codex CLI · {pilotRows.length}</h3>
-        <ul>{pilotRows.map(r=><li><a href="/completion#cli">{r.name}</a></li>)}</ul>
-      </div>
-      <h2>Study materials</h2>
-      <ul>
-        <li>32,768 tokens · <a href="/extended.json" download>Study records</a> · <a href="/extended.csv" download>CSV</a> · <a href="/extended.png" download>Chart</a></li>
-        <li>8,192 tokens · <a href="/frontier.json" download>Study records</a> · <a href="/frontier.csv" download>CSV</a> · <a href="/frontier.png" download>Chart</a></li>
-        <li><a href={note+"completion-study.md"}>Codex CLI research note</a> and <a href="/completion.json" download>public attempt ledger</a></li>
-        <li><a href="/reproduce#direct-pilot">Verification instructions</a> and <a href="/audit">evidence audit</a></li>
-        <li><a href="/paper">September paper</a> and <a href="/analysis">repeatability findings</a></li>
-        <li><a href="/roadmap">Research roadmap</a></li>
-      </ul>
-    </section>
+<Base title="AI research on task completion, speed and cost" {description} path="/research" previewPath="/study-104-preview.png">
+  <article>
+    <p class="meta">Business Bench research · {studyDate}</p>
+    <h1>Which models finish the work?</h1>
+    <p class="lede">We gave {rows.length} models the same {taskCount} file tasks. {leader.name} completed the most, passing {leader.passed}. {fastest.name} finished {fastest.passed} and had the fastest median response at {fastest.median.toFixed(1)} seconds.</p>
+    <nav class="article-links" aria-label="Results and data"><a href="/completion/104">Interactive rankings →</a><a href="/results">Results by process</a><a href="/study-104.csv" download>Attempt data (CSV)</a></nav>
+    <a class="graphic" href="/study-104.png" download>
+      <img src="/study-104.png" srcset={studyChartSrcset}
+        sizes="(max-width: 1000px) 96vw, 960px" width="3480" height="2540"
+        alt="Download the chart comparing task completion and cost per pass for seven AI models." />
+    </a>
+    <h2>What does a successful task cost?</h2>
+    <p>{cheapest.name} had the lowest cost per pass at {money(cheapest.costPerPass)}, completing {cheapest.passed} tasks. {leader.name} cost {money(leader.costPerPass)} per pass. Both figures include spending on failed attempts. <a href="/pricing">Compare measured costs</a> or <a href="/cost-calculator">estimate a budget</a>.</p>
+    <h2>Where did the models disagree?</h2>
+    <p>Astra produced a passing mileage reimbursement file in 16 seconds. Neon reached its token limit. On a Shopify product import, Neon passed all ten checks and Astra passed eight. <a href="/vs/gemini-4-neon-vs-gpt-6-3-astra">Compare Gemini 4 Neon and GPT-6.3 Astra task by task →</a></p>
+    <p>Two other models tied on total passes but failed different tasks. <a href="/analysis">See what an overall score can hide</a>.</p>
+    <h2>How to check the findings</h2>
+    <p>Each model could reply once per task without tools. The study cannot tell us whether the same model would succeed again with fresh records.</p>
+    <nav class="article-links" aria-label="Study documentation"><a href="/paper">Technical report</a><a href="/methods">Methods</a><a href="/audit">Audit</a><a href="/reproduce#study-104">Recalculate results</a><a href="/roadmap">Research roadmap</a></nav>
   </article>
 </Base>
 <style>
-  .top>div:first-child { flex:1 1 74%; }
-  .study { max-width:1000px; margin:auto; padding:38px 0 0; }
-  .date { color:#5b37b7; font-size:13px; font-weight:600; }
-  h1,h2 { border:0; padding:0; margin:0; font-weight:500; letter-spacing:-.04em; }
-  h1 { margin:8px 0 0; font-size:clamp(36px,4.5vw,56px); line-height:1.12; }
-  h2 { font:500 clamp(24px,3vw,31px)/1.2 var(--serif); }
-  .top,nav,.legend,.legend span,nav a { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
-  .top,nav { justify-content:space-between; gap:15px; }
-  .lead { font-size:18px; color:var(--ink-2); margin:14px 0 26px; max-width:840px; }
-  .graphic img { display:block; width:100%; height:auto; border-radius:10px; border:1px solid var(--line); }
-  .difficulty { margin-block:18px; font-size:14px; }
-  .line { display:grid; grid-template-columns:1fr 64px 64px; column-gap:12px; padding:10px 0; border-bottom:1px solid var(--line); }
-  .line:first-child { font-weight:600; color:var(--ink-2); }
-  .line span:not(:first-child) { text-align:right; }
-  .evidence { margin-top:34px; padding:26px; border:1px solid var(--line); border-radius:12px; }
-  .evidence p { font-size:14px; color:var(--ink-2); margin:8px 0 14px; }
-  .legend { gap:5px 20px; color:var(--ink-2); font-size:13px; margin-bottom:14px; }
-  i { width:12px; height:12px; border-radius:2px; }
-  i,b { background:#899bb7; }
-  span+span i,.measure+.measure b { background:#6341c9; }
-  .row { display:grid; align-items:center; grid-template-columns:166px 1fr; border-top:1px solid var(--line); padding:14px 0; }
-  .row a { color:inherit; font-weight:600; }
-  .measure { position:relative; padding-right:110px; font-size:13px; display:flex; align-items:center; }
-  .measure+.measure { margin-top:5px; }
-  .measure span { position:absolute; right:0; }
-  b { height:20px; border-radius:3px; }
-  nav { font-size:14px; font-weight:550; margin-top:12px; }
-  .body { max-width:880px; margin:0 auto; font-size:17px; line-height:1.7; }
-  .body h2 { margin:34px 0 12px; }
-  .example { display:flex; flex-wrap:wrap; gap:10px; }
-  .example div { padding:14px; flex:1 1 154px; border:1px solid var(--line); border-radius:9px; display:grid; gap:4px; font-size:13px; color:var(--ink-2); }
-  .example strong { color:var(--ink); font-size:17px; }
-  .example span:last-child { color:#08705a; }
-  .example .miss:last-child { color:#a13e24; }
-  .plan { padding:18px; background:#f5f7fb; border-radius:10px; }
-  .plan h3 { font:600 15px var(--sans); margin:0; }
-  .plan ul { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); list-style:none; gap:3px 12px; font-size:14px; padding:0; }
-  @media(max-width:630px) {
-    .study { padding-top:22px; }
-    .lead,.body { font-size:15px; }
-    .evidence { padding:15px; }
-    .row { grid-template-columns:1fr; gap:8px; }
-    .measure { padding-right:90px; font-size:12px; }
-  }
+  article {max-width:960px;margin:0 auto}
+  .graphic,.graphic img {display:block;width:100%;height:auto}
+  .graphic {margin:24px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  article p {max-width:760px}
 </style>

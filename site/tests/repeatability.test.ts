@@ -1,6 +1,6 @@
 import { test, expect } from "bun:test";
 import { archive, checkRepeats, repetitions } from "../src/lib/repeatability";
-import { GET } from "../src/pages/repeatability.csv";
+import { GET } from "../src/offline/repeatability.csv";
 
 test("September 28 has a complete three-run matrix and two distinct denominators",()=>{
   expect(archive.attempts.length).toBe(1683);

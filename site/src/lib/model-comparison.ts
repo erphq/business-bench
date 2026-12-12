@@ -1,5 +1,6 @@
+import { percent } from "./format-study";
 import { processGroup, processGroups } from "./process-rankings";
-import { SITE, ARMS, CATEGORIES, PROCESS_PILOT, RELEASE, attempts, deskCampaign, deskCampaignLabels, deskTasks, processCampaign, provenance, type Attempt } from "./data";
+import { SITE, ARMS, CATEGORIES, PROCESS_PILOT, RELEASE, attempts, deskCampaign, deskCampaignLabels, deskTasks, processCampaign, provenance, type Attempt } from "./archive-data";
 
 export const groups = [
   { id: "all", label: "All file tasks" },
@@ -54,7 +55,7 @@ export function comparison(group: string) {
     href: group === "all" ? "/tasks#desk" : "#included-tasks" };
 }
 
-export const percent = (rate: number) => (rate * 100).toFixed(1) + "%";
+export { percent };
 export const dateLabel = (date: string) => new Date(date).toLocaleDateString("en-GB", {
   day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
 });

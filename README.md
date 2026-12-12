@@ -1,52 +1,19 @@
 # Business Bench
 
-A benchmark of configured AI systems delivering business work. Desk and process tasks use generated inputs, planted truth, and executable acceptance checks; a passing attempt satisfies every required check. Build tasks require explicit application acceptance testing. These verdicts establish the declared contract, not every property a business user might need.
+Business Bench measures how often models complete business tasks, how long they take and how much each success costs. A file task passes only when the answer satisfies every required check.
 
-[businessbench.org](https://businessbench.org) · [paper](https://businessbench.org/paper) · [desk results](https://businessbench.org/results) · [findings](https://businessbench.org/analysis) · [process track](https://businessbench.org/process) · [self-audit](https://businessbench.org/audit)
+[Leaderboard](https://businessbench.org/) · [Results](https://businessbench.org/results) · [Technical report](https://businessbench.org/paper) · [Methods](https://businessbench.org/methods) · [Audit](https://businessbench.org/audit)
 
-[Leaderboard specification](docs/leaderboards.md) · [Evaluation workflow](docs/desk-matrix.md) · [Progress and coverage](STATUS.md#leaderboard-progress)
+## Model performance across business processes
 
-**11 December 2026 · [Frontier model task completion](https://businessbench.org/completion)**
+On 11 December 2026, seven models each attempted the same 104 file tasks once without tools. All 728 attempts contribute to time and spend, including failures. Cost per pass divides a model’s total reported charges by its successful tasks. The study measured single responses and cannot establish repeatability.
 
-We measured task completion, median time and cost per successful file for 23 models on eight public tasks. GPT-6.3 Astra, Claude Sonnet 5.5 and Grok 4.7 each completed 8/8 at the primary limit. The [research](https://businessbench.org/research) compares two token limits. The [protocol](docs/direct-routes.md) documents provider checks, unfinished answers, charges and reproduction. Download the [rankings](https://businessbench.org/frontier.png), [attempt data](https://businessbench.org/frontier.csv) or [two-limit chart](https://businessbench.org/limits.png).
+- [Study plan and code](studies/text104/README.md) · [Measured attempts](site/src/data/study104.json) · [Recalculate the results](https://businessbench.org/reproduce)
+- [Publication rules](docs/leaderboards.md) · [Progress and coverage](STATUS.md#leaderboard-progress)
 
-**Separate [Codex CLI pilot](https://businessbench.org/completion#cli)**
+## Task library
 
-GPT-6.3 Astra and GPT-6.2 Sol each completed 8 of 8 selected tasks. GPT-6 Luna completed 1 of 8. Each model had one attempt per task without tools. The subscription did not itemize task costs. [Study and verification](docs/completion-study.md) · [Business Bench research](https://businessbench.org/research)
-
-**Three tracks**
-
-- **Desk**, 187 tasks. The agent turns a folder of business files and a short request into deliverables, graded on identifier sets, keyed values, recalculated workbooks and sentence-level text rules. *Complete two-system comparison, 1,122 attempts, and a later three-system comparison, 1,683 attempts, three repetitions each.*
-- **Build**, 20 applications. The agent builds an internal application from a requirement and seed data, then makes three changes; a tester works a 14-item enterprise baseline and an application checklist. *Tasks released, no scores published.*
-- **Process**, 9 implemented tasks. The agent holds a role in bb-erp and works over several business dates. Checks inspect ERP state, the audit log, control-account ties and requested notes. *The provisional campaign scored six pilot tasks. Three more tasks have no published results.*
-
-**Desk comparison**, release `complete-desk-comparison-2026-09-16`, frozen `conservative-v7` scorer:
-
-| System | Passed | Rate |
-|---|---:|---:|
-| Proto + DeepSeek V4.1 Flash | 507 / 561 | 90.4% |
-| Codex + GPT-5.6-sol | 473 / 561 | 84.3% |
-
-The paired task-bootstrap difference is +6.06 points (descriptive 95% interval +1.25 to +11.05). It resamples task identifiers with their three repetitions, and does not account for related families, scorer selection, or development exposure. The two systems differ in model, harness and run dates. ERP.AI publishes the benchmark and develops Proto; the [self-audit](https://businessbench.org/audit) discloses that conflict and retrospective scoring changes.
-
-**Desk comparison, 28 September 2026**, label `complete-desk-comparison-2026-09-28`: every desk task three times per system under the same frozen scorer (1,683 attempts). It is a separate campaign, not pooled with the release above.
-
-| System | Passed | Rate |
-|---|---:|---:|
-| Proto + DeepSeek V4.1 Flash (DeepSeek API) | 502 / 561 | 89.5% |
-| Proto + gpt-6-sol | 495 / 561 | 88.2% |
-| Codex + gpt-6-sol | 487 / 561 | 86.8% |
-
-Proto and Codex on gpt-6-sol used the same model, reasoning level (high), subscription account and host. Their paired difference is +1.4 points (descriptive 95% interval −1.8 to +4.8). The tasks are public and were used in Proto's development; task times were measured under different loads. [Conditions and data](results/desk/complete-desk-comparison-2026-09-28/).
-
-**Process pilot campaign**, label `pilot-process-2026-09-27`: both harnesses on gpt-5.6-sol through a ChatGPT subscription, each of six fixed seed-0 scenarios run five times (60 attempts total).
-
-| System | Passed | Median time per attempt | Input tokens (cached) |
-|---|---:|---:|---:|
-| Proto CLI 0.2.119 | 30 / 30 | 290 s | 38.8M (47%) |
-| Codex CLI 0.158.0-alpha.2.1 | 30 / 30 | 164 s | 22.7M (89%) |
-
-It ran in local mode, before practitioner review. Identical 30/30 acceptance does not establish equivalence, held-out generalization, or operational readiness; timing and token totals describe this pilot's conditions. [Conditions and data](https://businessbench.org/process#campaign).
+The [library](https://businessbench.org/tasks) contains 187 file tasks, 20 app-building tasks and nine ERP workflows. The study used the 104 file tasks with readable inputs and named text outputs. Application tests and ERP state checks address separate questions. The [case library](https://businessbench.org/cases) lists synthetic inputs for future evaluations.
 
 This is the benchmark repository. It does not contain the Proto application, private runtime binaries, credentials or tuning experiments. Public templates are exposed. Re-rolling a generator seed tests a new instance of a known template; it does not by itself establish resistance to contamination or performance on unseen work.
 
@@ -59,17 +26,14 @@ This is the benchmark repository. It does not contain the Proto application, pri
 | `bench/` | Runners, graders, validators and result exporters |
 | `harnesses/` | One adapter script per evaluated cell, and the [adapter contract](harnesses/contract.md) |
 | `scoring/frozen-v7` | The frozen desk scorer |
-| `results/latest`, `results/desk`, `results/process` | Published result ledgers: the desk release, later desk campaigns and process campaigns |
+| `studies/text104`, `site/src/data/study104.json` | Current study protocol, evaluation scripts and attempt records |
+| `results/latest`, `results/desk`, `results/process` | Prior agent experiments retained for reproducibility |
 | `site/` | businessbench.org, built from this repository |
 | `docs/`, `paper/` | Paper sources, the v2 specification and the process-track specification |
 
-For the shortest path from a claim to its evidence, see [reproducibility and evidence](docs/reproducibility.md). [STATUS.md](STATUS.md) separates published results, implemented components, and planned studies; [GOALS.md](GOALS.md) records the research priorities.
+## Read the report and specifications
 
-## Read the paper and specification
-
-- [Paper](https://businessbench.org/paper) ([Markdown](SPEC.md), [PDF](docs/business-harness-bench-spec.pdf))
-- [Desk results and limitations](results/latest/README.md): [summary](results/latest/summary.json), [attempt ledger](results/latest/attempts.jsonl), [provenance](results/latest/provenance.json)
-- [Desk comparison, 28 September 2026](results/desk/complete-desk-comparison-2026-09-28/README.md): [summary](results/desk/complete-desk-comparison-2026-09-28/summary.json), [attempt ledger](results/desk/complete-desk-comparison-2026-09-28/attempts.jsonl), [provenance](results/desk/complete-desk-comparison-2026-09-28/provenance.json)
+- [Current technical report](https://businessbench.org/paper) and [study documentation](studies/text104/README.md)
 - [Process track specification](docs/process/README.md), [the ERP](docs/process/environment.md) and [the tasks](docs/process/tasks.md)
 - [v2 specification](docs/v2/README.md)
 - [Release verification and fixture notices](docs/validation.md)
@@ -201,6 +165,8 @@ Before a paid campaign, declare its exact task list, seed, repetitions and cells
 
 ## Results and reproducibility
 
+See the [104-task study](studies/text104/README.md) for the current results. The commands below apply to the separate agent experiments.
+
 `results/latest/` holds the desk release, `results/desk/` later desk campaigns and `results/process/` the published process campaigns; other runs stay ignored. Recompute them with `python bench/export_campaign.py --verify`, `python bench/export_desk_campaign.py --verify` and `python bench/export_process_campaign.py --verify`; these check the complete matrix and the arithmetic, **not the original artifacts' correctness**. The release ledger keeps per-check verdicts, original result hashes, resource records, and execution status, without private paths or logs.
 
 The release includes the exact [frozen scorer](scoring/frozen-v7/scorer.py) and its fingerprinted task definitions. Run `python scoring/frozen-v7/scorer.py TASK_ID WORKSPACE` with native recalculation configured to score an output workspace. The standard runner's original-grade field and this frozen verdict are distinct; retain both. The verifier checks the full frozen package fingerprint as well as result arithmetic. The original result and receipt hashes were checked against the server records for every exported attempt.
@@ -209,7 +175,7 @@ For a new official campaign, freeze the repository commit, task manifest, agent 
 
 The optional `bench/audit.py` can prepare a reviewer bundle with `--dry-run`; without that option it sends task and run content to the configured model provider. Use only synthetic/authorized data. This model-assisted review is not independent practitioner adjudication and never changes the primary acceptance definition. `regrade.py` and `recost.py` can change local run records; use them only on a copy, never on a released snapshot. Desk/build raw attempt directories can retain authenticated homes, and all raw workspaces and traces require review before sharing; public exporters publish allowlisted records rather than those directories.
 
-## Rebuild the PDF
+## Rebuild the original agent study PDF
 
 ```bash
 python docs/build_latex.py
@@ -219,7 +185,7 @@ The paper is compiled with **XeLaTeX**, using native booktabs tables, PGFPlots f
 
 ## Site
 
-The public site under `site/` is generated from this repository: task metadata via `python3 site/scripts/export_tasks.py`, results from `results/latest/`, `results/desk/` and `results/process/`, the process-track pages from `tasks/process/` and `docs/process/`, and the paper from `SPEC.md`. Build with `cd site && bun install && bun run build`; deploy with `bunx wrangler deploy` (Cloudflare account access required). The `Site` workflow checks the export is fresh, runs the site tests, and builds on every push.
+The public site uses the verified 104-task study for every scored result. To build and verify it, run the checks in the [publication specification](docs/leaderboards.md#release-checks).
 
 Submit `https://businessbench.org/sitemap-index.xml` in Google Search Console's Sitemaps report. Astro regenerates its child sitemaps on every build; `robots.txt` advertises the index and `/sitemap.xml` redirects to it. Only canonical, indexable pages belong in the sitemap. Modification dates are omitted until meaningful changes can be tracked per page. `bun run verify` checks sitemap coverage against every built HTML page, alongside canonical URLs, unique titles and descriptions, social metadata and the 404 page's `noindex` directive.
 

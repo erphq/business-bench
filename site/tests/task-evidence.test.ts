@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { recordedChecks, sameCheckSchema } from "../src/lib/task-evidence";
-import { attempts, deskTasks } from "../src/lib/data";
+import { attempts, deskTasks } from "../src/lib/archive-data";
 
 test("missing historical checks are not displayed as zero failures out of all attempts", () => {
   const check = { name: "balance", type: "values", required: true };

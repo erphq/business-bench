@@ -2,21 +2,33 @@
 import Base from "@/layouts/Base.astro";
 import Icon from "@/components/Icon.astro";
 import { templates, samples, cases, domains, coverage } from "@/lib/case-library";
+import { deskTasks, SITE } from "@/lib/data";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 const pageSize = 20;
 const files = cases.reduce((n,c) => n + c[2], 0);
 const checks = cases.reduce((n,c) => n + c[3], 0);
 const path = "/cases";
-const description = `Browse ${fmt(cases.length)} synthetic evaluation cases across ${domains.length} business functions. Download the case index or try a separate example for each process.`;
+const description = `Browse ${fmt(cases.length)} synthetic cases for AI evaluation across ${templates.length} business workflows. Download the case index or try a sample for each of ${domains.length} business functions.`;
+const publicTasks = new Map(deskTasks().map(task => [task.id, task.title]));
+const jsonld = [{
+  "@context": "https://schema.org", "@type": "Dataset",
+  name: "Business Bench evaluation case index", url: SITE + path,
+  description: `Index of ${fmt(cases.length)} synthetic evaluation cases across ${templates.length} business workflows, with input file and required check counts. The evaluation files and answers are private.`,
+  creator: { "@type": "Organization", name: "Business Bench", url: SITE + "/" },
+  isAccessibleForFree: true,
+  variableMeasured: ["Input file count", "Required check count"],
+  distribution: [{ "@type": "DataDownload", contentUrl: SITE + "/case-index.csv", encodingFormat: "text/csv" }],
+}];
 const browserData = JSON.stringify({ templates, cases, pageSize }).replaceAll("<", "\\u003c");
 ---
-<Base title="Business process case library" {description} {path} crumbs={[{ name: "Tasks", path: "/tasks" }, { name: "Case library", path }]}>
+<Base title="AI evaluation case library for business workflows" {description} {path} {jsonld} crumbs={[{ name: "Tasks", path: "/tasks" }, { name: "Case library", path }]}>
   <nav slot="contents" class="toc" aria-label="On this page">
     <span class="toc-h">On this page</span>
     <a href="#cases">Case index</a>
     <a href="#samples">Try a case</a>
     <a href="#coverage">Coverage by process</a>
+    <a href="#workflows">Browse workflows</a>
   </nav>
   <div class="catalogue nums" data-case-catalogue>
     <header>
@@ -28,6 +40,7 @@ const browserData = JSON.stringify({ templates, cases, pageSize }).replaceAll("<
         <a class="action primary" href="/case-index.csv" download="business-bench-case-index.csv"><Icon name="download" /> Download index <span>CSV</span></a>
         <a class="action" href="#samples">Try a sample ↓</a>
         <a href="#coverage">Coverage by process ↓</a>
+        <a href="#workflows">Browse workflows ↓</a>
       </nav>
     </header>
 
@@ -123,6 +136,23 @@ const browserData = JSON.stringify({ templates, cases, pageSize }).replaceAll("<
         </table>
       </div>
       <p>The evaluation set contains <strong>{fmt(files)} input files</strong> and <strong>{fmt(checks)} mandatory checks</strong>. We tested every case with a reference answer, a blank workspace and another case’s answer from the same workflow. Only the reference answers passed. External review by business specialists is still pending.</p>
+    </section>
+    <section id="workflows" aria-labelledby="workflow-title">
+      <h2 id="workflow-title">Workflows by business function</h2>
+      <p>Each count shows how many evaluation cases use that workflow. Linked titles open a related public task with its own input files and checks.</p>
+      {coverage.map(group => (
+        <details>
+          <summary>{group.domain} · {group.templates} workflows</summary>
+          <ul>
+            {templates.filter(t => t.domain === group.domain).map(t => (
+              <li>
+                {publicTasks.get(t.id) === t.title ? <a href={`/tasks/${t.id}`}>{t.title}</a> : <span>{t.title}</span>}
+                <span>{t.count} cases</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ))}
     </section>
   </div>
   <script id="case-data" type="application/json" is:inline set:html={browserData}></script>
@@ -274,6 +304,11 @@ const browserData = JSON.stringify({ templates, cases, pageSize }).replaceAll("<
   p { color:var(--quiet); margin:12px 0 16px; max-width:850px; }
   header p { font-size:16px; }
   .case-status { font-size:14px; margin:-4px 0 18px; }
+  #workflows details { border-top:1px solid var(--rule); }
+  #workflows summary { padding:12px 0; font-weight:600; cursor:pointer; }
+  #workflows ul { padding:0; }
+  #workflows li { display:flex; justify-content:space-between; gap:16px; margin:0; padding:7px 0; font-size:14px; }
+  #workflows li span:last-child { color:var(--quiet); white-space:nowrap; }
   button, .action, input, select { font:inherit; color:inherit; background:white; border:1px solid #d5dce7; border-radius:7px; }
   button, select, .action { cursor:pointer; }
   .action, button, .case-links { font-size:13px; font-weight:550; }

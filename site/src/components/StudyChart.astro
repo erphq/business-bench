@@ -1,5 +1,6 @@
 ---
 import {studyRows, studyDate} from "@/lib/study104";
+import {studyChartSrcset} from "@/lib/study-chart";
 import {neonAstraPath} from "@/lib/neon-astra";
 import study from "@/data/study104-display.json";
 import Icon from "@/components/Icon.astro";
@@ -36,18 +37,26 @@ const leader=points[0],fastest=points.reduce((a,b)=>a.time<b.time?a:b);
     </div>
     <p class="guide">Higher means more tasks completed. Costs increase from left to right.</p>
   </div>
-  <a data-fallback href="/study-104.png"><img src="/study-104.png" width="3480" height="2540" alt={study.title+". Completion rate and cost per pass on 104 file tasks. See the rankings below."}/></a>
+  <div data-fallback>
+    <noscript>
+      <a href="/study-104.png">
+        <img src="/study-104.png" srcset={studyChartSrcset} sizes="(max-width: 1328px) 96vw, 1256px"
+          width="3480" height="2540" alt={study.title+". Completion rate and cost per pass on 104 file tasks. See the rankings below."}/>
+      </a>
+    </noscript>
+  </div>
   <div class="interactive" hidden>
     <div class="axes"><strong>Tasks passed ↑</strong><span data-best>↖ Lower cost · More passes</span></div>
     <div class="field" role="group" aria-label="Select a model to see its results">
       <svg aria-hidden="true"></svg>
-      {points.map(d=><button data-point={d.id} type="button" aria-label={d.name+", "+d.n+" of "+tasks+" passed"} aria-pressed="false">
+      {points.map(d=><button data-point={d.id} type="button" aria-pressed="false">
         <i></i><span class="label"><b>{d.name}</b><span class="score"></span></span>
+        <span class="sr">{d.n} of {tasks} passed</span>
       </button>)}
     </div>
     <div class="axis-title">Cost per pass (US cents) →</div>
     <div class="detail">
-      <a class="selected-model" href="/completion/104#study-evidence"></a>
+      <a class="selected-model" href={"/completion/104#model-"+leader.id}>{leader.name} →</a>
       <div><span>Tasks passed</span><b data-passes></b></div>
       <div><span>Cost per pass</span><b data-price></b></div>
       <div><span>Median time</span><b data-speed></b></div>
@@ -63,6 +72,11 @@ const leader=points[0],fastest=points.reduce((a,b)=>a.time<b.time?a:b);
 <style>
   #chart{padding:30px 0 22px;border-bottom:1px solid var(--line);scroll-margin-top:12px;--accent:#6138c6;--sub:#505e74}
   [hidden]{display:none!important}
+  /* Reserve the plot and controls before the chart module runs. */
+  @media (scripting: enabled) {
+    .interactive[hidden]{display:block!important;visibility:hidden}
+    .switch[hidden],.plot-links button[hidden]{display:flex!important;visibility:hidden}
+  }
   .headline,.plot-links,.plot-links a,.plot-links button,.settings,.switch,.axes,.detail,.caption{display:flex;align-items:center;gap:10px}
   .headline,.settings,.axes,.caption{justify-content:space-between;flex-wrap:wrap}
   .kicker{font-size:13px;font-weight:610;color:var(--accent);text-wrap:balance}

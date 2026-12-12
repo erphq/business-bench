@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { ARMS, DESK_CAMPAIGN, RELEASE, REPS, deskCampaign, deskTasks, matrix } from "../src/lib/data";
+import { ARMS, DESK_CAMPAIGN, RELEASE, REPS, deskCampaign, deskTasks, matrix } from "../src/lib/archive-data";
 import { comparison, groups } from "../src/lib/model-comparison";
 import { processGroup, processGroups } from "../src/lib/process-rankings";
 

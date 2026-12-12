@@ -1,4 +1,4 @@
-import { DESK_CAMPAIGN, deskCampaign, SITE } from "./data";
+import { DESK_CAMPAIGN, deskCampaign, SITE } from "./archive-data";
 import { processGroups } from "./process-rankings";
 import { rates, checked, type Rate } from "./pricing";
 

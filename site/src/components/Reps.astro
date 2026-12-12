@@ -1,5 +1,5 @@
 ---
-import type { Attempt } from "@/lib/data";
+import type { Attempt } from "@/lib/archive-data";
 interface Props { runs: Attempt[]; raw?: boolean }
 const { runs, raw = false } = Astro.props;
 const verdict = (r: Attempt) => (raw ? r.raw_passed : r.passed);

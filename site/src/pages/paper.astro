@@ -1,40 +1,47 @@
 ---
 import Base from "@/layouts/Base.astro";
-import { extendedRows, frontierRows } from "@/lib/frontier";
-import { readRepoFile, REPO, SITE, ORG, AUTHORS } from "@/lib/data";
-import { renderMarkdown } from "@/lib/markdown";
-import PaperFigure from "@/components/PaperFigure.astro";
-import "katex/dist/katex.min.css";
-const { html, toc } = renderMarkdown(readRepoFile("SPEC.md"), { stripFirstH1: true, linkBase: `${REPO}/blob/main/`, math: true });
-const sections = html.split("<!-- headline-figure -->");
-if (sections.length !== 2) throw new Error("The paper must contain exactly one headline-figure marker.");
-const desc = "Read the September 2026 Business Bench paper on agent evaluation, with links to the later 104-task model study and the separate evaluation case library.";
+import { studyRows as rows, studyDate, taskCount } from "@/lib/study104";
+import { ORG, SITE } from "@/lib/data";
+import { money } from "@/lib/format-study";
+const [first,second] = rows;
+const only = first.attempts.filter((a,i)=>a.passed && !second.attempts[i].passed).length;
+const shared = first.passed-only;
+const attempts = rows.flatMap(r=>r.attempts);
+const title = "Single-response completion of business file tasks";
+const description = "A technical report on 728 model responses to 104 business requests, with completion, response time, cost, grading limitations and data availability.";
+const jsonld = [{
+  "@context":"https://schema.org","@type":"TechArticle",headline:title,description,
+  url:SITE+"/paper",datePublished:"2026-12-11", mainEntityOfPage:SITE+"/paper",
+  image:SITE+"/study-104.png", isBasedOn:SITE+"/completion/104", isAccessibleForFree:true,
+  author:{"@type":"Organization",name:"Business Bench",url:SITE+"/"},
+  publisher:{"@type":"Organization",name:ORG.name,url:ORG.url},
+}];
 ---
-<Base title="Research Paper: Evaluating AI Agents on Business Work" description={desc} path="/paper" ogType="article" jsonld={[{
-  "@context": "https://schema.org", "@type": "ScholarlyArticle", headline: "Business Bench: Evaluating Agents on Business Deliverables",
-  author: AUTHORS.map((a) => ({ "@type": "Person", name: a })), publisher: { "@type": "Organization", name: ORG.name, url: ORG.url },
-  datePublished: "2026-09", dateModified: "2026-09-27", url: SITE + "/paper", isAccessibleForFree: true, license: `${REPO}/blob/main/LICENSE`,
-  about: ["AI agents", "benchmarks", "evaluation", "business work"],
-}]}>
-  <p class="meta"><a href="/research">Research</a><span class="sep">·</span>Historical paper revised 27 September 2026</p>
-  <h1>Business Bench: Evaluating Agents on Business Deliverables</h1>
-  <p class="muted" style="margin-top:8px">Somesh Misra, Somnath Misra, Shashank Dixit · ERP AI Research · September 2026</p>
-  <p class="lede">This archived paper reports the <a href="/results#historical">16 September 2026 agent comparison</a>. It predates the <a href="/#latest">28 September repeatability study</a> and the <a href="/completion/104">December comparison of seven models on 104 tasks</a>.</p>
-  <p>Later work includes the <a href="/completion#cli">Codex CLI pilot</a> and eight-task runs with <a href="/completion">{extendedRows.length} models at 32,768 tokens</a> and <a href="/completion/8192">{frontierRows.length} at 8,192</a>. The separate <a href="/cases">evaluation case library</a> has no model scores yet.</p>
-  <div class="article-links">
-    <a href={`${REPO}/blob/main/docs/business-harness-bench-spec.pdf`} rel="noopener">PDF</a>
-    <a href={`${REPO}/blob/main/SPEC.md`} rel="noopener">Markdown source</a>
-  </div>
-  <nav slot="contents" class="toc" aria-label="On this page"><span class="toc-h">On this page</span>{toc.map((t) => <a href={`#${t.id}`} class={`d${t.depth}`}>{t.text}</a>)}</nav>
-  <article class="prose paper-body">
-    <Fragment set:html={sections[0]} />
-    <PaperFigure />
-    <Fragment set:html={sections[1]} />
-  </article>
+<Base {title} {description} path="/paper" {jsonld} ogType="article" previewPath="/study-104-preview.png">
+  <Fragment slot="head">
+    <meta name="citation_title" content={title} />
+    <meta name="citation_author" content={jsonld[0].author.name} />
+    <meta name="citation_publication_date" content={jsonld[0].datePublished.replaceAll("-", "/")} />
+    <meta name="citation_technical_report_institution" content={ORG.name} />
+  </Fragment>
+  <p class="meta">Business Bench · Technical report · {studyDate}</p>
+  <h1>{title}</h1>
+  <h2>Abstract</h2>
+  <p class="lede">We evaluated {rows.length} models on {taskCount} business requests with a single response per request. {first.name} completed the most tasks ({first.passed}). {second.name} completed {second.passed} at a lower cost per pass and with a shorter median response time.</p>
+  <h2>Study design</h2>
+  <p>We selected tasks that required named text files and had readable inputs. The same prompts presented 399 source files as text to each model. Models received no tools, and each had a requested limit of 32,768 tokens including reasoning. The study measured responses to supplied records, without access to live business applications.</p>
+  <p>We checked 104 reference answers against 597 mandatory requirements. For each model, a task earned one point if every required file passed every mandatory check. A cutoff or an invalid file format earned zero. We included all requests in median time and divided the sum of reported API charges by the number of successful tasks.</p>
+  <h2>Results</h2>
+  <p>Across {attempts.length} attempts, {attempts.filter(a=>a.passed).length} passed. Reported API charges totaled ${attempts.reduce((s,a)=>s+a.reported_usd,0).toFixed(2)}. The table gives descriptive results for this task mix.</p>
+  <div class="tbl-wrap"><table class="tbl">
+    <caption>Each model attempted {taskCount} tasks through OpenRouter. Costs are in US dollars.</caption>
+    <thead><tr><th scope="col">Model</th><th class="n" scope="col">Passed</th><th class="n" scope="col">Rate</th><th class="n" scope="col">Median</th><th class="n" scope="col">Cost per pass</th></tr></thead>
+    <tbody>{rows.map(r=><tr><td>{r.name}</td><td class="n">{r.passed}</td><td class="n">{(r.rate*100).toFixed(1)}%</td><td class="n">{r.median.toFixed(1)} s</td><td class="n">{money(r.costPerPass)}</td></tr>)}</tbody>
+  </table></div>
+  <p>The top two models both completed {shared} tasks. Neon alone passed {only} of their disagreements and Astra alone passed {second.passed-shared}. Neon reached the output limit on both tasks that only Astra completed in this pairing. <a href="/vs/gemini-4-neon-vs-gpt-6-3-astra">Inspect the paired outcomes</a>.</p>
+  <h2>Limits and disclosure</h2>
+  <p>One attempt per model and task cannot establish repeatability. Public tasks may have been seen before. Related tasks can share structure, and task counts vary by business function. A check can miss errors or reject an acceptable wording. We retained the original grades after a <a href="/audit">punctuation sensitivity test</a>.</p>
+  <p>{ORG.name} runs Business Bench and develops the Proto agent. This study requested model responses directly through OpenRouter. It involved no agent tools. The <a href="/cases">evaluation case library</a> contributed no scores.</p>
+  <h2>Data availability</h2>
+  <p>The <a href="/study-104.csv" download>attempt ledger</a> and <a href="/study-104.json" download>usage records</a> support <a href="/reproduce#study-104">independent recalculation</a>. Original model responses remain private, so the published records alone cannot establish that every grading decision was correct.</p>
 </Base>
-
-<style>
-  .paper-body :global(.katex) { font-size: 1.08em; }
-  .paper-body :global(.katex-display) { overflow-x: auto; overflow-y: hidden; padding: 4px 0 8px; margin: 24px 0; }
-  .paper-body :global(.katex-display > .katex) { width: max-content; min-width: 100%; }
-</style>

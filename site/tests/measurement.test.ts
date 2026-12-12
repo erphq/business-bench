@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ARMS, SUMMARY_BY_ID, attempts, findings, contractMetrics, scorerTransitions, scorerDelta, workloadComparison, deskComparison } from "../src/lib/data";
+import { ARMS, SUMMARY_BY_ID, attempts, findings, contractMetrics, scorerTransitions, scorerDelta, workloadComparison, deskComparison } from "../src/lib/archive-data";
 
 const contract = (outcomes: boolean[]) => ({ passed: outcomes.every(Boolean), checks: outcomes.map((passed, index) => ({ name: `check-${index}`, type: "test", required: true, passed })) });
 

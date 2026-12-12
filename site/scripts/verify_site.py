@@ -7,12 +7,16 @@ pages generated from task templates. Run after `bun run build`.
 from collections import Counter
 from check_catalogue import check_catalogue
 from csv import DictReader
+from datetime import date
 from decimal import Decimal
+from math import isclose
+from statistics import median
 from itertools import combinations
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
 import json
+import re
 import sys
 import struct
 from hashlib import sha256
@@ -27,6 +31,9 @@ class Page(HTMLParser):
         self.path = path
         self.ids = []
         self.links = []
+        self.anchors = []
+        self.alternates = []
+        self.structured_data = []
         self.related_tasks = []
         self.input_files = []
         self.h1 = 0
@@ -48,6 +55,10 @@ class Page(HTMLParser):
             self.ids.append(attrs['id'])
         if tag == 'h1':
             self.h1 += 1
+        if tag == 'a' and attrs.get('href'):
+            self.anchors.append(attrs['href'])
+        if tag == 'img' and attrs.get('srcset'):
+            self.links.extend(candidate.strip().split()[0] for candidate in attrs['srcset'].split(',') if candidate.strip())
         if tag == 'a' and 'data-related-task' in attrs:
             self.related_tasks.append(attrs.get('href', ''))
         if tag == 'a' and 'data-input-file' in attrs:
@@ -62,6 +73,8 @@ class Page(HTMLParser):
             self.json_parts = []
         if tag == 'link' and attrs.get('rel') == 'canonical':
             self.canonical.append(attrs.get('href'))
+        if tag == 'link' and attrs.get('rel') == 'alternate':
+            self.alternates.append((attrs.get('type'), attrs.get('href')))
         if tag == 'meta' and attrs.get('name') == 'description':
             self.description.append(attrs.get('content', ''))
         if tag == 'meta':
@@ -85,7 +98,11 @@ class Page(HTMLParser):
             self.in_title = False
         if tag == 'script' and self.in_json:
             try:
-                json.loads(''.join(self.json_parts))
+                data = json.loads(''.join(self.json_parts))
+                if not isinstance(data, dict) or data.get('@context') != 'https://schema.org' or not data.get('@type'):
+                    self.errors.append('missing Schema.org type or context')
+                else:
+                    self.structured_data.append(data)
             except ValueError:
                 self.errors.append('invalid JSON-LD')
             self.in_json = False
@@ -98,6 +115,91 @@ def route(path):
     if name.endswith('/index.html'):
         return '/' + name[:-11]
     return '/' + name.removesuffix('.html')
+
+
+def check_search_metadata(url, page, pages):
+    failures = []
+    by_type = {item['@type']: item for item in page.structured_data}
+    if url == '/' and by_type.get('WebSite', {}).get('url') != SITE + '/':
+        failures.append('missing website identity')
+    if url not in ('/', '/404'):
+        crumbs = by_type.get('BreadcrumbList', {}).get('itemListElement', [])
+        if (len(crumbs) < 2 or crumbs[0].get('item') != SITE + '/' or crumbs[-1].get('item') != SITE + url
+                or any(item.get('@type') != 'ListItem' or item.get('position') != i or not item.get('name')
+                       or item.get('item', '').removeprefix(SITE) not in pages
+                       or not item.get('item', '').startswith(SITE + '/') for i, item in enumerate(crumbs, 1))):
+            failures.append('invalid or missing breadcrumb trail')
+    exports = {
+        '/cases': [('text/csv', SITE + '/case-index.csv')],
+        '/completion/104': [('text/csv', SITE + '/study-104.csv'), ('application/json', SITE + '/study-104.json')],
+    }.get(url, [])
+    if Counter(page.alternates) != Counter(exports):
+        failures.append('alternate links do not match the page exports')
+    if exports:
+        dataset = by_type.get('Dataset', {})
+        files = [(d.get('encodingFormat'), d.get('contentUrl')) for d in dataset.get('distribution', [])
+                 if d.get('@type') == 'DataDownload']
+        if (dataset.get('url') != SITE + url or not dataset.get('name') or not dataset.get('description')
+                or Counter(files) != Counter(exports)
+                or any(href.removeprefix(SITE) not in page.anchors for _, href in exports)):
+            failures.append('dataset metadata does not match the visible downloads')
+    if not page.meta.get('og:image:alt') or page.meta.get('twitter:image:alt') != page.meta.get('og:image:alt'):
+        failures.append('missing or inconsistent social image alt text')
+    return failures
+
+
+def check_study_exports(study):
+    """Recalculate every downloadable slice from the active public ledger."""
+    errors = []
+    rows = study['rows']
+    attempts = rows[0]['attempts']
+    processes = Counter(a['process'].lower() for a in attempts if a['process'])
+    groups = {'all'} | {p for p, n in processes.items() if n > 1} | {a['category'] for a in attempts}
+    keys = (groups - {'all'}) | {g + '-open' for g in groups}
+    folder = DIST / 'study-104/views'
+    for ext in ('csv', 'png'):
+        if {f.stem for f in folder.glob('*.' + ext)} != keys:
+            errors.append(f'Unexpected collection of study views in {ext} format')
+    for key in sorted(keys | {'all'}):
+        path = DIST / 'study-104.csv' if key == 'all' else folder / (key + '.csv')
+        if not path.is_file():
+            errors.append(f'Missing export {key}')
+            continue
+        group = key.removesuffix('-open')
+        selected = {r['model']: [a for a in r['attempts'] if group in ('all', a['category'], a['process'].lower())]
+                    for r in rows}
+        passes = {model: sum(a['passed'] for a in sample) for model, sample in selected.items()}
+        wanted = {}
+        for r in rows:
+            model = r['model']
+            if key.endswith('-open') and not r['open']:
+                continue
+            sample = selected[model]
+            spend = sum(a['reported_usd'] for a in sample)
+            passed = passes[model]
+            rank = 1 + sum(n > passed for n in passes.values())
+            latency = median(a['seconds'] for a in sample)
+            for a in sample:
+                wanted[model, a['task']] = (a, rank, len(sample), passed, spend, latency)
+        with path.open(newline='') as data:
+            for row in DictReader(data):
+                record = wanted.pop((row['model_id'], row['task']), None)
+                if not record:
+                    errors.append(f'{key}: unexpected or duplicate attempt')
+                    break
+                a, rank, count, passed, spend, latency = record
+                if (row['status'] != a['status'] or row['response_sha256'] != a['response_sha256']
+                        or row['prompt_sha256'] != a['prompt_sha256'] or row['started_utc'] != a['started']
+                        or float(row['reported_usd']) != a['reported_usd'] or float(row['seconds']) != a['seconds']
+                        or [int(row[k]) for k in ('rank', 'tasks', 'passed_tasks')] != [rank, count, passed]
+                        or not isclose(float(row['total_usd']), spend, abs_tol=1e-12)
+                        or float(row['median_seconds']) != latency or float(row['rate']) != passed/count
+                        or (not isclose(float(row['cost_per_pass_usd']), spend/passed) if passed else row['cost_per_pass_usd'] != '')):
+                    errors.append(f'{key}: export mismatch for {row["model_id"]} on {row["task"]}')
+                    break
+        if wanted:
+            errors.append(f'{key}: missing {len(wanted)} current attempts')
+    return errors
 
 
 def main():
@@ -121,8 +223,9 @@ def main():
             failures.append(f'expected one h1, found {page.h1}')
         if page.title_count != 1 or not page.title or titles[page.title] != 1:
             failures.append('missing or duplicate page title')
-        if page.canonical != [SITE + url]:
+        if page.canonical != ([] if url == '/404' else [SITE + url]):
             failures.append(f'canonical does not match route {url}')
+        failures.extend(check_search_metadata(url, page, pages))
         if url in task_routes:
             related = page.related_tasks
             if len(set(related)) != 4 or url in related or any(target not in task_routes for target in related):
@@ -140,56 +243,41 @@ def main():
             failures.append('unexpected indexing directive')
         image = SITE + '/og.png'
         if url.startswith('/models/study/'):
-            image = SITE + '/study-104-preview.png'
             slug = url.split('/')[-1]
+            image = f'{SITE}/study-104/previews/{slug}.png'
             if f'/study-104/{slug}.png' not in page.links:
                 failures.append('missing model profile chart')
-        elif url.startswith('/models/'):
-            image = SITE + '/previews/' + url.split('/')[-1] + '.png'
         elif url.startswith('/vs/'):
             pair = url.split('/')[-1]
             image = f'{SITE}/matchups/{pair}.png'
             for ext in ('png', 'csv'):
                 if f'/matchups/{pair}.{ext}' not in page.links:
                     failures.append(f'missing model comparison {ext} download')
-        elif url == '/' or url.startswith('/compare/'):
-            group, _, model = ('all' if url == '/' else url.removeprefix('/compare/')).partition('/')
-            slug = ('' if group == 'all' else group + '-') + (model or 'all')
-            image = f'{SITE}/previews/{slug}.png'
-            for name, size in [(f'previews/{slug}.png', (1200, 630)), (f'charts/{slug}.png', None)]:
-                png = DIST / name
-                header = png.read_bytes()[:24] if png.is_file() else b''
-                if len(header) != 24 or not header.startswith(b'\x89PNG\r\n\x1a\n'):
-                    failures.append(f'missing or invalid chart {name}')
-                elif size and struct.unpack('>II', header[16:24]) != size:
-                    failures.append(f'unexpected dimensions for {name}')
-            for target in (f'/charts/{slug}.png', f'/charts/{group}.csv'):
-                if target not in page.links:
-                    failures.append(f'missing comparison download {target}')
-        if url in ('/', '/models', '/completion/104', '/research', '/pricing', '/cost-calculator'):
+        elif url.startswith('/compare/'):
+            group = url.removeprefix('/compare/')
+            html = page.path.read_text()
+            if '/' in group or 'data-study-group=' not in html:
+                failures.append('unexpected comparison route')
+            if 'data-uncovered' in html:
+                if 'data-group-model=' in html:
+                    failures.append('uncovered group has a ranking')
+            else:
+                image = f'{SITE}/study-104/previews/group-{group}.png'
+                if html.count('data-group-model=') != 7:
+                    failures.append('incomplete study comparison')
+                for ext in ('csv', 'png'):
+                    if f'/study-104/views/{group}.{ext}' not in page.links:
+                        failures.append(f'missing {group} {ext} download')
+        elif url in ('/', '/models', '/completion/104', '/research', '/pricing', '/cost-calculator',
+                     '/results', '/analysis', '/methods', '/reproduce', '/paper', '/roadmap', '/audit'):
             image = SITE + '/study-104-preview.png'
-            if url != '/research':
+            if url in ('/', '/models', '/completion/104', '/research', '/pricing', '/cost-calculator', '/results'):
                 for target in ('/study-104.csv', '/study-104.png'):
                     if target not in page.links:
                         failures.append(f'missing 104-task download {target}')
-            elif '/completion/104' not in page.links:
-                failures.append('missing current study')
-        if url in ('/completion', '/completion/8192', '/research'):
-            study = 'frontier' if url == '/completion/8192' else 'extended'
-            if url != '/research': image = SITE + f'/{study}-preview.png'
-            for target in (f'/{study}.csv', f'/{study}.png'):
-                if target not in page.links:
-                    failures.append(f'missing task completion download {target}')
-        if url == '/pricing':
-            if '/process-costs.png' not in page.links:
-                failures.append('missing process chart')
-            for link in ('/process-costs.csv', '/prices.csv', '/prices.png'):
-                if link not in page.links:
-                    failures.append(f'missing pricing file {link}')
-        if image != SITE + '/og.png':
-            preview = DIST / image.removeprefix(SITE + '/')
-            if not preview.is_file() or preview.read_bytes()[16:24] != struct.pack('>II', 1200, 630):
-                failures.append(f'missing or incorrectly sized preview {image}')
+        preview = DIST / image.removeprefix(SITE + '/')
+        if not preview.is_file() or preview.read_bytes()[16:24] != struct.pack('>II', 1200, 630):
+            failures.append(f'missing or incorrectly sized preview {image}')
         for key, expected in {
             'og:title': page.title, 'twitter:title': page.title,
             'og:description': page.description[0] if page.description else '',
@@ -258,21 +346,42 @@ def main():
         if not chart.is_file() or not chart.read_bytes().startswith(b'\x89PNG\r\n\x1a\n'):
             errors.append(f'Missing or invalid matchup chart {chart}')
     errors.extend(check_catalogue(DIST))
-    direct = json.loads((DIST / 'completion.json').read_text())
-    if direct != json.loads((DIST.parent / 'src/data/direct-pilot.json').read_text()):
-        errors.append('Public task completion ledger differs from source')
-    for study in ('frontier', 'extended'):
-        ledgers = json.loads((DIST / (study+'.json')).read_text())
-        sources = sorted((DIST.parent / 'src/data' / study).glob('*.json'))
-        if not ledgers or ledgers != [json.loads(p.read_text()) for p in sources]:
-            errors.append(f'Mismatched {study} API records')
-        names = [study+'.png']
-        names.extend(f'{study}/{l["cells"][0]}.png' for l in ledgers)
-        for name in names:
-            if not (DIST / name).is_file() or (DIST / name).read_bytes()[16:20] != struct.pack('>I', 2400):
-                errors.append(f'Invalid full-size chart {name}')
+    # Catch retired content even if no current page links to it. The task
+    # specifications themselves can contain accounting periods in September.
+    stale = re.compile(
+        r'archived agent|agent archive|historical results|September agent|September 2026 study|'
+        r'(?:16|28) Sept(?:ember)? 2026|2026-09-(?:16|28)|GPT-(?:5[.]6|6) sol|'
+        r'ERP pilot|eight-task pilot|repeatability[.]csv|results/latest/attempts',
+        re.IGNORECASE)
+    allowed_files = {'study-104.csv', 'study-104.json', 'study-104.png', 'study-104-speed.png',
+                     'study-104-preview.png', 'case-index.csv', 'search-index.json', 'og.png',
+                     'apple-touch-icon.png','icon-192.png','icon-512.png',
+                     f'matchups/{slug}.csv', f'matchups/{slug}.png', f'matchups/{slug}-chart.png'}
+    for asset in DIST.rglob('*'):
+        if not asset.is_file():
+            continue
+        name = asset.relative_to(DIST).as_posix()
+        if asset.suffix in ('.csv', '.json', '.png') and name not in allowed_files and not name.startswith('study-104/'):
+            errors.append(f'Unexpected public data or image outside the current study: {name}')
+        if asset.suffix in ('.html', '.js', '.json', '.xml', '.csv'):
+            match = stale.search(asset.read_text())
+            if match:
+                errors.append(f'{name}: retired study content {match.group()!r}')
+    errors.extend(check_study_exports(paired))
+    day = date.fromisoformat(paired['date'])
+    label = f'{day.day} {day.strftime("%b %Y")}'
+    for url, page in pages.items():
+        if url in ('/404', '/cases', '/process') or url.startswith(('/build/', '/process/')):
+            continue
+        if label not in page.path.read_text():
+            errors.append(f'{url}: missing current study date {label}')
+        for item in page.structured_data:
+            if 'datePublished' in item and item['datePublished'] != paired['date']:
+                errors.append(f'{url}: publication date disagrees with study records')
     search = json.loads((DIST / 'search-index.json').read_text())
     search_urls = [entry[0] for entry in search]
+    if set(search_urls) != set(pages) - {'/404'}:
+        errors.append('All and only current, indexable pages must appear in search')
     if matchup not in search_urls:
         errors.append('Neon vs Astra comparison missing from search')
     if len(set(search_urls)) != len(search_urls) or set(search_urls) - pages.keys():
@@ -297,7 +406,7 @@ def main():
         if url in visited or url not in pages:
             continue
         visited.add(url)
-        for link in pages[url].links:
+        for link in pages[url].anchors:
             target = urlsplit(urljoin(SITE + url, link))
             if target.netloc == urlsplit(SITE).netloc:
                 pending.append(unquote(target.path).rstrip('/') or '/')

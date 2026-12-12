@@ -1,42 +1,64 @@
 ---
 import Base from "@/layouts/Base.astro";
-import Leaderboard from "@/components/Leaderboard.astro";
 import StudyGroup from "@/components/StudyGroup.astro";
-import { groups, comparison, chartOptions, fileTasks, focusSummary, dateLabel } from "@/lib/model-comparison";
-import { studyRows } from "@/lib/study104";
+import { studyRows, taskCount } from "@/lib/study104";
 import { studyGroups } from "@/lib/study104-views";
-import { processGroup } from "@/lib/process-rankings";
-import { processCampaign, PROCESS_PILOT, processTasks } from "@/lib/data";
+import { processGroups } from "@/lib/process-rankings";
+import { CATEGORIES, deskTasks } from "@/lib/data";
+import plan from "../../../../studies/text104/plan.json";
 
 export function getStaticPaths() {
-  return groups.flatMap(({ id, label }) => chartOptions(comparison(id).rows, id)
-    .filter(option => option.path !== "/")
-    .map(({ model, path, slug }) => ({
-      params: { comparison: path.slice("/compare/".length) },
-      props: { id, label, model, path, slug },
-    })));
+  return [...processGroups, ...CATEGORIES].map(({ id, label }) => ({
+    params: { comparison: id }, props: { id, label },
+  }));
 }
-const { id, label, model, path, slug } = Astro.props;
-const pilot = id === "erp";
-const tasks = pilot ? processTasks().filter(t => processCampaign(PROCESS_PILOT).tasks.includes(t.id)) : fileTasks(id);
-const archived = comparison(id).rows;
-const archiveDates = [...new Set(archived.map(r => r.date))].sort().map(dateLabel).join(" and ");
-const current = studyGroups(studyRows[0].attempts).find(g => g.id === id);
-const title = model ? `${model} on ${label} | AI benchmark` : `AI models for ${label} | Pass rate, time and cost`;
-const description = model
-  ? `${label} archive (${tasks.length} tasks) · ${focusSummary(archived, model)}`
-  : current ? `Compare ${studyRows.length} models on ${current.n} ${label} ${current.n === 1 ? "task" : "tasks"} from the December study. See completion, median time and cost per pass alongside the earlier agent runs.`
-  : `Compare AI agents on ${label} across ${tasks.length} tasks. See pass rates, median execution times and available cost estimates for each configuration.`;
+const { id, label } = Astro.props;
+const path = "/compare/" + id;
+const group = studyGroups(studyRows[0].attempts).find(g => g.id === id);
+const process = processGroups.find(g => g.id === id);
+const library = deskTasks().filter(t => process ? process.taskIds.includes(t.id) : t.category === id);
+const included = new Set(studyRows[0].attempts.map(a => a.task));
+const tasks = library.filter(t => included.has(t.id));
+const excluded = library.filter(t => !included.has(t.id));
+const reasons = new Map(Object.entries(plan.excluded));
+const pdfCount = excluded.filter(t => reasons.get(t.id)?.startsWith("PDF")).length;
+const outputCount = excluded.length - pdfCount;
+const topic = id === "hr" ? "HR" : id === "reports" ? "reporting" : label.toLowerCase();
+const scope = tasks.length === 1 ? `one ${topic} task` : `${tasks.length} ${topic} tasks`;
+const title = group ? `AI model results on ${scope}` : `AI benchmark coverage for ${topic} tasks`;
+const description = group
+  ? `Compare ${studyRows.length} AI models on ${scope}. Inspect the files and scoring rules alongside completion rates, cost per pass and median response times.`
+  : `The ${taskCount}-task study covered ${tasks.length} of ${library.length} ${topic} tasks. Review the files and checks to see why this group has no model ranking.`;
+const crumbs = [{ name: "Results", path: "/results" }, { name: label, path }];
 ---
-<Base title={title} description={description} path={path} preview={slug}>
-  {!pilot && <StudyGroup {id} {label} focus={model} {archiveDates}/>}
-  <Leaderboard group={id} focus={model}/>
-  <h2 id="included-tasks">{pilot ? "Tasks in this comparison" : "Tasks in the archived agent comparison"}</h2>
-  {processGroup(id) && <p><a href={`/tasks?process=${id}`}>Explore these {tasks.length} tasks</a> by business operation. Each task belongs to at most one business process. The <a href="/compare/erp">ERP pilot</a> uses separate workflows and scoring.</p>}
-  {id === "all" ? <p><a href="/tasks#desk">Browse all {tasks.length} file tasks and their scoring checks</a></p> :
-    <ul>{tasks.map(t => <li><a href={`/${pilot ? "process" : "tasks"}/${t.id}`}>{t.title}</a></li>)}</ul>}
+<Base {title} {description} {path} {crumbs}
+  previewPath={group ? `/study-104/previews/group-${id}.png` : undefined}
+  previewAlt={group ? `${label} results for ${studyRows.length} models on ${group.n} ${group.n === 1 ? "task" : "tasks"}, with completion, median time and cost per pass.` : undefined}>
+  <StudyGroup {id} {label}/>
+  {tasks.length > 0 && <>
+    <h2 id="included-tasks">Tasks in this study</h2>
+    <p>Open a task to see the source files, scoring rules and each model’s result.</p>
+    <ul>{tasks.map(t => <li><a href={"/tasks/" + t.id + "#study-104"}>{t.title}</a></li>)}</ul>
+  </>}
+  {excluded.length > 0 && <details open={!group}>
+    <summary>{excluded.length} {topic} {excluded.length === 1 ? "task" : "tasks"} outside the study</summary>
+    <p>The <a href="/completion/104#protocol">study protocol</a> required readable text inputs and named text outputs.
+      {pdfCount > 0 && ` In ${pdfCount} ${pdfCount === 1 ? "task" : "tasks"}, a PDF page lacked a readable text layer.`}
+      {outputCount > 0 && ` ${outputCount} ${outputCount === 1 ? "task" : "tasks"} required a workbook or a filename that depended on the answer.`}
+    </p>
+    <ul>{excluded.map(t => <li><a href={"/tasks/" + t.id}>{t.title}</a></li>)}</ul>
+  </details>}
+  <h2>{process ? "Business processes" : "File categories"}</h2>
+  <nav aria-label="Related benchmarks">
+    {(process ? processGroups : CATEGORIES).map(g =>
+      <a href={"/compare/" + g.id} aria-current={id === g.id ? "page" : undefined}>{g.label}</a>)}
+  </nav>
+  <p><a href="/tasks">Browse the task library →</a></p>
 </Base>
 <style>
   ul { columns:2 340px; column-gap:44px; }
   li { break-inside:avoid; }
+  nav { display:flex; flex-wrap:wrap; gap:8px 22px; margin-bottom:16px; }
+  nav + p a { display:inline-block; padding-block:4px; }
+  nav [aria-current] { color:var(--ink); font-weight:600; }
 </style>

@@ -1,174 +1,26 @@
 ---
 import Base from "@/layouts/Base.astro";
 import MeasuredCosts from "@/components/MeasuredCosts.astro";
-import ShareLink from "@/components/ShareLink.astro";
-import Icon from "@/components/Icon.astro";
-import { comparison, groups, groupHref, modelColor, modelSlug, dateLabel, percent } from "@/lib/model-comparison";
-import { estimate, dollars, costPerPass } from "@/lib/volume";
 import { SITE } from "@/lib/data";
 const title = "Business task cost calculator";
-const description = "Estimate spending for a target number of successful tasks using December 2026 results from seven AI models. Explore earlier agent costs by task group.";
-const scopes = groups.filter(g => g.id !== "erp").map(({id,label}) => {
-  const { rows, tasks } = comparison(id);
-  const priced = rows.filter(r => r.cost !== null).sort((a,b) => a.cost! - b.cost!).map(r => {
-    const perPass = costPerPass(r);
-    return { ...r, perPass: perPass === null ? "—" : dollars(perPass, 4) };
-  });
-  return {id, label, tasks, priced, total:rows.length, href:groupHref(id)};
-});
-const initial = scopes[0], volume = 1000;
-const barStyle = (value: number) => "width:" + 100 * value / (initial.priced.at(-1)?.cost || 1) + "%";
+const description = "Set a target for successful business tasks and estimate the API budget and attempt volume for each AI model using 104 measured tasks from 11 December 2026.";
 const jsonld = [{ "@context":"https://schema.org", "@type":"WebApplication", name:title,
   applicationCategory:"BusinessApplication", operatingSystem:"Web", url:SITE + "/cost-calculator", description }];
 ---
-<Base title={title} description={description} path="/cost-calculator" previewPath="/study-104-preview.png" jsonld={jsonld}>
-  <div id="calculator">
-    <MeasuredCosts {title} archiveLabel="September calculator"/>
-    <div class="lead" id="archive">
-      <div><h2>Agent cost estimates · September 2026</h2>
-        <p>This earlier study measured agents with tools. Estimate spending by attempt using the token counts and API prices recorded in September.</p>
-        <a class="pricing" href="/pricing#archive">Compare December API prices by process <Icon name="external" size={14}/></a>
-      </div>
-      <ShareLink />
-    </div>
-    <form data-scopes={JSON.stringify(scopes)} onsubmit="return false">
-      <label>Business task
-        <select name="group">{scopes.map(g => <option value={g.id}>{g.label}</option>)}</select>
-      </label>
-      <label>Number of attempts
-        <input name="volume" type="number" inputmode="numeric" min="1" max="1000000" step="1" value={volume} required/>
-      </label>
-      <div class="presets">{[100,1000,10000].map(n => <button type="button" data-count={n} aria-pressed={volume===n}>{n.toLocaleString("en-US")}</button>)}</div>
-    </form>
-    <p id="volume-error" hidden role="alert">Enter a whole number from 1 to 1,000,000.</p>
-    <noscript>The example below uses 1,000 attempts on the full set of file tasks. Enable JavaScript to change these inputs.</noscript>
-    <section aria-live="polite">
-      <div class="heading"><h2>Estimated spend</h2><span id="sample">{initial.tasks} tasks · {initial.priced.length} of {initial.total} setups priced</span></div>
-      <div class="results">
-        {initial.priced.map(r => <article data-system={r.model+"|"+r.agent+"|"+r.date} style={`--series:${modelColor(r.model)}`}>
-          <h3><i></i><a href={`/models/${modelSlug(r.model)}`}>{r.model}</a></h3>
-          <p>{r.agent} · <a href={r.href}>{dateLabel(r.date)}</a></p>
-          <output>{dollars(estimate(r.cost,volume)!)}</output>
-          <div class="barline"><div style={barStyle(r.cost!)}></div></div>
-          <dl>
-            <div><dt>Cost per attempt</dt><dd data-price>{dollars(r.cost!,4)}</dd></div>
-            <div><dt>Cost per pass</dt><dd data-per-pass>{r.perPass}</dd></div>
-            <div><dt>Pass rate</dt><dd data-pass>{percent(r.rate)}</dd></div>
-            <div><dt>Median time</dt><dd data-time>{r.seconds?.toFixed(1)} s</dd></div>
-          </dl>
-        </article>)}
-      </div>
+<Base {title} {description} path="/cost-calculator" previewPath="/study-104-preview.png" {jsonld}>
+  <article id="calculator">
+    <MeasuredCosts {title} calculator/>
+    <section>
+      <h2>How to read your estimate</h2>
+      <p>The budget uses the observed cost per pass before rounding. The attempt count divides your target by the measured pass rate and rounds up to the next whole attempt. Each figure is a projection for a batch of similar tasks.</p>
+      <p>In the study, each model got one reply per task. Repeating a failed prompt may produce the same error. If a model passed none of the selected tasks, the calculator leaves its budget blank.</p>
+      <p><a href="/pricing#failed-spend">See what unsuccessful attempts cost →</a></p>
     </section>
-    <div class="links">
-      <a id="view" href="/">View benchmark results <Icon name="external" size={14}/></a>
-      <a id="data" href="/charts/all.csv" download><Icon name="download" size={15}/>Download source CSV</a>
-    </div>
-    <section class="help">
-      <h2>What the estimate includes</h2>
-      <p>One attempt is one run of an agent on a task, whether it passes or fails. The calculator multiplies the number of attempts by the unrounded mean cost for the selected task group. The bars compare total spend for the same volume.</p>
-      <p>To calculate <strong>cost per pass</strong>, we divide estimated spending on all recorded attempts, including failures, by the number that passed. Changing the volume leaves this figure unchanged. If no attempt passed, we show a dash.</p>
-      <p>The figures use historical model prices and the original mix of files and instructions. They exclude staff time, infrastructure and extra retries. Your token usage and actual bill can differ. Pass rates and times describe the original runs.</p>
-      <h2>Why are some models missing?</h2>
-      <p>Only two September file-task setups have complete costs. The <a href="/results/complete-desk-comparison-2026-09-28">28 September study</a> includes GPT-6 sol but lacks verified pricing. The <a href="/compare/erp">ERP pilot</a> uses a separate workload.</p>
-    </section>
-  </div>
+  </article>
 </Base>
-<script>
-  import { estimate, dollars } from "@/lib/volume";
-  import type { Row } from "@/lib/model-comparison";
-  const form = document.querySelector<HTMLFormElement>("form[data-scopes]")!;
-  const scopes: {id:string; tasks:number; total:number; priced:(Row & {perPass:string})[]; href:string}[] = JSON.parse(form.dataset.scopes!);
-  const group = form.querySelector("select")!, volume = form.querySelector("input")!;
-  const query = new URLSearchParams(location.search);
-  group.value = scopes.find(s => s.id === query.get("group"))?.id ?? "all";
-  if (query.has("volume")) volume.value = query.get("volume")!;
-  const presets = form.querySelectorAll("button");
-  const panels = document.querySelectorAll<HTMLElement>("article[data-system]");
-  function recalculate() {
-    const scope = scopes.find(g => g.id === group.value)!;
-    const count = volume.valueAsNumber;
-    const valid = estimate(1,count) !== null;
-    document.getElementById("volume-error")!.hidden = valid;
-    volume.setAttribute("aria-invalid", String(!valid));
-    for (const button of presets) button.setAttribute("aria-pressed",String(Number(button.dataset.count) === count));
-    for (const panel of panels) {
-      const row = scope.priced.find(r => [r.model,r.agent,r.date].join("|") === panel.dataset.system);
-      panel.hidden = !row;
-      if (!row) continue;
-      const cost = estimate(row.cost, count);
-      panel.querySelector("output")!.textContent = cost === null ? "—" : dollars(cost);
-      panel.querySelector<HTMLElement>(".barline div")!.style.width = valid ? 100 * row.cost! / (scope.priced.at(-1)?.cost || 1) + "%" : "0";
-      panel.querySelector("[data-pass]")!.textContent = (row.rate*100).toFixed(1) + "%";
-      panel.querySelector("[data-time]")!.textContent = row.seconds === null ? "—" : row.seconds.toFixed(1) + " s";
-      panel.querySelector("[data-price]")!.textContent = dollars(row.cost!,4);
-      panel.querySelector("[data-per-pass]")!.textContent = row.perPass;
-    }
-    document.getElementById("sample")!.textContent = `${scope.tasks} tasks · ${scope.priced.length} of ${scope.total} setups priced`;
-    document.querySelector<HTMLAnchorElement>("#view")!.href = scope.href;
-    document.querySelector<HTMLAnchorElement>("#data")!.href = "/charts/" + scope.id + ".csv";
-    document.querySelector<HTMLButtonElement>("[data-copy-page]")!.disabled = !valid;
-    const params = new URLSearchParams();
-    const passes = new URLSearchParams(location.search).get("passes");
-    if (passes) params.set("passes", passes);
-    if (group.value !== "all") params.set("group",group.value);
-    if (valid && count !== 1000) params.set("volume", String(count));
-    history.replaceState(null,"", location.pathname + (params.size ? "?" + params : "") + location.hash);
-  }
-  for (const button of presets) button.onclick = () => { volume.value = button.dataset.count!; recalculate(); };
-  form.oninput = recalculate;
-  recalculate();
-</script>
 <style>
-  #calculator { max-width:1080px; margin:auto; padding:44px 0 8px; }
-  .lead,.heading,.links,h3,.presets,.links a { display:flex; align-items:center; gap:12px; }
-  .lead,.heading,.links { justify-content:space-between; flex-wrap:wrap; }
-  h2 { border:0; font-size:30px; font-weight:500; letter-spacing:-.045em; margin:0; padding:0; }
-  p { margin:8px 0 0; color:var(--ink-2); }
-  .lead div:first-child { flex:1 1 600px; }
-  .lead p { font-size:16px; max-width:810px; }
-  .pricing { display:inline-flex; align-items:center; gap:6px; margin-top:8px; font-size:14px; font-weight:550; }
-  .pricing :global(svg) { flex:none; }
-  form { margin:32px 0; display:grid; grid-template-columns:1.1fr 1fr auto; align-items:end; gap:18px; padding:22px; border-radius:12px; background:#f3f5f8; }
-  label { display:grid; font-size:13px; font-weight:550; gap:6px; }
-  input,select, button { background:white; color:var(--ink); border:1px solid #cdd4df; border-radius:7px; font:500 15px var(--sans); padding:10px 12px; height:44px; min-width:0; width:100%; }
-  button,select { cursor:pointer; }
-  .presets { gap:6px; }
-  button { font-size:13px; min-width:72px; flex:1; width:auto; white-space:nowrap; }
-  button:hover, button[aria-pressed=true] { color:white; background:#191f2b; border-color:#191f2b; }
-  #volume-error { color:#ad321d; margin:-18px 0 18px; }
-  #sample,article p,.links { font-size:13px; color:var(--ink-2); }
-  .results { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; margin:18px 0; }
-  article { padding:24px; border:1px solid var(--line); border-radius:12px; }
-  h3 { font:550 21px var(--sans); letter-spacing:-.035em; margin:0; }
-  h3 a { color:inherit; }
-  i { width:14px; height:14px; border-radius:4px; background:var(--series); }
-  output { display:block; font:550 clamp(32px,3.5vw,48px) var(--sans); letter-spacing:-.04em; margin:22px 0 10px; }
-  .barline { background:#eef0f5; border-radius:3px; overflow:hidden; }
-  .barline div { height:10px; background:var(--series); }
-  dl { display:grid; grid-template-columns:repeat(4,auto); justify-content:space-between; gap:12px; margin:24px 0 0; }
-  dt { font-size:12px; color:var(--ink-2); }
-  dd { margin:3px 0 0; font-weight:550; font-size:17px; }
-  .links a { gap:6px; font-weight:550; }
-  .help { max-width:800px; margin-top:42px; }
-  .help h2 { margin-top:26px; font-size:25px; }
-  @media(min-width:791px) and (max-width:940px), (max-width:440px) {
-    dl { grid-template-columns:repeat(2,1fr); }
-  }
-  @media(max-width:790px) {
-    form { grid-template-columns:1fr 1fr; gap:12px; padding:14px; }
-    .presets { grid-column:span 2; }
-    .results { grid-template-columns:1fr; }
-    #calculator { padding-top:26px; }
-    article { padding:18px; }
-    h2 { font-size:25px; }
-  }
-  @media(max-width:480px) {
-    .lead p { font-size:14px; }
-    form { margin:18px 0; grid-template-columns:minmax(0,1fr); }
-    .presets { grid-column:auto; }
-    button { min-width:0; padding:8px; }
-    dt { font-size:11px; }
-    dd { font-size:14px; }
-    .heading { gap:6px; }
-  }
+  #calculator { max-width:1150px; margin:auto; padding:36px 0 24px; }
+  section { max-width:850px; }
+  h2 { font-size:clamp(26px,3vw,36px); letter-spacing:-.03em; margin:0 0 12px; }
+  p { color:var(--ink-2); }
 </style>

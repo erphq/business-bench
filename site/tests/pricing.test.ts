@@ -1,37 +1,37 @@
 import { expect, test } from "bun:test";
-import { astra, rates, priceCsv } from "../src/lib/pricing";
-import { basket, processes, processCsv, processCost, processRates, workloads } from "../src/lib/process-costs";
-import { GET as chart } from "../src/pages/process-costs.png";
-import { GET as preview } from "../src/pages/process-preview.png";
-import sharp from "sharp";
+import { costLedger, costLink, projectCost, unitCost } from "../src/lib/measured-costs";
+import { studyRows } from "../src/lib/study104";
+import { study104Downloads, study104Views } from "../src/lib/study104-views";
 
-test("dated rates cover the full current panel with separate weekend and promotional quotes", () => {
-  expect(astra.model).toBe("openai/gpt-6.3-astra");
-  expect([astra.input,astra.cached,astra.output]).toEqual([8,0.4,40]);
-  expect(rates).toHaveLength(23);
-  expect(new Set(rates.map(r=>r.model)).size).toBe(rates.length);
-  for (const r of rates) {
-    expect(r.source).toBe("https://openrouter.ai/api/v1/models/"+r.model+"/endpoints");
-    expect(r.input > 0 && r.output > 0 && r.cached>=0 && !!r.provider && !!r.route).toBeTrue();
-    expect(r.offPeak).toBe(r.model.startsWith("deepseek/"));
+test("each cost scope uses every charge and has matching public downloads", () => {
+  const views = study104Views(studyRows);
+  expect(views.find(g => g.id === "accounting")?.n).toBe(30);
+  for (const view of views) {
+    const costs = costLedger(view.rows);
+    expect(costs).toHaveLength(7);
+    if (view.id !== "all") expect(study104Downloads.find(d => d.key === view.id)?.n).toBe(view.n);
+    for (const [i, row] of costs.entries()) {
+      const original = view.rows.find(r => r.id === row.id)!;
+      expect(original.attempts).toHaveLength(view.n);
+      const sum = original.attempts.reduce((total,a)=>total + a.reported_usd,0);
+      expect(row.totalUsd).toBe(sum);
+      expect(row.failedUsd).toBe(original.attempts.filter(a => !a.passed).reduce((total,a)=>total + a.reported_usd,0));
+      expect(row.costPerPass).toBe(row.passed ? sum / row.passed : null);
+      if (i) expect(row.costPerPass ?? Infinity).toBeGreaterThanOrEqual(costs[i-1].costPerPass ?? Infinity);
+    }
   }
-  expect(priceCsv().trim().split("\r\n")).toHaveLength(rates.length+1);
-  expect(processCsv().trim().split("\r\n")).toHaveLength(rates.length*workloads.length+1);
 });
-test("same 1,188 attempts in all seven processes and per-model fixed token cost", () => {
-  expect(basket).toMatchObject({tasks:132,n:1188,input:39256923,cached:357200512,output:11794428});
-  for (const key of ["n","input","cached","output"] as const)
-    expect(processes.reduce((total,g)=>total+g[key],0)).toBe(basket[key]);
-  expect(processRates[0]).toEqual(astra);
-  expect(workloads.map(g=>processCost(astra,g).toFixed(2))).toEqual(["78.17","78.71","70.53","73.42","85.10","80.76","65.85","98.13"]);
-  expect(processCost({...astra,cached:astra.input},basket).toFixed(2)).toBe("306.69");
-  expect(processCost(rates.find(r=>r.name==="Claude Fable 5.2")!,basket).toFixed(2)).toBe("72.16");
-  expect(processCost(rates.find(r=>r.name==="Gemini 4 Neon")!,basket).toFixed(2)).toBe("29.32");
+
+test("budget uses unrounded per-pass cost, omits zero-pass cells and validates volume", () => {
+  expect(projectCost(0.1393007368421,100)).toBe("$13.93");
+  expect(projectCost(0.1393007368421,457)).toBe("$63.66");
+  expect(projectCost(0.000825,1)).toBe("$0.00083");
+  expect(unitCost(null)).toBe("—");
+  expect(projectCost(null,100)).toBe("—");
+  for (const bad of [0,1.5,-1,1000001,NaN]) expect(projectCost(1,bad)).toBe("—");
 });
-test("publishable full chart and social card render as PNGs", async () => {
-  for(const [get,width] of [[chart,3400],[preview,1200]] as const) {
-    const info = await sharp(await (await get()).arrayBuffer()).metadata();
-    expect(info.format).toBe("png");
-    expect(info.width).toBe(width);
-  }
+
+test("links keep the selected process and optional model", () => {
+  expect(costLink("/pricing","all",457)).toBe("/pricing?passes=457#measured");
+  expect(costLink("/cost-calculator","hr",40,"astra")).toBe("/cost-calculator?passes=40&group=hr&model=astra#measured");
 });

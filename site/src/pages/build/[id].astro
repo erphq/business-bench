@@ -5,10 +5,12 @@ import { taskNeighbors } from "@/lib/task-navigation";
 import { buildTasks, REPO, type BuildTask } from "@/lib/data";
 export async function getStaticPaths() { return buildTasks().map((t) => ({ params: { id: t.id }, props: { task: t } })); }
 const { task } = Astro.props as { task: BuildTask };
-const desc = `${task.title}: an AI app-building benchmark task with seed data, ${task.checklistItems} acceptance checks and three change requests. No published score yet.`;
+// The full task heading lists the requested features after the application name.
+const app = task.title.split(/,? with /, 1)[0];
+const desc = `${app}. This AI coding task includes seed files, ${task.checklistItems} acceptance checks and ${task.changes.length} change requests. No score yet.`;
 const related = taskNeighbors(buildTasks(), task.id);
 ---
-<Base title={task.title} description={desc} path={`/build/${task.id}`} crumbs={[{ name: "Tasks", path: "/tasks" }, { name: task.title, path: `/build/${task.id}` }]}>
+<Base title={`${app} · AI coding task`} description={desc} path={`/build/${task.id}`} crumbs={[{ name: "Tasks", path: "/tasks" }, { name: app, path: `/build/${task.id}` }]}>
   <p class="meta"><a href="/tasks">Tasks</a><span class="sep">·</span><a href="/tasks#build">build</a><span class="sep">·</span>{task.category}</p>
   <h1>{task.title}</h1>
   <p class="meta mono" style="margin-top:12px;font-size:12.5px">{task.id}<span class="sep">·</span>{task.timeout_per_turn_s} s per turn<span class="sep">·</span><a href={`${REPO}/tree/main/tasks/build/${task.id}`} rel="noopener">source</a></p>
@@ -16,10 +18,10 @@ const related = taskNeighbors(buildTasks(), task.id);
   <div class="callout"><p><strong>Application specification.</strong> We have not published a score for this app. The checklist describes what the finished product must do. The <a href="/completion/104">December study</a> evaluated file tasks only.</p></div>
   <h2>The request</h2>
   <blockquote class="ask">{task.ask}</blockquote>
-  <p class="muted">Seed files the agent must import: {task.seed.map((file, i) => <Fragment>{i > 0 && ", "}<a data-input-file href={`${REPO}/blob/main/tasks/build/${task.id}/seed/${file.split("/").map(encodeURIComponent).join("/")}`}><code>{file}</code></a></Fragment>)}. The agent must leave a <code>RESULT.json</code> with a reachable URL, an admin login, and the named restricted login.</p>
+  <p class="muted">The agent must import these seed files. {task.seed.map((file, i) => <Fragment>{i > 0 && ", "}<a data-input-file href={`${REPO}/blob/main/tasks/build/${task.id}/seed/${file.split("/").map(encodeURIComponent).join("/")}`}><code>{file}</code></a></Fragment>)}. The agent must leave a <code>RESULT.json</code> with a reachable URL, an admin login, and the named restricted login.</p>
 
   <h2>Acceptance checklist</h2>
-  <p>{task.checklistItems} binary items. The first 14 are the <a href="/methods#build-baseline">enterprise baseline</a> shared by every build task (delivery, invitations, roles, server-side authorization, scoped live dashboard, exact lists and exports, audit metadata, validation, persistence); the rest are application-specific. Core items, which together define "first usable": {task.coreItems.join(", ")}.</p>
+  <p>{task.checklistItems} binary items. The first 14 cover shared requirements such as access control, exports, validation and persistence. The remaining items apply to this application. The first usable version must satisfy these core items. {task.coreItems.join(", ")}.</p>
   <div class="tbl-wrap"><table class="tbl" style="max-width:480px">
     <thead><tr><th>Tag</th><th class="n">Items</th></tr></thead>
     <tbody>{Object.entries(task.tags).sort((a, b) => b[1] - a[1]).map(([k, n]) => <tr><td>{k}</td><td class="n">{n}</td></tr>)}</tbody>
@@ -27,14 +29,13 @@ const related = taskNeighbors(buildTasks(), task.id);
   <p class="muted">The full checklist with per-item "how to check" instructions and expected figures is in <a href={`${REPO}/blob/main/tasks/build/${task.id}/checklist.md`} rel="noopener">checklist.md</a>. The runner withholds it from the task prompt. Because the repository is public, that does not establish that a model has never seen the checklist.</p>
 
   <h2>Change requests</h2>
-  <p class="muted">Each change is a new one-shot turn on the carried-forward workspace. Only the owner's text below is sent; the tester items are withheld. The acceptance protocol requires retesting earlier requirements after each change, so regressions count. A generated tester sheet is a record to complete, not proof that this review happened.</p>
+  <p class="muted">The agent receives each change request in the same workspace. After each change, a tester must check the new requirements and repeat earlier checks to catch regressions.</p>
   {task.changes.map((c) => (
     <section>
       <h3>Change {c.n} <span class="dim" style="font-weight:400">· {c.items} new checklist items</span></h3>
       <blockquote class="ask" style="font-size:17px">{c.ask}</blockquote>
     </section>))}
 
-  <div class="callout warn"><p><strong>No published score.</strong> Build runs need a human acceptance pass on a live URL, and no arm has completed one for the full set. Automated probes generate a tester sheet; they do not substitute for it. Results will be published as a separately labeled release when an arm completes.</p></div>
   <RelatedTasks title="More app-building tasks" tasks={related.map((t) => ({ ...t, summary: t.ask }))}
     prefix="/build" browseHref="/tasks#build" browseLabel="Browse all app-building tasks" />
 </Base>

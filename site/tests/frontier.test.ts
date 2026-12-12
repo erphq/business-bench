@@ -9,11 +9,11 @@ import {
 } from "../src/lib/frontier";
 import { rates } from "../src/lib/pricing";
 import { routeChart } from "../src/lib/route-chart";
-import { GET as csv } from "../src/pages/frontier.csv";
-import { GET as json } from "../src/pages/frontier.json";
-import { GET as full } from "../src/pages/frontier.png";
-import { GET as preview } from "../src/pages/frontier-preview.png";
-import { GET as highlight, getStaticPaths } from "../src/pages/frontier/[cell].png";
+import { GET as csv } from "../src/offline/frontier.csv";
+import { GET as json } from "../src/offline/frontier.json";
+import { GET as full } from "../src/offline/frontier.png";
+import { GET as preview } from "../src/offline/frontier-preview.png";
+import { GET as highlight, getStaticPaths } from "../src/offline/frontier/[cell].png";
 
 test("each OpenRouter receipt supplies exactly one measured row on the same eight tasks", () => {
   expect(pilotTasks).toHaveLength(8);
@@ -143,9 +143,9 @@ test("comparison charts cover all measured models and preserve a model-specific 
   await expect(routeChart(frontierRows, frontierDate, {highlight:singlePilot.attempts[0].model})).rejects.toThrow();
 });
 
-import { GET as latestCard } from "../src/pages/extended-preview.png";
-import { GET as latestHighlight, getStaticPaths as latestPaths } from "../src/pages/extended/[cell].png";
-import { GET as studyCsv } from "../src/pages/studies/[key].csv";
+import { GET as latestCard } from "../src/offline/extended-preview.png";
+import { GET as latestHighlight, getStaticPaths as latestPaths } from "../src/offline/extended/[cell].png";
+import { GET as studyCsv } from "../src/offline/studies/[key].csv";
 import { limitChart } from "../src/lib/limit-chart";
 
 test("study filters keep ranks, charges and task IDs from the selected run",async()=>{

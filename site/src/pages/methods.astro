@@ -1,126 +1,37 @@
 ---
 import Base from "@/layouts/Base.astro";
-import { ARMS, REPS, SUMMARY_BY_ID, deskTasks, buildTasks, provenance, readRepoFile, scorer, REPO } from "@/lib/data";
-import { renderMarkdown } from "@/lib/markdown";
-import { pilotDate, pilotRows, pilotTasks, singlePilot } from "@/lib/direct-pilot";
-import { extendedRows, frontierRows, frontierDate } from "@/lib/frontier";
-const desk = deskTasks(), build = buildTasks(), prov = provenance(), sc = scorer();
-const checkCounts: Record<string, number> = {};
-for (const t of desk) for (const c of t.checks) checkCounts[c.type] = (checkCounts[c.type] ?? 0) + 1;
-const fmtDoc = readRepoFile("docs/task-format.md");
-const tableMd = fmtDoc.slice(fmtDoc.indexOf("| type |"), fmtDoc.indexOf("Paths are globs"));
-const checkTable = renderMarkdown(tableMd).html;
-const baselineMd = readRepoFile("docs/build-baseline.md");
-const baselineItems = renderMarkdown(baselineMd.slice(baselineMd.indexOf("\n1. "), baselineMd.lastIndexOf("---"))).html;
-const sections = [["direct", "Single-response studies"], ["unit", "September comparison"], ["boundary", "Execution boundary"], ["desk", "Desk protocol"], ["grading", "Acceptance and scoring"], ["metrics", "Metrics and uncertainty"], ["validation", "Task validation"], ["cells", "Recorded configurations"], ["build", "Build acceptance"], ["process", "Process track"]];
-const desc = "Learn how Business Bench evaluates AI agents: task acceptance checks, repeated runs, frozen scoring, comparison methods and limits of the evidence.";
+import { studyRows as rows, studyDate, taskCount } from "@/lib/study104";
+const attempts = rows.flatMap(r=>r.attempts);
+const outcomes = [
+  ["pass","All required checks passed across all files."],
+  ["fail","The grader evaluated the files and at least one required check failed."],
+  ["format","The grader could not read the file boundaries or required CSV headers."],
+  ["cutoff","The response reached the requested output limit."],
+];
+const description = "How Business Bench selected tasks, converted source files into text, scored model responses and calculated time and cost per pass.";
 ---
-<Base title="AI Agent Evaluation Methods and Scoring" description={desc} path="/methods">
-  <nav slot="contents" class="toc" aria-label="On this page"><span class="toc-h">On this page</span>{sections.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}</nav>
-  <p class="meta"><a href="/research">Research</a><span class="sep">·</span>Evaluation methods</p>
+<Base title="How we measure AI task completion" {description} path="/methods" previewPath="/study-104-preview.png">
+  <p class="meta"><a href="/research">Research</a> · {studyDate}</p>
   <h1>Methods</h1>
-  <p class="lede">We count a task as complete when its output passes every required check. We report each study separately because the available tools, task sets and number of attempts differ.</p>
-  <h2 id="direct">Single-response task completion</h2>
-  <p>For the <a href="/completion/104">11 December 2026 study</a>, we selected 104 of 187 public file tasks with named text outputs and readable inputs. We supplied spreadsheet cells and extracted PDF text to seven models. Each got one reply per task, no tools and a 32,768-token limit. The 728 attempts used the same frozen checks.</p>
-  <p>Every requested file must pass. A cutoff or invalid file format fails the task and leaves its individual checks ungraded. We count all attempts in median time and total API cost, then divide cost by passes. <a href="/completion/104#protocol">Read the protocol</a> and the <a href="/completion/104#sensitivity">punctuation sensitivity check</a>.</p>
-  <h3>How we separate evaluation cases from development</h3>
-  <p>We assigned each workflow family to either development or evaluation. The <a href="/cases">evaluation library</a> contains 7,978 synthetic cases from 122 workflow templates across seven business functions. Cases from the same template can share instructions while the records change. The <a href="/cases#samples">seven practice downloads</a> come from development families.</p>
-  <p>For every evaluation case, the grader accepted the reference answer and rejected both a blank workspace and an answer from a different case. These checks test the grader. We have no model scores for these cases.</p>
-  <h3>Eight-task pilot</h3>
-  <p>In the pilot, each model received {pilotTasks.length} public tasks, with the input files supplied as text. The frozen scorer checks one reply per task without tools. Only models with a complete set of responses enter the rankings. Equal pass counts share a rank regardless of time or cost.</p>
-  {frontierRows.length > 0 && <>
-    <h3>OpenRouter API · {frontierDate}</h3>
-    <p>The <a href="/completion">32,768-token ranking</a> covers {extendedRows.length} models from the <a href="/completion/8192">earlier {frontierRows.length}-model study at 8,192 tokens</a>. Each run used the same prompts and requested medium reasoning. We ran requests concurrently and ranked each study separately.</p>
-    <p>A provider can count reasoning against the output budget. We count length cutoffs as failures even when the model returns part of a file. Cost per pass divides all reported charges, including failures, by passes. With zero passes this ratio is undefined.</p>
-    <p>Use the <a href="/completion#api-evidence">attempt records</a> to check individual outcomes. The <a href="/completion#limits">paired comparison</a> shows each model at both limits. Sampling and cache use can also vary between runs. See the <a href="/completion#api-method">API protocol</a>.</p>
-  </>}
-  <h3>Codex CLI subscription · {pilotDate}</h3>
-  <p>The <a href="/completion#cli">CLI pilot</a> requested {new Intl.ListFormat("en").format(pilotRows.map(r => r.name))} through <code>{singlePilot.client}</code>. Each request used a fresh session and medium reasoning effort. Median CLI time includes failed responses and excludes grading. The subscription supplied token counts without per-task charges.</p>
-  <p>The <a href="/completion#method">CLI protocol</a> and <a href="/completion.json">public records</a> document {singlePilot.attempts.length} observations. See <a href="/models">coverage by model</a> to identify the study behind each score.</p>
-
-  <h3>Repeated agent runs · 28 September 2026</h3>
-  <p>For <a href="/#latest">repeatability</a>, count a task only if all three attempts pass on the same inputs. For the individual pass rate, count successful attempts out of 561 per setup. The <a href="/results/complete-desk-comparison-2026-09-28#scores">paired interval</a> resamples task IDs, keeping each task’s three results together.</p>
-
-  <h2 id="unit">Historical agent comparison · 16 September 2026</h2>
-  <p>The <a href="/paper">September paper</a> covers desk release <code>{prov.campaign}</code>. The <a href={`${REPO}/blob/main/results/latest/provenance.json`} rel="noopener">campaign record</a> identifies the systems, and the <a href={`${REPO}/tree/main/${sc.dir}`} rel="noopener">frozen scorer</a> defines the primary historical verdict.</p>
+  <p class="lede">We tested whether a model could return a usable file in one reply. Each of {rows.length} models received the same {taskCount} requests. Each task counted once, even when it called for several files.</p>
+  <h2>Which tasks qualified?</h2>
+  <p>We selected <a href="/tasks">public file tasks</a> with named text outputs and inputs we could supply as text. Of 187 candidates, 58 required workbooks or filenames that depended on the answer. Another 25 had unreadable PDF text layers.</p>
+  <p>We supplied spreadsheet cells and extracted PDF text from 399 source files in total. Conversion can lose images, styling and page layout. The 28 spreadsheet tasks requested CSV outputs. This study does not measure direct workbook editing or operation of a live ERP.</p>
+  <h2>What did each model receive?</h2>
+  <p>One message contained the request, input files and required output names. We withheld reference answers and grading instructions. Each OpenRouter request specified a provider, disabled fallback and requested medium reasoning with up to 32,768 output tokens shared by reasoning and the final answer. Models had no tools.</p>
+  <h2>How did we score the answers?</h2>
+  <p>The frozen v7 grader applied {rows[0].attempts.reduce((s,a)=>s+a.required,0)} mandatory checks across 110 requested files per model. Some checks allow numeric tolerances or a minimum fraction of matching rows. A pass means the answer met the stated thresholds.</p>
   <div class="tbl-wrap"><table class="tbl">
-    <thead><tr><th>Unit</th><th>Meaning in this release</th><th>Interpretation boundary</th></tr></thead>
-    <tbody>
-      <tr><td>Configured system</td><td>A model, harness, provider route, tools, skills, execution environment, and budgets.</td><td>Different models and harnesses vary together. Their observed gap does not identify either factor's separate causal effect.</td></tr>
-      <tr><td>Task and fixture</td><td>One authored request and its supplied input files, with a declared set of tests.</td><td>The {desk.length} desk tasks are a designed workload, not a probability sample of business demand.</td></tr>
-      <tr><td>Attempt</td><td>One execution of a configured system on a fresh copy of a task's supplied workspace.</td><td>The {REPS} repetitions reuse the released inputs. They measure execution repeatability on those inputs, not performance on new seeds or unseen task templates.</td></tr>
-      <tr><td>Required check</td><td>A predicate over an output, potentially combining several rules or allowing a tolerance.</td><td>One failed check need not mean one business mistake; one passing check need not establish every property of the artifact.</td></tr>
-    </tbody>
+    <caption>Only a pass earns credit. Format failures and cutoffs have no individual check scores.</caption>
+    <thead><tr><th scope="col">Status</th><th scope="col">Meaning</th><th class="n" scope="col">Attempts</th></tr></thead>
+    <tbody>{outcomes.map(([status,meaning])=><tr><td><code>{status}</code></td><td>{meaning}</td><td class="n">{attempts.filter(a=>a.status===status).length}</td></tr>)}</tbody>
   </table></div>
-
-  <h2 id="boundary">Execution boundary</h2>
-  <p><a href={`${REPO}/blob/main/bench/run.py`} rel="noopener">The desk runner</a> copies the supplied workspace to an opaque temporary directory and invokes an adapter with workspace, prompt-file, and output-directory arguments. In Docker mode, it mounts the run directory and read-only adapters; the repository's task answers and grader stay outside those mounts. Network access remains available, so container isolation does not prevent discovery of public task material online.</p>
-  <p>Local-process mode does not isolate reference answers or unrelated host files. A benchmark-owned home and declared skill inventory reduce uncontrolled context, but do not prove absence of exposure. The released ledger does not contain a complete per-attempt image and environment record; current container defaults must not be substituted for missing historical evidence.</p>
-  <details><summary>Adapter and home behavior</summary>
-    <p>The <a href={`${REPO}/blob/main/harnesses/contract.md`} rel="noopener">adapter contract</a> declares the three arguments. The current runner copies a Proto home template per attempt. The Codex adapter uses a benchmark-owned <code>CODEX_HOME</code>; in Docker mode that directory is shared by the cell's attempts. A fake home is conditional on the configured directory existing. Neither mechanism establishes that all historical authenticated skills are reconstructible. Inspect <a href={`${REPO}/blob/main/harnesses/codex-sol.sh`} rel="noopener">the Codex adapter</a> and record the environment for each new campaign.</p>
-  </details>
-
-  <h2 id="desk">Desk protocol</h2>
+  <h2>How do we compare models?</h2>
   <ul>
-    <li>The published comparison contains {desk.length} tasks × {REPS} repetitions per system. The exporter rejects an incomplete release matrix; a missing record is not silently counted as an ordinary task failure.</li>
-    <li>Each attempt receives the task's request in a fresh workspace. Repetition identifiers are bookkeeping labels, not matched random seeds or simultaneous trials.</li>
-    <li>The current runner defaults to one repetition unless <code>--runs</code> is supplied. Its task timeout defaults to 1,200 seconds; Docker resource defaults are 2 CPUs and 6 GB. Task metadata can change the timeout; command-line options can override timeout and resource limits.</li>
-    <li>Timeout, exit status, grader error, and artifact acceptance are recorded separately. Completing a process normally does not establish acceptable work; a failed process does not by itself explain which acceptance condition failed.</li>
+    <li><strong>Completion rate</strong> divides passes by tasks attempted. Equal counts share a rank on the same task set.</li>
+    <li><strong>Median time</strong> uses all requests, including failures. We allowed up to four simultaneous requests per model. Provider load and caching varied.</li>
+    <li><strong>Cost per pass</strong> divides all reported API charges by passes. It is undefined when no task passes. The measure excludes human review and infrastructure.</li>
   </ul>
-  <p>Use the <a href="/reproduce">reproduction guide</a> to verify the published accounting or launch an explicitly named new experiment.</p>
-
-  <h2 id="grading">Acceptance and scoring</h2>
-  <p>An attempt is accepted when <strong>every required check passes</strong>. The boundary is the declared contract, including its tolerances and coverage thresholds. Optional checks can remain diagnostic. Passing all tests does not prove that the contract includes every business requirement; see the <a href="/paper#5-worked-example-payment-reconciliation">payment-reconciliation example</a>.</p>
-  <div class="tbl-wrap"><table class="tbl">
-    <thead><tr><th>Verdict</th><th>Source</th><th>What to preserve</th></tr></thead>
-    <tbody>
-      <tr><td>Original / raw</td><td><a href={`${REPO}/blob/main/bench/grade.py`} rel="noopener">The runner's grader</a>, using the task definitions supplied at execution.</td><td>Original verdict and grader errors. An ungraded attempt is distinct from an ordinary failed check.</td></tr>
-      <tr><td>Frozen / primary</td><td><a href={`${REPO}/tree/main/${sc.dir}`} rel="noopener"><code>conservative-v7</code></a>, applied retrospectively to retained outputs, with its own copied definitions and equivalence rules for {sc.equivalenceTasks.length} tasks.</td><td>Both verdicts, scorer identity, receipt hash, and output hashes. Scoring the same outputs again is not a new agent run.</td></tr>
-    </tbody>
-  </table></div>
-  <p>The frozen scorer was assembled by the benchmark authors after outputs existed. Its {sc.fileCount}-file fingerprint makes a version inspectable; it does not establish independent authorship or prospective registration. The <a href="/audit#grading-validity">audit</a> separates observed verdict changes from unknown false-positive and false-negative rates.</p>
-  <p>Workbook checks remove cached values and use native LibreOffice recalculation where required. Sentence-level text checks guard specific combinations of facts and qualifiers. These mechanisms test stated properties; they do not provide exhaustive semantic or visual review.</p>
-  <details id="checks"><summary>Check types and current task-format definitions</summary>
-    <p>Counts below come from current task metadata. For the historical primary score, inspect the definitions inside the frozen package.</p>
-    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Type</th><th class="n">Declared uses</th></tr></thead><tbody>{Object.entries(checkCounts).sort((a, b) => b[1] - a[1]).map(([k, n]) => <tr><td><code>{k}</code></td><td class="n">{n}</td></tr>)}</tbody></table></div>
-    <div class="tbl-wrap" set:html={checkTable} />
-    <p><a href={`${REPO}/blob/main/docs/task-format.md`} rel="noopener">Source: task-format specification</a>.</p>
-  </details>
-
-  <h2 id="metrics">Metrics and uncertainty</h2>
-  <div class="tbl-wrap"><table class="tbl">
-    <thead><tr><th>Measure</th><th>Denominator / weighting</th><th>What it answers</th></tr></thead>
-    <tbody>
-      <tr><td>Attempt acceptance (pass@1)</td><td>Accepted attempts / all attempts in the complete matrix; {SUMMARY_BY_ID[ARMS[0].id].attempts} per system here.</td><td>How often did this configuration meet the full contract across recorded executions?</td></tr>
-      <tr><td>All-{REPS} acceptance (pass^{REPS})</td><td>Tasks with all {REPS} attempts accepted / {desk.length} tasks.</td><td>Which supplied fixtures succeeded every time observed? This is an observed joint outcome, not the aggregate pass rate raised to a power.</td></tr>
-      <tr><td>At-least-once acceptance</td><td>Tasks with at least one accepted attempt / all tasks.</td><td>Whether a success existed in hindsight. Selecting a successful output without the grader is a separate problem.</td></tr>
-      <tr><td>Mean within-attempt check fraction</td><td>Average each attempt's fraction of required checks passed, giving each attempt equal weight.</td><td>Diagnostic distance from the declared contract. It cannot turn a missing required property into acceptable work.</td></tr>
-      <tr><td>Pooled required-check rate</td><td>All passed required checks / all required checks across attempts.</td><td>Weights attempts with more predicates more heavily. Splitting a rule into several checks can change this value without changing acceptance.</td></tr>
-      <tr><td>Resources and cost per accepted output</td><td>Captured token usage and price assumptions; observed durations; total captured model cost / accepted attempts.</td><td>Campaign accounting. Missing usage is unknown; cost excludes review and repair labor. The ratio is not an expected retry-until-success cost.</td></tr>
-    </tbody>
-  </table></div>
-  <p>The reported paired bootstrap resamples <strong>task identifiers</strong>, retaining all {REPS} repetitions for both systems within each sampled task. It describes variation under that empirical resampling scheme. Related task families, development exposure, scorer selection, and a different deployment workload are outside its uncertainty estimate. Categories inherit their task counts in the aggregate; different business workload weights can change the ranking. See <a href="/results#figure-intervals">results</a> and <a href="/analysis">findings</a>.</p>
-
-  <h2 id="validation">Task validation and its limits</h2>
-  <p>The <a href={`${REPO}/blob/main/docs/validation.md`} rel="noopener">release notice</a> reports reference-solution passes, untouched-workspace failures, and repeated deterministic generation under the validation environment. These are useful positive and negative controls. They do not estimate agreement with independent practitioner judgments or failure rates on plausible wrong outputs.</p>
-  <p>The <a href={`${REPO}/blob/main/bench/validate_tasks.py`} rel="noopener">strict validator</a> also checks declared structure and selected value-pin hazards, with explicit legacy-task exceptions. It reported 28 tasks whose supplied fixture bytes differ from regenerated bytes despite repeatable regeneration. The supplied bytes define the release; regenerating inputs creates a different experimental condition rather than repairing the published record.</p>
-
-  <h2 id="cells">Recorded configurations</h2>
-  <div class="tbl-wrap"><table class="tbl">
-    <thead><tr><th>System</th><th>Harness</th><th>Model and route</th><th>Recorded configuration</th><th>Source cohorts</th></tr></thead>
-    <tbody>{ARMS.map((a) => <tr><td>{a.short}</td><td>{a.harness}</td><td><code>{a.model}</code><div class="dim">{a.route}</div></td><td>{Object.entries(prov.configurations[a.id]).map(([k, v]) => <div><strong>{k}:</strong> {String(v)}</div>)}</td><td>{(prov.source_cohorts[a.id] as string[]).join("; ")}</td></tr>)}</tbody>
-  </table></div>
-  <p>These cohorts were not contemporaneous and their sampling controls differ. The <a href={`${REPO}/blob/main/results/latest/provenance.json`} rel="noopener">provenance</a> records their scope and exclusions. An adapter in the repository establishes an available integration, not a published evaluation result.</p>
-
-  <h2 id="build">Build acceptance</h2>
-  <p>The {build.length} released build tasks contain an initial requirement followed by three change requests. Each turn starts a new invocation on the carried-forward workspace. Acceptance requires observing the delivered application: working logins, permissions, direct-request authorization, data integrity, persistence, and the task's rules.</p>
-  <p><code>RESULT.json</code>, a responding URL, or a generated tester sheet are evidence to inspect, not a completed acceptance result. Record observed passes, observed failures, and untested items; recheck earlier requirements after each change. Initial success, new change requirements, regressions, reachability, time, and cost remain separate. No completed build leaderboard is published in this release.</p>
-  <details id="build-baseline"><summary>Enterprise baseline: the 14 acceptance items</summary>
-    <p>Rendered from <a href={`${REPO}/blob/main/docs/build-baseline.md`} rel="noopener">docs/build-baseline.md</a>. Task checklists supply the expected counts and role-specific placeholders; consult the full source for setup and test-state handling.</p>
-    <div set:html={baselineItems} />
-  </details>
-
-  <h2 id="process">Process track</h2>
-  <p>Process attempts retain ERP state across fresh agent turns while simulated counterparties act between business dates. Declared checks inspect final state, audit events, control-account relationships, and requested outputs. The pilot is reported separately because its tasks, scorer, repetitions, and local execution conditions differ from the desk release.</p>
-  <p>See the <a href="/process">published pilot and its conditions</a>, <a href="/process/spec">working specification</a>, and <a href="/reproduce#process-experiment">process execution guide</a>. Repeating one scenario seed tests execution repeatability; evaluating additional seeds and unseen templates requires separate evidence.</p>
+  <p>For a smaller group we recalculate each measure from its attempts. We gave each task equal weight. An organization with a different workload may see a different order.</p>
+  <nav class="article-links" aria-label="Method details"><a href="/completion/104#protocol">Study protocol</a><a href="/audit">Scoring decisions</a><a href="/reproduce#study-104">Verify the calculations</a></nav>
 </Base>

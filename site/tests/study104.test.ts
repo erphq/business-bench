@@ -2,8 +2,7 @@ import { expect, test } from "bun:test";
 import catalog from "../../bench/desk_models.json";
 import plan from "../../studies/text104/plan.json";
 import { deskTasks, readRepoFile, SITE } from "../src/lib/data";
-import { extendedRows } from "../src/lib/frontier";
-import { aggregate104, studyRows, taskCount, type StudyAttempt } from "../src/lib/study104";
+import { aggregate104, studyDate, studyRows, taskCount, type StudyAttempt } from "../src/lib/study104";
 import { GET as csv } from "../src/pages/study-104.csv";
 import { GET as json } from "../src/pages/study-104.json";
 
@@ -11,9 +10,14 @@ const records: StudyAttempt[] = JSON.parse(readRepoFile("site/src/data/study104.
 const planned = Object.entries(plan.tasks);
 const required = new Map(deskTasks().map(t => [t.id, t.checks.filter(c => c.required).length]));
 const date = new Intl.DateTimeFormat("sv-SE", { timeZone:"America/Los_Angeles" });
+const provider = new Map([
+  ["astra","OpenAI"], ["fable","Anthropic"], ["sonnet","Anthropic"], ["neon","Google AI Studio"],
+  ["deepseek-flash","Alibaba"], ["kimi","Moonshot AI"], ["qwen-35b","Alibaba"],
+]);
 
 test("release includes all seven complete 104-task runs", () => {
   expect(plan.cells).toHaveLength(7);
+  expect(studyDate).toBe("11 Dec 2026");
   expect(taskCount).toBe(104);
   expect(studyRows.map(r => r.id).sort()).toEqual([...plan.cells].sort());
   expect(records).toHaveLength(7 * 104);
@@ -22,14 +26,14 @@ test("release includes all seven complete 104-task runs", () => {
 test("every model has the same prompts, frozen checks, study date and pinned route", () => {
   expect(new Set(planned.map(([,t]) => t.prompt_sha256)).size).toBe(taskCount);
   for (const row of studyRows) {
-    const pinned = extendedRows.find(r => r.cell === row.id)!;
-    const revision = catalog.find(c => c.cell === row.id)!.revision;
+    const pinned = catalog.find(c => c.cell === row.id)!;
+    expect(row.open).toBe(pinned.open_weight);
     expect(row.attempts).toHaveLength(taskCount);
     for (const [i, a] of row.attempts.entries()) {
       const [task, spec] = planned[i];
-      expect(a).toMatchObject({cell:row.id, model:pinned.model, provider:pinned.provider,
+      expect(a).toMatchObject({cell:row.id, model:pinned.model, provider:provider.get(row.id),
         task, prompt_sha256:spec.prompt_sha256, category:spec.category, required:required.get(task)});
-      expect([pinned.model, revision]).toContain(a.returned_model);
+      expect(a.returned_model).toBe(pinned.model);
       expect(a.response_sha256).toMatch(/^[a-f0-9]{64}$/);
       expect(date.format(new Date(a.started))).toBe("2026-12-11");
       expect(a.usage.requests).toBe(1);
@@ -42,6 +46,23 @@ test("every model has the same prompts, frozen checks, study date and pinned rou
     }
     expect(row.attempts.reduce((n,a) => n + a.required, 0)).toBe(597);
   }
+});
+
+test("publication date follows Pacific midnight, independently of host timezone", () => {
+  const [a,...rest] = records;
+  for (const started of ["2026-12-11T08:00:00+00:00","2026-12-12T07:59:59Z"]) {
+    expect(aggregate104([{...a,started},...rest])).toHaveLength(7);
+  }
+  for (const started of ["2026-12-11T07:59:59Z","2026-12-12T08:00:00+00:00",
+    "2026-12-11","2026-12-11T18:00:00","2026-12-11T24:00:00Z"]) {
+    expect(() => aggregate104([{...a,started},...rest])).toThrow();
+  }
+});
+
+test("reject omitting or substituting a whole model and duplicate tasks at full size", () => {
+  expect(() => aggregate104(records.filter(a=>a.cell!=="neon"))).toThrow();
+  expect(() => aggregate104(records.map(a=>a.cell==="neon"?{...a,cell:"other"}:a))).toThrow();
+  expect(() => aggregate104([records[1], ...records.slice(1)])).toThrow();
 });
 
 test("ranks count complete files and costs and medians include all attempts", () => {
@@ -100,8 +121,8 @@ test("reject incomplete, duplicate, misrouted, inconsistent or unredacted receip
   expect(() => aggregate104(rest)).toThrow();
   expect(() => aggregate104([a,...records])).toThrow();
   for (const patch of [
-    {model:"other"}, {provider:"other"}, {started:"invalid"}, {prompt_sha256:"0".repeat(64)}, {response_sha256:""},
-    {category:"unknown"}, {process:"unknown"}, {seconds:Infinity}, {reported_usd:NaN}, {reported_usd:-1},
+    {model:"other"}, {returned_model:"other"}, {provider:"other"}, {started:"invalid"}, {prompt_sha256:"0".repeat(64)}, {response_sha256:""},
+    {category:"unknown"}, {process:"unknown"}, {seconds:Infinity}, {seconds:1201}, {reported_usd:NaN}, {reported_usd:-1},
     {required:a.required+1}, {passed:!a.passed}, {met:a.required+1}, {finish:"length",status:"pass"},
     {status:"cutoff",finish:"length",met:0,passed:false}, {usage:{...a.usage,requests:2}},
     {usage:{...a.usage,cached_input:a.usage.input+1}}, {answer:"private"}, {usage:{...a.usage,raw:"private"}},

@@ -7,13 +7,14 @@ import StudyRanking from "@/components/StudyRanking.astro";
 import StudyEvidence from "@/components/StudyEvidence.astro";
 import { studyRows as rows, studyDate } from "@/lib/study104";
 import { REPO, SITE } from "@/lib/data";
-import { money } from "@/lib/frontier";
-const { title, description } = study;
+import { money } from "@/lib/format-study";
+const { description } = study;
 const protocol=REPO+"/tree/codex/model-comparison/studies/text104";
 const jsonld=[{
-  "@context":"https://schema.org","@type":"Dataset",name:title,
+  "@context":"https://schema.org","@type":"Dataset","@id":SITE+"/completion/104#dataset",name:study.title,
   description,url:SITE+"/completion/104",datePublished:"2026-12-11",
-  creator:{"@type":"Organization",name:"Business Bench",url:SITE},isAccessibleForFree:true,
+  creator:{"@type":"Organization",name:"Business Bench",url:SITE+"/"},isAccessibleForFree:true,
+  image:SITE+"/study-104.png", measurementTechnique:SITE+"/methods", citation:SITE+"/paper",
   variableMeasured:["Task completion","Median response time in seconds","API cost per successful task in USD","Required checks passed"],
   distribution:["csv","json"].map(ext=>({"@type":"DataDownload",encodingFormat:ext==="csv"?"text/csv":"application/json",contentUrl:SITE+"/study-104."+ext})),
 }];
@@ -24,7 +25,7 @@ const overlap=sonnet.attempts.filter((a,i)=>a.passed && flash.attempts[i].passed
 const gap=sonnet.passed-overlap;
 const total=attempts.reduce((s,a)=>s+a.reported_usd,0);
 ---
-<Base {title} {description} path="/completion/104" previewPath="/study-104-preview.png" {jsonld}>
+<Base title="AI model rankings on 104 business tasks" {description} path="/completion/104" previewPath="/study-104-preview.png" {jsonld}>
   <StudyChart page/>
   <StudyRanking {rows} page/>
   <section class="study-figure">
@@ -37,7 +38,7 @@ const total=attempts.reduce((s,a)=>s+a.reported_usd,0);
   <StudyEvidence {rows}/>
   <section id="protocol" class="protocol">
     <h2>How we tested the models</h2>
-    <p>On {studyDate} Pacific time, we ran {rows.length} models through OpenRouter. Each got one fresh response per task, no tools, medium reasoning and a requested 32,768-token limit shared by reasoning and the final answer. The {attempts.length} responses cost ${total.toFixed(2)} in total. All eight tasks from the <a href="/completion">earlier pilot</a> appear here with fresh requests. We keep the two studies separate.</p>
+    <p>On {studyDate} Pacific time, we ran {rows.length} models through OpenRouter. Each got one fresh response per task, no tools, medium reasoning and a requested 32,768-token limit shared by reasoning and the final answer. The {attempts.length} responses cost ${total.toFixed(2)} in total.</p>
     <h3>Which tasks qualified?</h3>
     <p>Of the 187 public file tasks, 104 had named text outputs and inputs we could supply as text. We excluded 58 that required workbooks or filenames determined by the answer, and 25 with unreadable PDF text layers. Our separate <a href="/cases">case library</a> contains new synthetic variants for future evaluations. We represented spreadsheets as cell data and extracted PDF text. Some visual details are lost. The study tests work on these records, without operating an ERP or editing a live spreadsheet.</p>
     <p>Every model received the same prompts, covering 399 source files. We requested 110 deliverables per model. A task with multiple files passed only if all of them met every mandatory requirement. One task changes the overall rate by about 0.96 percentage points. One attempt per task cannot establish repeatability.</p>

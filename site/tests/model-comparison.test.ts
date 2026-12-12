@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { comparison, comparisonCsv, focusSummary, result, chartOptions, groups } from "../src/lib/model-comparison";
 import { frontier, modelGraphic } from "../src/lib/model-graphic";
-import { campaignArm, SITE, CATEGORIES, deskTasks, processCampaign, PROCESS_PILOT } from "../src/lib/data";
+import { campaignArm, SITE, CATEGORIES, deskTasks, processCampaign, PROCESS_PILOT } from "../src/lib/archive-data";
 
 test("complete campaign scores and costs remain distinct", () => {
   const {rows} = comparison("all");

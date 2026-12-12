@@ -1,4 +1,4 @@
-import type { Attempt, Check } from "./data";
+import type { Attempt, Check } from "./archive-data";
 
 /** A task's current declaration and its historical scorer may have different checks.
  * Count only verdicts actually present; an absent check is not an observed pass. */

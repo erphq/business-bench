@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { matchups, matchupCsv, matchupData } from "../src/lib/matchups";
 import { comparison, groups, modelSlug } from "../src/lib/model-comparison";
-import { GET as getImage } from "../src/pages/matchups/[pair].png";
+import { GET as getImage } from "../src/offline/matchups/[pair].png";
 import sharp from "sharp";
 
 test("every published model pair has one stable page and a 1200×630 share image", async () => {

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { pilotRows, pilotTasks, singlePilot, summarize, directCsv } from "../src/lib/direct-pilot";
-import { GET as chart } from "../src/pages/completion.png";
+import { GET as chart } from "../src/offline/completion.png";
 import sharp from "sharp";
 
 test("direct completion uses all eight matched tasks once per requested model and honors ties",()=>{

@@ -1,16 +1,15 @@
 ---
 import study from "@/data/study104-display.json";
 import Base from "@/layouts/Base.astro";
-import Leaderboard from "@/components/Leaderboard.astro";
 import StudyPair from "@/components/StudyPair.astro";
 import StudyChart from "@/components/StudyChart.astro";
 import StudyRanking from "@/components/StudyRanking.astro";
-import PilotLinks from "@/components/PilotLinks.astro";
-import {studyRows} from "@/lib/study104";
-import Repeatability from "@/components/Repeatability.astro";
+import { studyDate, studyRows, taskCount } from "@/lib/study104";
+import { study104Views } from "@/lib/study104-views";
 import { taskExcerpt } from "@/lib/task-navigation";
-import { SUMMARY_BY_ID, deskTasks, buildTasks, processTasks, processCampaign, PROCESS_PILOT, deskCampaign, DESK_CAMPAIGN, REPO, SITE, ORG, AUTHORS, RELEASE } from "@/lib/data";
-const desk = deskTasks(), build = buildTasks(), proc = processTasks(), pilot = processCampaign(PROCESS_PILOT);
+import { deskTasks, buildTasks, processTasks, REPO, SITE, ORG } from "@/lib/data";
+const desk = deskTasks(), build = buildTasks(), proc = processTasks();
+const groups = study104Views(studyRows).filter(g => g.kind === "process");
 const examples = [
   ...["supplier-catalog-imperial", "bank-reconciliation", "weekly-kpi-dashboard"].map((id) => {
     const task = desk.find((t) => t.id === id)!;
@@ -19,44 +18,48 @@ const examples = [
   ...build.filter((t) => t.id === "crm-sales-pipeline").map((t) => ({ title: t.title, path: `/build/${t.id}`, summary: t.ask })),
   ...proc.filter((t) => t.id === "payment-run").map((t) => ({ title: t.title, path: `/process/${t.id}`, summary: t.summary })),
 ];
-const dc = deskCampaign(DESK_CAMPAIGN);
-const desc = `Compare ${studyRows.length} AI models on 104 business tasks. See how many tasks each completed, the cost per pass and median response time. Explore earlier AI agent and ERP studies.`;
+const desc = `Compare ${studyRows.length} AI models on ${taskCount} business tasks. See which models completed the most work, how fast they responded and what each successful task cost.`;
 const cite = `@misc{businessbench2026,
-  title        = {Business Bench: Evaluating Agents on Business Deliverables},
-  author       = {${AUTHORS.map((a) => { const p = a.split(" "); return `${p.slice(1).join(" ")}, ${p[0]}`; }).join(" and ")}},
+  title        = {${study.title}},
+  author       = {{Business Bench}},
   year         = {2026},
-  howpublished = {\\url{${SITE}}},
-  note         = {Version ${RELEASE.version}}
+  howpublished = {\\url{${SITE}/completion/104}},
+  note         = {${studyDate}, ${studyRows.length} models, ${taskCount} tasks}
 }`;
 const jsonld = [
-  { "@context":"https://schema.org", "@type":"Dataset", name:study.title, url:SITE+"/completion/104", description:desc, datePublished:"2026-12-11", isAccessibleForFree:true, distribution:[{"@type":"DataDownload",encodingFormat:"text/csv",contentUrl:SITE+"/study-104.csv"}] },
-  { "@context": "https://schema.org", "@type": "WebSite", "@id": SITE + "/#website", name: "Business Bench", alternateName: "BusinessBench", url: SITE + "/", publisher: { "@type": "Organization", name: ORG.name, url: ORG.url } },
-  { "@context": "https://schema.org", "@type": "Dataset", name: "Business Bench desk comparison", url: SITE + "/results", description: "Recorded outcomes and usage for the September 2026 business file task benchmark.",
-    version: RELEASE.version, datePublished: RELEASE.date, isAccessibleForFree: true, license: `${REPO}/blob/main/LICENSE`,
-    creator: [{ "@type": "Organization", name: ORG.name, url: ORG.url }],
-    variableMeasured: ["attempt acceptance", "all-three acceptance", "required-check completion", "wall time", "captured model cost"],
-    distribution: [{ "@type": "DataDownload", encodingFormat: "application/x-ndjson", contentUrl: `https://raw.githubusercontent.com/erphq/business-bench/main/results/latest/attempts.jsonl` }],
-  },
+  { "@context": "https://schema.org", "@type": "WebSite", "@id": SITE + "/#website",
+    name: "Business Bench", alternateName: "BusinessBench", url: SITE + "/", description: desc,
+    publisher: { "@type": "Organization", name: ORG.name, url: ORG.url },
+    about: { "@id": SITE + "/completion/104#dataset", name: study.title, url: SITE + "/completion/104" } },
 ];
 ---
 <Base title="Business Bench" description={desc} path="/" previewPath="/study-104-preview.png" jsonld={jsonld}>
   <header class="introduction">
     <h1>Business Bench</h1>
     <p class="meta">Public tasks, automatic checks and every recorded attempt<span class="sep">·</span>MIT licence</p>
-    <p class="lede">Business Bench tests AI agents on everyday business work, including reconciling spreadsheets, preparing files for import, writing reports and handling routine finance tasks. Each task comes with its input files and a set of automatic checks, and an answer counts only if it passes all of them.</p>
+    <p class="lede">Business Bench tests AI models on everyday work such as reconciling spreadsheets, preparing files for import and writing reports. In the <a href="/completion/104">{taskCount}-task benchmark</a>, each model gets one reply per task. An answer counts only if it passes every required check.</p>
   </header>
-  <PilotLinks/>
   <StudyChart/>
   <StudyRanking rows={studyRows}/>
   <StudyPair/>
+  <section id="compare" class="explore">
+    <h2>Model rankings by business process</h2>
+    <p>{studyDate} · Compare all {studyRows.length} models on the same files within each process.</p>
+    <div class="process-list">
+      {groups.map(g => <a href={"/compare/"+g.id}>
+        <strong>{g.label} →</strong>
+        <span>{g.n} tasks</span>
+      </a>)}
+    </div>
+    <p class="muted">The study included <a href="/compare/finance">one finance task</a> and <a href="/compare/manufacturing">no manufacturing tasks</a>. Neither has enough results for a ranking.</p>
+  </section>
   <section class="catalogue-link">
     <div><h2>Case library</h2>
     <p>Explore sample workflows in accounting, procurement, inventory, manufacturing, sales, HR and finance. These synthetic cases are for future evaluations.</p></div>
     <div><a href="/cases">Browse by process →</a><a href="/cases#samples">Try a sample case →</a></div>
   </section>
-  <Leaderboard />
   <section class="explore">
-    <h2>What can AI do at work?</h2>
+    <h2>Explore the findings</h2>
     <div>
       <a href="/compare/accounting"><strong>Which models handle accounting best?</strong><span>Compare task completion, time and cost by model.</span></a>
       <a href="/pricing"><strong>What does a successful task cost?</strong><span>See how failed attempts affect the price of a pass.</span></a>
@@ -64,49 +67,17 @@ const jsonld = [
     </div>
   </section>
 
-  <Repeatability/>
-
-  <h2 id="what">What is tested</h2>
-  <div class="tbl-wrap"><table class="tbl">
-    <thead><tr><th>Kind of task</th><th>What the agent does</th><th>Results so far</th></tr></thead>
-    <tbody>
-      <tr><td><a href="/cases"><b>Case library</b></a><br />122 workflow templates</td><td>Repeats a business process with different source records each time.</td><td>Reference checks validated. Model evaluation pending.</td></tr>
-      <tr><td><a href="/tasks#desk"><b>File tasks</b></a><br />{desk.length} tasks</td><td>Gets a folder of business files and a short request, and produces the finished files: a reconciled workbook, an import file, a summary report.</td><td><a href="/completion/104">December · 104 tasks, one attempt each</a><br/><a href={`/results/${dc.label}`}>September · 187 tasks, three attempts each</a></td></tr>
-      <tr><td><a href="/tasks#build"><b>App building</b></a><br />{build.length} tasks</td><td>Builds a small internal business app, then makes three changes to it.</td><td>Task specifications are public. No scores yet.</td></tr>
-      <tr><td><a href="/process"><b>Working inside an ERP</b></a><br />{proc.length} tasks</td><td>Takes a job such as a buyer or accounts clerk inside a business system for several simulated days.</td><td><a href="/process#campaign">Early pilot</a> on {pilot.tasks.length} tasks.</td></tr>
-    </tbody>
-  </table></div>
-
+  <h2 id="what">What the scores cover</h2>
+  <p>Each model received the same {taskCount} file tasks with one reply per task and no tools. We counted a task as complete only when every required check passed. <a href="/methods">Read the scoring rules</a>.</p>
   <h2 id="examples">Explore example tasks</h2>
-  <p>Open a task to read the request, inspect its input files and see how its output is checked. File tasks include recorded results; app-building tasks are specifications, and ERP results are provisional.</p>
+  <p>The task library also includes file, app-building and ERP specifications outside this study. Only tested tasks show model results.</p>
   <ul class="task-examples">
     {examples.map((example) => <li><a href={example.path}>{example.title}</a><p class="muted">{taskExcerpt(example.summary, 160)}</p></li>)}
   </ul>
   <p><a href="/tasks">Browse the {desk.length + build.length + proc.length} file, application and ERP tasks</a>.</p>
 
-  <h2 id="how">How answers are checked</h2>
-  <p>A report can look finished and still be wrong: a balanced workbook may leave out a customer, and a correct payment may break an approval rule. So each task lists exactly what a correct answer must contain, and a program checks it: the right rows, the right numbers, formulas that recalculate, and the facts a written summary has to mention. An answer is accepted only if every check passes. The tasks and the checks are public, so anyone can see what was asked and dispute a check.</p>
-
-  <h2 id="earlier">September agent studies</h2>
-  <p>In the 16 September study, DeepSeek V4.1 Flash passed {SUMMARY_BY_ID["proto-deepseek"].passed} of {SUMMARY_BY_ID["proto-deepseek"].attempts} attempts and GPT-5.6 sol passed {SUMMARY_BY_ID["codex-sol"].passed}. The two models used different agents, so the results describe the combined setups. <a href="/results">See the earlier results</a>.</p>
-
-  <h2 id="caveats">Keep in mind</h2>
-  <ul>
-    <li>{ORG.name} builds Proto and runs this benchmark. The tasks, checks and attempt ledgers are public. The generated files are private. The <a href="/audit">audit page</a> lists what can and cannot be verified.</li>
-    <li>The developers of Proto had access to these tasks during development. Performance on unseen work may differ.</li>
-    <li>Passing most checks is common; passing all of them is harder. The <a href="/analysis">findings</a> page shows how close the failed answers came.</li>
-  </ul>
-
-  <h2 id="evidence">Check it yourself</h2>
-  <div class="tbl-wrap"><table class="tbl">
-    <thead><tr><th>If you want to know</th><th>Start here</th></tr></thead>
-    <tbody>
-      <tr><td>What an agent was asked to do</td><td><a href="/tasks/payments-match-v2">An example task</a></td></tr>
-      <tr><td>Whether the numbers add up</td><td><a href="/reproduce">Verify the results</a> without running any agent</td></tr>
-      <tr><td>How it was measured</td><td><a href="/methods">Methods</a> and <a href="/paper">the paper</a></td></tr>
-      <tr><td>How to run your own evaluation</td><td><a href="/reproduce">Evaluation guide</a></td></tr>
-    </tbody>
-  </table></div>
+  <h2 id="evidence">Verify the results</h2>
+  <p><a href="/completion/104#study-evidence">Inspect all {studyRows.length * taskCount} attempts</a>, <a href="/reproduce#study-104">recalculate the rankings</a> or read the <a href="/audit">audit and disclosures</a>. The study measured a single response to each request. It cannot tell us how often a model would pass on repeated runs.</p>
 
   <h2 id="cite">Cite</h2>
   <pre class="cite" aria-label="BibTeX citation">{cite}</pre>
@@ -132,10 +103,15 @@ const jsonld = [
   .catalogue-link p{font-size:15px;line-height:1.6;max-width:840px;color:var(--ink-2);margin:6px 0 0}
   .explore h2 { margin:36px 0 16px; font:500 clamp(25px,3vw,32px)/1.2 var(--serif); letter-spacing:-.035em; border:0; }
   .explore div { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:16px; }
-  .explore a { padding:18px 20px; background:#f4f6fa; border-radius:10px; color:var(--ink); }
-  .explore a:hover { color:var(--link); text-decoration:none; background:#edf3fe; }
+  .explore div > a { padding:18px 20px; background:#f4f6fa; border-radius:10px; color:var(--ink); }
+  .explore div > a:hover { color:var(--link); text-decoration:none; background:#edf3fe; }
   .explore strong { font-size:17px; line-height:1.4; font-weight:600; display:block; letter-spacing:-.02em; }
   .explore span { color:var(--ink-2); display:block; font-size:14px; margin-top:8px; }
+  .explore .process-list { grid-template-columns:repeat(auto-fit,minmax(min(100%,178px),1fr)); gap:10px; }
+  .explore .process-list > a { padding:14px 16px; }
+  .process-list span { margin-top:3px; }
+  #compare .muted { margin-top:14px; }
+  #compare p { color:var(--ink-2); font-size:14px; }
   .task-examples li { margin-block: 16px; }
   .task-examples p { margin: 4px 0 0; font-size: 14px; }
 </style>

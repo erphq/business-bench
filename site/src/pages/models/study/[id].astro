@@ -6,8 +6,7 @@ import EmbedChart from "@/components/EmbedChart.astro";
 import { studyRows, studyDate, taskCount } from "@/lib/study104";
 import { neonAstraPath } from "@/lib/neon-astra";
 import { study104Views } from "@/lib/study104-views";
-import { money } from "@/lib/frontier";
-import { percent } from "@/lib/model-comparison";
+import { money, percent } from "@/lib/format-study";
 import { deskTasks } from "@/lib/data";
 
 export function getStaticPaths() {
@@ -45,7 +44,9 @@ const comparisonLink = (other: string) =>
     ? neonAstraPath
     : study + "?pair=" + id + "-vs-" + other + "#head-to-head";
 ---
-<Base title={name + " · Business task completion, speed and cost"} {description} {path} {crumbs} previewPath="/study-104-preview.png">
+<Base title={`${name} benchmark on ${taskCount} business tasks`} {description} {path} {crumbs}
+  previewPath={`/study-104/previews/${id}.png`}
+  previewAlt={`${name} passed ${passed} of ${taskCount} tasks, ranking #${rank} among ${studyRows.length} models. Median response time was ${median.toFixed(1)} seconds.`}>
   <article class="nums">
     <nav aria-label="Breadcrumb"><a href="/models#profiles">Models</a> / {studyDate} / {taskCount} tasks</nav>
     <header>
@@ -71,8 +72,8 @@ const comparisonLink = (other: string) =>
         <table>
           <caption class="sr">{name} results by {i ? "file category" : "business process"}</caption>
           <thead><tr><th scope="col">{i ? "Category" : "Process"}</th><th scope="col">Passed</th><th scope="col">Median</th><th scope="col">Cost/pass</th></tr></thead>
-          <tbody>{list.map(({id:key, label, kind, result:r, n}) => <tr>
-            <th scope="row"><a href={study+"?"+kind+"="+key+"#study-104"}>{label}</a></th>
+          <tbody>{list.map(({id:key, label, result:r, n}) => <tr>
+            <th scope="row"><a href={"/compare/"+key}>{label}</a></th>
             <td><strong>{r.passed}/{n}</strong><span class="pass-bar" aria-hidden="true"><i style={{width:percent(r.rate)}}/></span></td>
             <td>{r.median.toFixed(1)} s</td>
             <td>{money(r.costPerPass)}</td>
@@ -109,6 +110,7 @@ const comparisonLink = (other: string) =>
   nav,p,dt,dd:last-child,li span { font-size:14px; color:var(--ink-2); line-height:1.55; }
   p { margin:12px 0; }
   nav { margin-bottom:14px; }
+  nav a { text-decoration:underline; text-underline-offset:2px; }
   header,.tools,.tools a,.pairs a,li { display:flex; align-items:center; gap:8px; }
   header,li { justify-content:space-between; flex-wrap:wrap; gap:14px; }
   h1,h2 { margin:0; padding:0; border:0; font-weight:500; line-height:1.12; letter-spacing:-.04em; overflow-wrap:anywhere; }

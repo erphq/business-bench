@@ -1,53 +1,41 @@
 ---
 import Base from "@/layouts/Base.astro";
-import { readRepoFile, REPO, processTasks, processCampaign, PROCESS_PILOT } from "@/lib/data";
-import { renderMarkdown } from "@/lib/markdown";
-const inventory = processTasks();
-const pilot = processCampaign(PROCESS_PILOT);
-const base = `${REPO}/blob/main/docs/process/`;
-// The three documents render on one page, so links between them become anchors. The worked example in tasks.md
-// spells out a task's planted cases; like the desk traps it stays in the repository.
-const tasksMd = readRepoFile("docs/process/tasks.md");
-const cut = tasksMd.indexOf("\n## 4. Worked example");
-const tasksPart = (cut > 0 ? tasksMd.slice(0, cut) : tasksMd) +
-  `\n\nThe worked example, which walks through \`procure-to-pay-week\` turn by turn with its planted cases, is in [the repository](${base}tasks.md#4-worked-example-b1-procure-to-pay-week).\n`;
-const rewire = (md: string) => md
-  // Sections 4 onwards of tasks.md stay in the repository (see the cut above), so links into them go there.
-  .replace(/\]\(tasks\.md#([4-9]-[^)]*)\)/g, `](${base}tasks.md#$1)`)
-  .replace(/\]\((?:README|environment|tasks)\.md#([^)]+)\)/g, "](#$1)")
-  .replace(/\]\(README\.md\)/g, "](#specification)")
-  .replace(/\]\(environment\.md\)/g, "](#the-environment)")
-  .replace(/\]\(tasks\.md\)/g, "](#the-tasks)");
-const spec = renderMarkdown(rewire(readRepoFile("docs/process/README.md")), { stripFirstH1: true, linkBase: `${REPO}/blob/main/docs/process/` });
-const env = renderMarkdown(rewire(readRepoFile("docs/process/environment.md")), { stripFirstH1: true, linkBase: `${REPO}/blob/main/docs/process/` });
-const tasks = renderMarkdown(rewire(tasksPart), { stripFirstH1: true, linkBase: `${REPO}/blob/main/docs/process/` });
-const toc = [
-  { depth: 2, id: "implementation-status", text: "Implementation and evidence" },
-  { depth: 2, id: "specification", text: "Specification" }, ...spec.toc.filter((t) => t.depth === 2).map((t) => ({ ...t, depth: 3 })),
-  { depth: 2, id: "the-environment", text: "The environment" }, ...env.toc.filter((t) => t.depth === 2).map((t) => ({ ...t, depth: 3 })),
-  { depth: 2, id: "the-tasks", text: "The tasks" }, ...tasks.toc.filter((t) => t.depth === 2).map((t) => ({ ...t, depth: 3 })),
-];
-const desc = "Read the ERP process benchmark specification: agent roles, business workflows, grading, implemented components, pilot evidence and planned capabilities.";
+import { REPO, processTasks, FAMILY_LABEL } from "@/lib/data";
+
+const tasks = processTasks();
+const families = [...new Set(tasks.map(task => task.family))];
+const controls = tasks.reduce((n, task) => n + task.negative_controls.length, 0);
+const desc = `How a Business Bench ERP task defines a role, advances simulated business time and checks records and actions. Review all ${tasks.length} workflow specifications.`;
 ---
-<Base title="ERP Process Benchmark Specification" description={desc} path="/process/spec" crumbs={[{ name: "Process track", path: "/process" }, { name: "Specification", path: "/process/spec" }]}>
-  <p class="meta"><a href="/process">Process track</a><span class="sep">·</span>specification<span class="sep">·</span>rendered from <a href={`${REPO}/tree/main/docs/process`} rel="noopener">docs/process</a></p>
-  <h1>ERP workflow specification</h1>
-  <p class="lede">The track design, the ERP the agent operates, and the planned task catalogue. Read the design requirements alongside the implemented inventory and recorded campaign conditions below.</p>
-  <nav slot="contents" class="toc" aria-label="On this page"><span class="toc-h">On this page</span>{toc.map((t) => <a href={`#${t.id}`} class={`d${t.depth}`}>{t.text}</a>)}</nav>
-  <section aria-labelledby="implementation-status">
-    <h2 id="implementation-status">Implementation and evidence</h2>
-    <div class="tbl-wrap"><table class="tbl">
-      <thead><tr><th>Layer</th><th>Current status</th><th>What to consult</th></tr></thead>
-      <tbody>
-        <tr><td>Implemented environment and tasks</td><td>bb-erp, a multi-turn runner, validators, and {inventory.length} task packs. The runner currently uses local processes.</td><td><a href="/process#tasks">Task inventory</a>; <a href={`${REPO}/blob/main/bench/process_run.py`} rel="noopener">runner</a>; <a href={`${REPO}/blob/main/bench/validate_process.py`} rel="noopener">validator</a>.</td></tr>
-        <tr><td>Published empirical evidence</td><td>{pilot.tasks.length} tasks, seed {pilot.seed}, {pilot.repetitions} repeated attempts per system. Fixed-seed repeatability under pilot conditions.</td><td><a href="/compare/erp">Compare agents</a> · <a href="/process#campaign">Pilot conditions</a> · <a href={`${REPO}/blob/main/results/process/${PROCESS_PILOT}/provenance.json`} rel="noopener">provenance</a>.</td></tr>
-        <tr><td>Design and planned coverage</td><td>The documents below describe the broader task catalogue, desired execution boundaries, and evaluation procedures. A requirement in this specification is not evidence of implementation or validation.</td><td><a href="/roadmap">Roadmap</a>; <a href={`${REPO}/blob/main/STATUS.md`} rel="noopener">repository status</a>.</td></tr>
-      </tbody>
-    </table></div>
-    <p>An oracle pass establishes that a supplied policy can satisfy the declared tests; a targeted negative control demonstrates a specific rejection. Neither estimates agreement with practitioner acceptance, unseen-template performance, or production safety. Repeating seed {pilot.seed} is not the same experiment as testing additional seeds.</p>
-    <p>For commands that separate task validation, new paid runs, and published-accounting checks, use <a href="/reproduce#process-experiment">the reproduction guide</a>. When the design and implementation differ, report the code version and actual conditions used, rather than treating the design as an execution record.</p>
-  </section>
-  <article class="prose"><h2 id="specification" style="margin-top:0">Specification</h2><div set:html={spec.html} /></article>
-  <article class="prose"><h2 id="the-environment">The environment</h2><div set:html={env.html} /></article>
-  <article class="prose" style="max-width:none"><h2 id="the-tasks">The tasks</h2><div set:html={tasks.html} /></article>
+<Base title="ERP task design and grading" description={desc} path="/process/spec" crumbs={[{name:"ERP workflows",path:"/process"}, {name:"Specification",path:"/process/spec"}]}>
+  <p class="meta"><a href="/process">ERP workflows</a> · Specification</p>
+  <h1>How an ERP task works</h1>
+  <p class="lede">An ERP task gives an agent a role at a simulated company, requests from colleagues and a handbook of business rules. The task defines what records the agent should leave behind and which actions it must take or avoid.</p>
+  <p>These specifications describe {tasks.length} workflows. The <a href="/completion/104">December model comparison</a> measured file tasks separately and contains no ERP scores.</p>
+  <nav slot="contents" class="toc" aria-label="On this page">
+    <span class="toc-h">On this page</span><a href="#specification">The assignment</a>
+    <a href="#the-environment">Business time</a><a href="#grading">Grading</a>
+    <a href="#the-tasks">Workflow families</a>
+  </nav>
+  <h2 id="specification">The assignment</h2>
+  <p>A scenario starts from a seed that determines the company records and events. The public task pages show seed 0. Each request names the employee who sent it, the business date and the time available. The agent can inspect files, read the handbook and use the <code>erp</code> command to work with company records.</p>
+  <h2 id="the-environment">Business time</h2>
+  <p>Each turn starts a fresh session. The ERP database and working folder carry over. Between turns, the simulation advances the calendar and processes events such as approvals, shipments or invoices. Earlier decisions can change what happens next.</p>
+  <p>In <a href="/process/procure-to-pay-week#turns">the purchasing example</a>, the agent orders goods, records deliveries and then matches invoices. The last turn requires the agent to check what actually arrived before releasing an invoice for payment.</p>
+  <h2 id="grading">Grading</h2>
+  <p>The runner advances the simulation to the grading date. An answer must satisfy every declared check. The <a href="/process#grading">check types</a> cover three questions.</p>
+  <ul>
+    <li><strong>Are the records correct?</strong> The grader compares selected records with a reference solution, checks that protected tables stayed unchanged and reconciles ledger balances where required.</li>
+    <li><strong>Were the rules followed?</strong> Audit checks look for required or prohibited actions. For example, a payment workflow can require verification before changing bank details.</li>
+    <li><strong>Can a colleague follow up?</strong> Where a handoff is required, the grader looks for the specified exceptions and explanations in the note.</li>
+  </ul>
+  <p>The specifications include {controls} negative controls. Each introduces a particular mistake and names the checks expected to catch it. This tests the scope of the grading rules. It cannot establish that every possible business error would be detected.</p>
+  <h2 id="the-tasks">Workflow families</h2>
+  {families.map(family => <section>
+    <h3>{FAMILY_LABEL[family] ?? family}</h3>
+    <ul>{tasks.filter(t => t.family === family).map(t => <li>
+      <a href={`/process/${t.id}`}>{t.title}</a> · {t.agent.title}
+    </li>)}</ul>
+  </section>)}
+  <p>Inspect the <a href={REPO + "/tree/main/tasks/process"}>task definitions</a>, <a href={REPO + "/blob/main/bench/process_run.py"}>runner</a> and <a href={REPO + "/blob/main/bench/validate_process.py"}>validation code</a>.</p>
 </Base>

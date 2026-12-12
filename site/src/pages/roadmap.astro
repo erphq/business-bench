@@ -1,41 +1,20 @@
 ---
 import Base from "@/layouts/Base.astro";
-import { readRepoFile, REPO } from "@/lib/data";
-import { renderMarkdown } from "@/lib/markdown";
-import { pilotDate, pilotRows } from "@/lib/direct-pilot";
-import { extendedRows, frontierRows, frontierDate } from "@/lib/frontier";
-const base = `${REPO}/blob/main/docs/v2/`;
-// The three v2 documents render on one page; cross-links between them become anchors.
-const rewire = (md: string) => md.replace(/\]\(tasks\.md\)/g, "](#the-100-tasks)").replace(/\]\(human-baseline\.md\)/g, "](#human-baseline-protocol)").replace(/\]\(README\.md\)/g, "](#specification)");
-const spec = renderMarkdown(rewire(readRepoFile("docs/v2/README.md")), { stripFirstH1: true, linkBase: base });
-const tasks = renderMarkdown(rewire(readRepoFile("docs/v2/tasks.md")), { stripFirstH1: true, linkBase: base });
-const human = renderMarkdown(rewire(readRepoFile("docs/v2/human-baseline.md")), { stripFirstH1: true, linkBase: base });
-const toc = [
-  { depth: 2, id: "specification", text: "Specification" }, ...spec.toc.map((t) => ({ ...t, depth: 3 })),
-  { depth: 2, id: "the-100-tasks", text: "The 100 tasks" }, ...tasks.toc.filter((t) => t.depth === 2).map((t) => ({ ...t, depth: 3 })),
-  { depth: 2, id: "human-baseline-protocol", text: "Human baseline protocol" },
-];
-const desc = "Explore planned Business Bench research: harder business tasks, independent evaluator review, held-out tests and human baselines. Proposals are labeled.";
+import { studyRows as rows, studyDate, taskCount } from "@/lib/study104";
+const attempts = rows.flatMap(r=>r.attempts);
+const description = "Proposed Business Bench studies on repeatability, grading, response limits and performance with new business records.";
 ---
-<Base title="Business Task Benchmark Research Roadmap" description={desc} path="/roadmap">
-  <p class="meta"><a href="/research">Research</a><span class="sep">·</span>Proposed studies</p>
-  <h1>Business Bench research roadmap</h1>
-  <p class="lede">The <a href="/completion/104">December study</a> measured seven models on 104 tasks, once each. The next question is whether those results hold when the records change, the task is unfamiliar or the model gets another attempt.</p>
-  <p>Repeating the <a href="/completion#limits">{frontierDate} pilot</a> could separate the effect of the output limit from variation in responses. That pilot tested {frontierRows.length} models at 8,192 tokens and {extendedRows.length} at 32,768. The <a href="/completion#cli">{pilotDate} CLI pilot</a> covered {pilotRows.length} requested models. The archived <a href="/#latest">September agent studies</a> repeated each task three times.</p>
-  <h2 id="coverage">Where to expand coverage</h2>
-  <p>The 104-task study covered one finance task and no manufacturing tasks. The <a href="/cases">evaluation library</a> includes 1,156 finance cases and 1,191 manufacturing cases. We kept whole workflow families together when separating evaluation from development. No model scores are available for these cases yet.</p>
-  <p>Before running models, business specialists should review the requests and sample grading decisions. The <a href="/completion/104#sensitivity">refund letter</a> illustrates how a punctuation rule can change a verdict.</p>
-  <p>The <a href="/models">model directory</a> shows available evidence. For additional models, a useful comparison would publish completion counts and timing under the same protocol, with measured costs wherever billing records allow. The earlier <a href={base} rel="noopener">v2 proposal</a> below describes a separate set of 100 candidate tasks and a human baseline.</p>
-  <h2 id="research-gates">What the next release must establish</h2>
-  <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Open question</th><th>Needed evidence</th><th>Decision it enables</th></tr></thead><tbody>
-    <tr><td>Do the tests accept valid work and reject plausible mistakes?</td><td>Blinded review of accepted and rejected artifacts, adjudication of disagreements, targeted invalid outputs.</td><td>Estimate evaluator error; revise the contract before confirmatory runs.</td></tr>
-    <tr><td>Does performance transfer beyond exposed fixtures?</td><td>Separate held-out instances, held-out templates and a stated deployment sampling frame.</td><td>Identify the level of novelty the result supports.</td></tr>
-    <tr><td>Which part of the system explains the difference?</td><td>A matched model/harness design with declared budgets, randomized order and contemporaneous runs.</td><td>Estimate component effects instead of attributing a bundled comparison.</td></tr>
-    <tr><td>Is harder work both realistic and completable?</td><td>Practitioner specification review, human completion records and measured difficulty bands.</td><td>Distinguish substantive difficulty from ambiguity or volume alone.</td></tr>
-  </tbody></table></div>
-  <p>Implementation state and completed validation are tracked in <a href={`${REPO}/blob/main/STATUS.md`} rel="noopener">STATUS.md</a>; evidence requirements and planned work in <a href={`${REPO}/blob/main/GOALS.md`} rel="noopener">GOALS.md</a>. The <a href="/process#next">process track</a> has a separate sequence because its runner and outcome measures differ.</p>
-  <nav slot="contents" class="toc" aria-label="On this page"><span class="toc-h">On this page</span><a href="#coverage">Coverage</a><a href="#research-gates">Research gates</a>{toc.map((t) => <a href={`#${t.id}`} class={`d${t.depth}`}>{t.text}</a>)}</nav>
-  <article class="prose"><h2 id="specification">Earlier v2 proposal</h2><div set:html={spec.html} /></article>
-  <article class="prose" style="max-width:none"><h2 id="the-100-tasks">The 100 proposed tasks</h2><div set:html={tasks.html} /></article>
-  <article class="prose"><h2 id="human-baseline-protocol">Human baseline protocol</h2><div set:html={human.html} /></article>
+<Base title="Research roadmap" {description} path="/roadmap" previewPath="/study-104-preview.png">
+  <p class="meta"><a href="/research">Research</a> · Proposed studies · {studyDate}</p>
+  <h1>What should we test next?</h1>
+  <p class="lede">The <a href="/completion/104">current study</a> gave each model one chance at each of {taskCount} tasks. The proposals below address questions those results leave open.</p>
+  <h2>Will a model finish the same task twice?</h2>
+  <p>Repeat each request with the same records, provider and settings. Report how often a model passes every attempt alongside its overall pass rate. Then change the source records to measure how well the result transfers to new inputs.</p>
+  <h2>When does the output limit matter?</h2>
+  <p>In the current study, {attempts.filter(a=>a.status==="cutoff").length} responses reached the token limit. Repeat the same tasks at several limits, randomize the order and track completion, response time and charges. This would help estimate when a longer response is worth its cost.</p>
+  <h2>Which errors matter to a business?</h2>
+  <p>A punctuation change affected one <a href="/audit">refund letter verdict</a>. Ask independent reviewers to assess a sample of both accepted and rejected files without seeing model names. Record which errors would block use, which could be fixed quickly and which arose from the grader.</p>
+  <h2>Where is coverage thin?</h2>
+  <p>The current study includes one finance task and no manufacturing tasks. The separate <a href="/cases">evaluation library</a> includes 1,156 finance cases and 1,191 manufacturing cases, all unscored. Before running models, review the workflows with practitioners and decide how much weight each template should receive. Variants of the same request can share the same difficulty.</p>
+  <p><a href="/process">Business process specifications</a> describe workflows for a different setting. Tests that operate a live application need separate success criteria and results.</p>
 </Base>

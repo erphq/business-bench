@@ -1,12 +1,17 @@
 # Status
 
-Full desk campaigns through 2026-09-28. Cross-provider study and Codex CLI pilot on 2026-12-11. See [businessbench.org](https://businessbench.org).
-Implemented means source is present; published means a named result ledger is released.
-Neither label establishes independent review or deployment readiness.
+[Model performance across business processes](https://businessbench.org/completion/104) · 11 December 2026 · 7 models · 104 file tasks · 728 attempts
 
 ## Leaderboard progress
 
-**2026-12-11** · [Specification](docs/leaderboards.md) · [Model evaluation workflow](docs/desk-matrix.md)
+[Publication rules](docs/leaderboards.md) · [Study protocol](studies/text104/README.md) · [Attempt records](site/src/data/study104.json)
+
+- Rebuilt rankings, costs, task results, methods and the technical report from the same measured study. Retired the pilot reports and repeatability comparison. One reply per task cannot measure run-to-run consistency.
+- Published rankings for five business processes and six file categories. Finance has one eligible task. Manufacturing and extraction have none.
+- Separated scores from untested specifications and the 7,978 synthetic evaluation cases. The case library contributes no model results.
+- Added release checks for current study identity, complete exports, withdrawn content and social previews. Old data files are no longer served by the site.
+
+### Implementation log
 
 - Added sortable rankings for all 187 file tasks, seven file categories, seven business processes and the separate ERP pilot. The five file setups have 2,805 attempts across two campaigns. Only two setups have published costs.
 - Assigned 132 tasks by business operation. Accounting has 50, procurement 15, inventory 9, manufacturing 2, sales 26, HR 17 and finance 13. The other 55 remain in the file views. Manufacturing has four setups tied on six attempts each.
@@ -14,11 +19,11 @@ Neither label establishes independent review or deployment readiness.
 - Validated the planned routes for 24 models, including 14 open-weight models. A complete run would take 13,464 attempts. These route checks produced no model results.
 - Deployed to `businessbench-site` on the existing domains. Verified all 62 comparison URLs, 62 charts, 62 link previews and 16 CSV files against the build. The browser checks passed on the live site at 1440 and 390 pixels and with JavaScript disabled.
 
-### Current work · 2026-12-11
+### Study development · 2026-12-11
 
 - Added [Gemini 4 Neon vs GPT-6.3 Astra](https://businessbench.org/vs/gemini-4-neon-vs-gpt-6-3-astra) with paired results, downloadable evidence and a shareable chart. Neon passed six tasks Astra missed and missed two Astra passed. The four additional passes cost $10.95 across the batch. The 93 tasks both passed account for 92.3% of the spending gap.
 
-- Updated the homepage, chart exports and study with the title “AI performance across business processes”. Named the catalogue “Case library” in navigation and moved the case counts into the library details. Added seven searchable model profiles, a cost per success calculator and December results or explicit exclusions on all 187 file tasks. Comparison pages distinguish the measured December groups from September agent runs. Historical research stays available with its original scope.
+- Updated the homepage, chart exports and study with the title “Model performance across business processes”. Named the catalogue “Case library” in navigation and moved the case counts into the library details. Added seven searchable model profiles, a cost per success calculator and December results or explicit exclusions on all 187 file tasks. Comparison pages distinguish the measured December groups from September agent runs. Historical research stays available with its original scope.
 
 - The [case library](https://businessbench.org/cases) and CSV now contain only the 7,978 evaluation cases from 122 templates across seven business functions. The 2,022 development records remain in the source catalogue. Seven examples are available separately. Reference checks passed, and both blank and swapped answers failed. Model evaluations and external review remain pending.
 - Added an interactive [104-task study](https://businessbench.org/completion/104), downloadable cost and speed plots, process filters, a task-by-task comparison of every model pair and the [evaluation code](studies/text104/README.md). The [pilot](https://businessbench.org/completion) remains available separately.

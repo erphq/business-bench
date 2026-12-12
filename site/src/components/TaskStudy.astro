@@ -21,7 +21,7 @@ const price = new Intl.NumberFormat("en-US", {style:"currency", currency:"USD", 
     <p>{reason.startsWith("PDF") ?
       "At least one PDF page had no readable text layer. This study used text inputs only." :
       "The study required fixed filenames and text outputs. This task requires a workbook or a filename that depends on the answer."}
-      The <a href="#release-results">archived agent results</a> below cover this task under a different protocol.</p>
+      {" "}<a href="/tasks?study=104#desk">Browse the 104 tested tasks →</a></p>
   </> : <>
     <h2 id="study-heading">{passed} of {attempts.length} models passed this task</h2>
     <p>Each model had one reply and no tools. We supplied the files as text. A pass required every mandatory check.</p>
