@@ -143,9 +143,9 @@ function show(row) {
     if(c.label==='ALL-MAX') detail+=' '+Object.entries(c.change).map(([k,v])=>words(k)+' = '+v).join(', ');
     else if(c.change.scale) detail=detail.replace(/\bN\b/g, String(c.change.scale));
     $('change').textContent=detail[0].toUpperCase()+detail.slice(1);
-    $('design').textContent=row.kind==='difficulty'
-      ? 'The generator recalculates the expected result for each setting.'
-      : 'The input changes. The reference answer and required checks stay fixed.';
+    $('design').textContent=c.original_answer_passes
+      ? 'The original answer still passes. This tests whether a change in the input disrupts a correct answer.'
+      : 'The original answer fails. The system must update its output to pass the checks.';
   }
   $('variant').onchange=explain;
   explain();

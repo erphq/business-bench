@@ -94,8 +94,14 @@ def inputs():
 def fixtures(row, folder):
     """Reuse September validators and retain their generated fixtures only for this run."""
     task = row["task"]
+    # Give each generator its own scratch copy. Some original checkers ignore
+    # any absolute path containing /.codex, including a whole linked checkout.
+    source = folder.resolve() / "source"
+    ignore = shutil.ignore_patterns("__pycache__", "*.pyc")
+    shutil.copytree(prepare.DESK.parent / "lib", source / "lib", ignore=ignore)
+    task_path = shutil.copytree(prepare.DESK / task, source / "desk" / task, ignore=ignore)
     if row["kind"] == "pitfall":
-        v = validate_traps.validate(task, keep=str(folder))
+        v = validate_traps.validate(str(task_path), keep=str(folder))
         require(v.get("ok"), f"{task}: {v['problems']}")
         base = folder / "canonical"
         for m in v["mutants"]:
@@ -111,7 +117,7 @@ def fixtures(row, folder):
             text = switches[name] if single else "Remove all switchable pitfalls together."
             yield folder / ("variant-" + name), "off:" + name, {"off": variant["effective_off"]}, text
     else:
-        v = validate_knobs.validate(task, [None], naive=False, keep=str(folder))
+        v = validate_knobs.validate(str(task_path), [None], naive=False, keep=str(folder))
         require(v["ok"], f"{task}: {v['problems']}")
         row["negative_controls"] = 0
         yield folder / "default__base", "baseline", {}, "Original input"
@@ -201,12 +207,26 @@ def reference_answer(folder, names):
                        (folder / "reference_solution" / n).read_bytes() for n in names)
 
 
+def baseline_still_works(folder, row, baseline, reference):
+    """Check whether a system could reuse the exact original answer for this condition."""
+    same = reference == baseline
+    require(row["kind"] != "pitfall" or same, f"Pitfall changed the answer: {folder}")
+    if not same:
+        # The reference for this condition has already passed. A stale answer
+        # must fail a business check, independently of file framing.
+        verdict = assess(folder, row["outputs"], "stop", baseline)
+        require(verdict["status"] == "fail" and verdict["failed_checks"],
+                f"Review original answer on changed inputs: {folder}")
+    return same
+
+
 def prepare_run(rows, temp):
     originals, _ = prepare.prepared()
     prompts, locations = {}, {}
     for task, row in rows.items():
         print(f"Checking {task}", flush=True)
         row["conditions"] = []
+        baseline = None
         for folder, label, change, detail in fixtures(row, temp / task):
             text = prompt_for(folder, row)
             key = prepare.sha(text.encode())
@@ -217,6 +237,10 @@ def prepare_run(rows, temp):
             ref = reference_answer(folder, row["outputs"])
             verdict = assess(folder, row["outputs"], "stop", ref)
             require(verdict["status"] == "pass", f"Reference failed: {task}/{label} {verdict}")
+            if label == "baseline":
+                baseline = ref
+            require(baseline is not None, f"Missing original answer: {task}")
+            same = baseline_still_works(folder, row, baseline, ref)
             prompts[key] = text
             locations[key] = folder
             # A knob can move the answer. Bind each prompt to its own truth and checker.
@@ -224,6 +248,7 @@ def prepare_run(rows, temp):
                      if k.startswith("reference/") or k == "task.yaml" or k.endswith(".py")}
             truth = prepare.sha(json.dumps(files, sort_keys=True).encode())
             row["conditions"].append(dict(label=label, change=change, detail=detail,
+                                          original_answer_passes=same,
                                           prompt_sha256=key, checks_sha256=truth))
     require(len(prompts) == 150, "Unexpected number of unique conditions")
     return prompts, locations

@@ -32,6 +32,8 @@ Each selected workflow has a December prompt with seven [recorded outcomes](../.
 - **15 pitfall workflows** cover 888 indexed IDs. The [pitfall validator](../../bench/validate_traps.py) switches off one pitfall at a time, then all at once, giving 75 variants. The expected answer stays fixed. It also tests 89 deliberately incorrect answers against the relevant checks.
 - **7 difficulty workflows** cover 294 indexed IDs. The [difficulty validator](../../bench/validate_knobs.py) increases workload, rule complexity, cross-document lookups or exception counts, then combines maximum settings. Each of 53 variants has its own generated reference and checks.
 
+The plan records whether the original reference answer still passes each variant. All 75 pitfall changes and six difficulty changes preserve the original answer. For the other 47, reusing it fails a required business check. Moving a discount to a separate document, for example, can preserve the credit notes. Doubling the invoice history requires new calculations. These checks use reference files only and measure grader behavior.
+
 | Workflow | Control | Variants | Known mistakes | Linked IDs | December passes |
 | --- | --- | ---: | ---: | ---: | ---: |
 | [chargeback-tracker](../../tasks/desk/chargeback-tracker) | Pitfall | 3 | 5 | 29 | 6/7 |

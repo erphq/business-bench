@@ -1,6 +1,8 @@
 """Guard the additive, offline study without running models or editing website data."""
 import json
+import os
 from pathlib import Path
+import shutil
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -122,6 +124,33 @@ class ReliabilityPilot(unittest.TestCase):
             self.assertEqual([r["difference_in_passes"] for r in report["results"]], [0, -1, -1, -1])
             self.assertTrue(report["results"][0]["passed_every_time"])
             self.assertEqual(report["results"][1]["outcomes"][1]["status"], "format")
+
+    @patch.dict(os.environ, OPENPYXL_LXML="False")
+    def test_credit_note_difficulty_can_preserve_or_change_the_answer(self):
+        rows, _ = pilot.inputs()
+        row = rows["credit-notes-apply"]
+        with tempfile.TemporaryDirectory() as td:
+            variants = {label: path for path, label, _, _ in pilot.fixtures(row, Path(td) / row["task"])}
+            original = pilot.reference_answer(variants["baseline"], row["outputs"])
+            for label, expected in [("cross_doc=1", True), ("scale=2", False)]:
+                folder = variants[label]
+                reference = pilot.reference_answer(folder, row["outputs"])
+                self.assertIs(pilot.baseline_still_works(folder, row, original, reference), expected)
+            with patch.object(pilot, "assess", return_value={"status": "pass"}):
+                with self.assertRaisesRegex(ValueError, "Review original answer"):
+                    pilot.baseline_still_works(variants["scale=2"], row, original, b"different")
+
+    def test_custom_checks_in_a_hidden_checkout(self):
+        task = "onboarding-welcome-email"
+        rows, _ = pilot.inputs()
+        with tempfile.TemporaryDirectory() as td:
+            checkout = Path(td) / ".codex" / "tasks"
+            shutil.copytree(pilot.prepare.DESK / task, checkout / "desk" / task)
+            shutil.copytree(pilot.prepare.DESK.parent / "lib", checkout / "lib")
+            with patch.object(pilot.prepare, "DESK", checkout / "desk"):
+                conditions = list(pilot.fixtures(rows[task], Path(td) / "run"))
+            self.assertEqual(len(conditions), 7)
+            self.assertEqual(rows[task]["negative_controls"], 5)
 
     def test_existing_output_untouched(self):
         with tempfile.TemporaryDirectory() as td:
