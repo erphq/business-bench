@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Workflow reliability pilot · Business Bench</title>
+<style>
+:root{--ink:#202834;--muted:#535e70;--line:#dce1e8;--blue:#2754b0;--bg:#f6f8fb;--active:#edf3ff}
+*{box-sizing:border-box}
+body{color:var(--ink);margin:0 auto;padding:0 26px 34px;max-width:1300px;font:15px/1.5 Arial,Helvetica,sans-serif;font-variant-numeric:tabular-nums}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding:17px 0;font-size:13px;color:var(--muted)}
+header b{font:700 21px Georgia,serif;color:var(--ink)}
+header span{border-left:1px solid #aeb8c7;margin-left:14px;padding-left:14px}
+a{color:var(--blue);text-underline-offset:3px}
+h1,h2{font:normal 34px/1.15 Georgia,serif;margin:24px 0 10px;letter-spacing:-.02em}
+h2{font-size:23px;margin-top:8px}
+h3{font-size:15px;margin:18px 0 7px}
+p{margin:7px 0}
+.intro{max-width:850px;font-size:16px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);margin:21px 0 22px;background:var(--bg);border:1px solid var(--line)}
+.stats div{padding:12px 18px;font-size:13px;color:var(--muted)}
+.stats div+div{border-left:1px solid var(--line)}
+.stats b{font-size:24px;line-height:1.3;display:block;color:var(--ink)}
+main{display:grid;grid-template-columns: minmax(0,1.28fr) minmax(0,1fr);align-items:start;gap:25px}
+aside{border:1px solid #cbd3e0;padding:19px 21px;position:sticky;top:10px}
+.note,small,footer{color:var(--muted);font-size:13px}
+.tag{font-weight:bold;color:var(--blue);font-size:11px;letter-spacing:.09em;text-transform:uppercase}
+input,select,button{font:inherit;color:inherit;border:1px solid #aeb8c7;background:white;border-radius:4px;padding:8px;max-width:100%}
+button,select{cursor:pointer}
+button{color:var(--blue)}
+button:hover{background:var(--bg)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.filters{display:flex;gap:7px;font-size:14px;flex-wrap:wrap;margin:0 0 9px}
+.filters input{flex:1;min-width:145px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px}
+th,td{border-bottom:1px solid var(--line);text-align:right;padding:10px 8px}
+th{font-size:12px;color:var(--muted);background:var(--bg);border-block:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+td:first-child{width:55%}
+td button{background:none;text-align:left;padding:0;border:0;display:block;width:100%;font-weight:600}
+td small{display:block;font-size:12px}
+tr.selected{background:var(--active);box-shadow:inset 3px 0 var(--blue)}
+td button:hover{text-decoration:underline;background:transparent}
+#variant{width:100%;font-size:14px}
+.test{border-left:3px solid var(--blue);padding:8px 13px;background:var(--bg);font-size:14px;margin:12px 0}
+#models{font-size:13px}
+#models div{border-bottom:1px solid var(--line);padding:4px 0}
+.pass{color:#116447}
+.fail,.cutoff,.format,#warning{color:#884810}
+#warning:empty{display:none}
+#warning{font-size:13px;margin-top:12px}
+#detailBtn{display:none}
+footer{margin-top:24px;border-top:1px solid var(--line);padding-top:13px}
+@media(max-width:880px){
+body{padding:0 15px 25px}header span{margin-left:9px;padding-left:9px}
+main{grid-template-columns:1fr;gap:16px}
+aside{position:static;grid-row:1;padding:14px;scroll-margin-top:10px}
+#detailBtn{display:inline}
+h1{font-size:29px}h2{font-size:21px}
+.stats{grid-template-columns:1fr 1fr;margin:16px 0}
+.stats div{padding:9px}
+.stats div:nth-child(3){border-left:0}
+.stats div:nth-child(n+3){border-top:1px solid var(--line)}
+.filters input{flex-basis:100%}
+.filters select{flex:1;min-width:0}
+td,th{padding:8px 5px}td{font-size:13px}td:first-child{overflow-wrap:anywhere}
+}
+</style>
+</head>
+<body>
+<header><div><b>Business Bench</b><span>Research preview</span></div>
+<a href="https://businessbench.org/completion/104">December study ↗</a></header>
+<h1>Workflow reliability pilot</h1>
+<p class="intro">Explore how a change in workload or a single pitfall could affect a model’s answer. The December results cover the original prompts only. The new variants have passed offline checks. This preview shows the study design.</p>
+<div class="stats">
+<div><b id="workflows"></b>Public workflows</div>
+<div><b id="variants"></b>Validated variants</div>
+<div><b id="negatives"></b>Known mistakes caught</div>
+<div><b id="matched"></b>Linked case IDs · unscored</div>
+</div>
+<main>
+<section id="list">
+<div class="filters">
+<input type="search" id="search" aria-label="Find a workflow" placeholder="Find a workflow">
+<select id="domain" aria-label="Function"><option value="">All functions</option></select>
+<select id="type" aria-label="Control type"><option value="">All tests</option><option value="difficulty">Difficulty</option><option value="pitfall">Pitfalls</option></select>
+</div>
+<div class="row"><span id="count" class="note" aria-live="polite"></span><button id="clear" class="note">Reset filters</button></div>
+<table><thead><tr><th>Workflow</th><th>Dec. passes</th><th>Variants</th><th>Case IDs</th></tr></thead><tbody id="tasks"></tbody></table>
+<p class="note">December passes count models that passed one public task, out of seven tested. Each variant starts with the same random seed as its original prompt.</p>
+</section>
+<aside id="detail" aria-label="Selected experiment">
+<div class="row"><span class="tag" id="group"></span><a id="detailBtn" class="note" href="#list">Browse workflows ↓</a></div>
+<h2 id="title"></h2>
+<p id="explanation" class="note"></p>
+<h3><label for="variant">Select a change</label></h3>
+<select id="variant"></select>
+<div class="test"><p id="change"></p><p id="design" class="note"></p></div>
+<div id="warning"></div>
+<h3>Original task · 11 December 2026</h3>
+<div id="models"></div>
+<p class="note" id="checks"></p>
+<p class="note"><a id="taskLink" href="#">View public task ↗</a> &nbsp; <a id="source" href="#">September generator ↗</a></p>
+</aside>
+</main>
+<footer>
+<p>For each system, the proposed study repeats every original and changed prompt three times. Compare each variant with its own fresh baseline. The historical leaderboard provides context only.</p>
+<p>The <a href="https://businessbench.org/cases">case library</a> contains 7,978 evaluation cases. We matched case IDs by workflow alone. The private inputs and answer keys were unavailable for this pilot.</p>
+</footer>
+<script id="plan" type="application/json">%%PLAN%%</script>
+<script>
+const $ = id => document.getElementById(id);
+const plan = JSON.parse($('plan').textContent), all = plan.workflows;
+const sum = fn => all.reduce((total,r)=>total+fn(r),0).toLocaleString('en-US');
+const passed = r => Object.values(r.december).filter(x=>x==='pass').length;
+const kind = r => r.kind==='difficulty'?'Difficulty':'Pitfall';
+const words = s => s.replaceAll('_',' ').replaceAll('-',' ').replaceAll('.',' · ');
+const label = c => {
+  if (c.label==='ALL-MAX') return 'All controls at maximum';
+  if (c.label==='off:ALL') return 'Remove all switchable pitfalls';
+  if (c.change.off) return 'Remove pitfall · '+words(c.change.off.join(', '));
+  if (c.change.scale) return 'Workload × '+c.change.scale;
+  if (c.change.cross_doc) return 'Cross-document rules · Level '+c.change.cross_doc;
+  return words(c.label).replace('=', ' = ');
+};
+$('workflows').textContent = all.length;
+$('variants').textContent = sum(r=>r.conditions.length-1);
+$('negatives').textContent = sum(r=>r.negative_controls);
+$('matched').textContent = sum(r=>r.indexed_cases);
+for (const d of [...new Set(all.map(r=>r.domain))].sort()) $('domain').add(new Option(d,d));
+let selected = 'credit-notes-apply';
+function show(row) {
+  selected = row.task;
+  $('detail').hidden=false;
+  $('group').textContent=row.domain+' / '+kind(row);
+  $('title').textContent=row.title;
+  $('explanation').textContent=(row.conditions.length-1)+' variants · '+row.indexed_cases+' linked case IDs · No new model scores shown';
+  $('variant').replaceChildren(...row.conditions.slice(1).map((c,i)=>new Option(label(c),i+1)));
+  function explain() {
+    const c=row.conditions[Number($('variant').value)];
+    let detail=c.detail;
+    if(c.label==='ALL-MAX') detail+=' '+Object.entries(c.change).map(([k,v])=>words(k)+' = '+v).join(', ');
+    else if(c.change.scale) detail=detail.replace(/\bN\b/g, String(c.change.scale));
+    $('change').textContent=detail[0].toUpperCase()+detail.slice(1);
+    $('design').textContent=row.kind==='difficulty'
+      ? 'The generator recalculates the expected result for each setting.'
+      : 'The input changes. The reference answer and required checks stay fixed.';
+  }
+  $('variant').onchange=explain;
+  explain();
+  $('models').replaceChildren();
+  for (const [id,name] of Object.entries(plan.model_names)){
+    const div=document.createElement('div'), status=document.createElement('strong');
+    div.className='row'; status.className=row.december[id];
+    status.textContent={pass:'Passed',fail:'Failed',cutoff:'Token limit',format:'Format error'}[row.december[id]];
+    div.append(name,status); $('models').append(div);
+  }
+  $('warning').replaceChildren();
+  if (selected==='expense-categorize'){
+    const a=document.createElement('a'); a.href='https://github.com/erphq/business-bench/issues/19';
+    a.textContent='Review the merchant classification ambiguity in issue #19 before interpreting scores.';
+    $('warning').append(a);
+  }
+  $('checks').textContent='Reference answers passed and untouched workspaces failed.'+
+      (row.negative_controls?' The grader also rejected '+row.negative_controls+' deliberately wrong answers.':'');
+  $('taskLink').href='https://businessbench.org/tasks/'+selected;
+  $('source').href='https://github.com/erphq/business-bench/blob/5b758011832be71865f9bfd3e85f90b09f58d15d/tasks/desk/'+selected+'/gen.py';
+  for (const tr of $('tasks').rows){
+    tr.classList.toggle('selected',tr.dataset.id===selected);
+    tr.querySelector('button').setAttribute('aria-pressed',String(tr.dataset.id===selected));
+  }
+}
+function render(){
+  const q=$('search').value.trim().toLowerCase();
+  const rows=all.filter(r=>(!$('domain').value||r.domain===$('domain').value)&&
+    (!$('type').value||r.kind===$('type').value)&&
+    [r.title,r.task,words(r.task),r.domain].join(' ').toLowerCase().includes(q));
+  $('count').textContent=rows.length+' of '+all.length+' workflows';
+  $('tasks').replaceChildren();
+  for (const r of rows){
+    const tr=$('tasks').insertRow(), cell=tr.insertCell(), b=document.createElement('button');
+    tr.dataset.id=r.task; b.textContent=r.title; b.setAttribute('aria-controls','detail');
+    b.onclick=()=>{show(r);if(matchMedia('(max-width:880px)').matches) $('detail').scrollIntoView()};
+    const hint=document.createElement('small'); hint.textContent=r.domain+' · '+kind(r);
+    cell.append(b,hint);
+    for (const x of [passed(r)+'/7',r.conditions.length-1,r.indexed_cases]) tr.insertCell().textContent=x;
+  }
+  if(rows.length) show(rows.find(r=>r.task===selected)||rows[0]);
+  else $('detail').hidden=true;
+}
+for (const id of ['search','domain','type']) $(id).oninput=render;
+$('clear').onclick=()=>{for(const id of ['search','domain','type']) $(id).value='';render()};
+render();
+</script>
+</body></html>
