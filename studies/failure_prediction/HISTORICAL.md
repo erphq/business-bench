@@ -2,7 +2,7 @@
 
 **Historical backtest · 16 December 2026**
 
-Earlier failures were informative when agents worked on the same files again. For tasks with new files, the evidence is still missing. The September difficulty model alone did little to predict failures on unfamiliar workflows.
+Earlier failures were informative when agents worked on the same files again. The apparent benefit on the December website study was sensitive to which workflows the models trained on. For tasks with new files, the evidence is still missing. The September difficulty model alone did little to predict failures on unfamiliar workflows.
 
 ## The website study
 
@@ -25,6 +25,8 @@ Brier error averages the squared difference between a predicted failure probabil
 
 Adding earlier results to prompt length reduced error by **4.0%** (95% interval 0.09% to 8.10%). Omitting cutoffs from scoring left a similar estimate, with an interval crossing zero. Adding the 23 measures to length and history increased error by 3.3% (interval from 1.8% lower to 9.2% higher). With one family withheld at a time, length plus history reduced error by 6.3% relative to the model rate. These comparisons are exploratory. No single comparison was registered in advance for this analysis.
 
+**How much does the training sample matter?** A second implementation reproduced the probabilities and then refitted the predictors on 2,000 resamples of entire families. With this extra source of uncertainty, the 5.4% gain over the model rate had a 95% interval of −1.2% to 10.0%. The 4.0% gain over prompt length had an interval of −1.4% to 8.2%. Both include zero. Treat the website result as a lead to test on fresh data.
+
 ## September desk tasks
 
 The earlier campaign had six attempts per task across two systems. I averaged each task's failure rate with the overall earlier failure rate, weighting them equally. That forecast used only the 1,122 earlier attempts. It assigned one risk per task across all three later systems because their configurations had changed. I compared it with assigning the overall earlier rate to every task.
@@ -36,7 +38,7 @@ The earlier campaign had six attempts per task across two systems. I averaged ea
 | Two | 23 | 44 / 207 | 21.3% |
 | Three or more | 19 | 70 / 171 | 40.9% |
 
-The 71 tasks with at least one earlier failure accounted for 160 of the 199 later failures. Their later failure rate was 25.0%. Using task history reduced Brier error from 0.10433 to 0.09103, a **12.75% reduction** (95% interval 7.4% to 17.7%). No shuffle out of 10,000 matched the observed association between early and late rates (one-sided permutation p ≈ 0.0001). This tests the association for these files, not transfer to new records.
+The 71 tasks with at least one earlier failure accounted for 160 of the 199 later failures. Their later failure rate was 25.0%. Using task history reduced Brier error from 0.10433 to 0.09103, a **12.75% reduction** (95% interval 7.4% to 17.7%). No shuffle out of 10,000 matched the observed association between early and late rates (one-sided permutation p ≈ 0.0001). Refitting the earlier average on each resample gave a similar interval of 7.3% to 17.5%. This is evidence for the original files only.
 
 | Later system | Error reduction | 95% interval |
 |---|---:|---:|
@@ -61,12 +63,13 @@ Keep the planned 396-case pilot balanced. Use the same systems on four new cases
 - [September 16 ledger](../../results/latest) and [September 28 ledger](../../results/desk/complete-desk-comparison-2026-09-28) include 2,805 attempts on 187 tasks. The pinned workspace and request hashes cover 822 inputs. Every input matched its file digest in every final artifact inventory. Requests match the frozen task definitions and the published repository versions. The desk ledgers do not include a separate sent-prompt hash.
 - The [December plan](../text104/plan.json) and [redacted website records](../../site/src/data/study104.json) provide exact prompt matching. I used the published grades. The private model replies were unavailable. The smaller direct pilot, frontier and extended panels were verified separately and excluded because they reuse only eight tasks with different protocols. The ERP process pilot used different tasks and all 60 attempts passed.
 - Five balanced folds keep all attempts from one family together. The two payments-match tasks share a file. The two monthly-report tasks share a request. A second pass holds out one whole family at a time. Folds use no grades. Inputs come from the original request and workspace. The September explanatory model additionally uses rubric metadata. The 23-feature comparison uses a cross-workflow adaptation of the September logistic solver with log-transformed counts and an L2 penalty of 8. The original explanatory model uses its default penalty of 1. All scaling and fitting use training rows only.
-- Intervals resample whole task families 10,000 times, comparing the same rows for both methods. They condition on the fitted forecasts and exclude uncertainty from refitting, new systems and workload shifts. The permutation test shuffles earlier records by family within family size. Both use seed 221214. There is no correction for multiple comparisons. These are public tasks used in development.
+- Unless marked as refitted, intervals resample whole task families 10,000 times, comparing the same rows for both methods. They condition on the fitted forecasts and exclude uncertainty from refitting, new systems and workload shifts. The permutation test shuffles earlier records by family within family size. Both use seed 221214. The secondary analysis in [refit.py](refit.py) uses seed 161226 and resamples families with replacement, keeping repeated copies of each family in its original fold. It re-estimates training rates, feature scaling and coefficients. It still conditions on the observed systems and fold assignment. There is no correction for multiple comparisons. These are public tasks used in development.
 
 From the repository root, use Python 3.12 with the repository dependencies and NumPy. Choose a new output directory.
 
 ```sh
 python -B studies/failure_prediction/historical.py /tmp/bb-history
+python -B studies/failure_prediction/refit.py /tmp/bb-history
 python -B -m unittest discover -s tests -p test_historical.py -v
 ```
 
