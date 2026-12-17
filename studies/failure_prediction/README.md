@@ -4,6 +4,8 @@ Estimate the probability that a particular system fails the required checks on n
 
 **Offline status, 16 December 2026.** The bank, six draft run plans, controls, fitting code and scoring code have been exercised locally. There are zero new AI outcomes. The independent confirmation sample and final sample size remain open. This study leaves the website, frozen-v7, the earlier 22-workflow pilot and published results unchanged.
 
+The separate [historical backtest](HISTORICAL.md) measures how much earlier results helped on the public tasks. It leaves the new cases unscored.
+
 ## What was checked
 
 The source is an independently generated development bank. Its 99 workflow IDs match public generators. The seeds have no mapping to the private evaluation cases on the website. [Source hashes](source.sha256) identify the starting package. [Release hashes](release.sha256) identify the repaired package. Generated workspaces, references, answers and raw receipts stay outside Git.
