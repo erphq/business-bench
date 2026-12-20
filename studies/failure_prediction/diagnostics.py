@@ -7,6 +7,7 @@ from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
+import risk_bank
 from bank import require, table, write_csv
 from forecast import annotated, choose, fit, outcomes, read_matrix
 
@@ -89,16 +90,16 @@ def adjudicated(sample, labels):
     )
 
 
-def power(dev, draws=2000):
+def power(dev, draws=2000, enhanced=False):
     """Planning only. Resample whole workflow families, then paired cases, including repeats."""
-    baseline, validation = choose(dev)
+    baseline, validation = choose(dev, enhanced)
     train = [r for r in dev if r["split"] == "training"]
     val = [r for r in dev if r["split"] == "validation"]
-    probabilities = fit(train, val)
+    probabilities = fit(train, val, enhanced)
     family = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
     for r, p in zip(val, probabilities, strict=True):
         b = (p[baseline] - r["failure"]) ** 2
-        m = (p["model"] - r["failure"]) ** 2
+        m = (p["audit" if enhanced else "model"] - r["failure"]) ** 2
         family[r["family"]][r["workflow"]][r["case"]].append(b - m)
     require(len(family) > 1 and validation[baseline] > 0, "Insufficient validation data")
     rng = np.random.default_rng(502)
@@ -144,6 +145,7 @@ def main():
     ap.add_argument("study", type=Path)
     ap.add_argument("--bank", type=Path)
     ap.add_argument("--expansion", type=Path)
+    ap.add_argument("--risk-bank", type=Path)
     a = ap.parse_args()
     matrix = read_matrix(a.study)
     rows = outcomes(a.study, matrix)
@@ -159,9 +161,13 @@ def main():
         write_csv(folder / "labels.csv", [dict(review_id=r["review_id"], human_verdict="") for r in sample])
     elif a.action == "audit":
         folder = a.study / "review"
-        print(
-            json.dumps(adjudicated(table(folder / "private-key.csv"), table(folder / "labels.csv")), indent=2)
-        )
+        sample, labels = table(folder / "private-key.csv"), table(folder / "labels.csv")
+        report = adjudicated(sample, labels)
+        if (a.study / "audit/summary.json").exists():
+            from audit_review import adjudicate
+
+            report["independent_review"] = adjudicate(a.study, matrix, sample, labels)
+        print(json.dumps(report, indent=2))
     else:
         extra = read_matrix(a.expansion)
         require(
@@ -170,8 +176,9 @@ def main():
             and all(matrix[k] == extra[k] for k in ("systems", "track", "features", "bank", "reps")),
             "Different panels",
         )
-        data = annotated(matrix, a.bank, rows + outcomes(a.expansion, extra))
-        print(json.dumps(power(data), indent=2))
+        risks = risk_bank.load(a.bank, a.risk_bank) if a.risk_bank else None
+        data = annotated(matrix, a.bank, rows + outcomes(a.expansion, extra), risks)
+        print(json.dumps(power(data, enhanced=risks is not None), indent=2))
 
 
 if __name__ == "__main__":

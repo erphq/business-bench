@@ -166,7 +166,9 @@ def main():
     ap.add_argument("--systems", required=True, help="Comma-separated route or harness identifiers")
     ap.add_argument("--reps", type=int, default=2)
     ap.add_argument("--development", type=Path)
-    ap.add_argument("--action", choices=("plan", "collect", "grade"), default="plan")
+    ap.add_argument("--action", choices=("plan", "collect", "grade", "audit"), default="plan")
+    ap.add_argument("--thresholds", type=Path, help="Optional workflow to USD review threshold JSON")
+    ap.add_argument("--traces", type=Path, help="Optional trusted action log directory")
     ap.add_argument("--max-usd", type=Decimal)
     ap.add_argument("--execute", type=int)
     ap.add_argument("--registration", type=Path)
@@ -174,6 +176,7 @@ def main():
     a = ap.parse_args()
     require(__debug__, "Run without -O")
     os.umask(0o077)
+    require(a.action == "audit" or not (a.thresholds or a.traces), "Audit options require --action audit")
     systems = a.systems.split(",")
     info, selected, prompts = jobs(a.bank, a.stage, a.track, systems, a.reps, a.development)
     client = routes(systems) if a.track == "text" else None
@@ -205,7 +208,12 @@ def main():
         require(a.registration is not None, "Register forecasts before confirmation")
         verify(a.registration, record)
     receipts = a.study / "private" if client else a.receipts
-    if a.action == "collect":
+    if a.action == "audit":
+        from audit_review import run_audit
+
+        require(receipts is not None, "Supply the original workspace receipts")
+        run_audit(a, record, selected, client, receipts)
+    elif a.action == "collect":
         require(client is not None, "Use the isolated desk runner for workspace jobs")
         require(
             a.execute == len(info) and a.max_usd and a.max_usd.is_finite() and a.max_usd > 0,

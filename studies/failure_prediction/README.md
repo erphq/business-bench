@@ -2,7 +2,9 @@
 
 Estimate the probability that a particular system fails the required checks on new records from a familiar workflow. Compare the estimate with the system's history on that workflow. Every forecast must be recorded before the evaluated attempt.
 
-**Offline status, 16 December 2026.** The bank, six draft run plans, controls, fitting code and scoring code have been exercised locally. There are zero new AI outcomes. The independent confirmation sample and final sample size remain open. This study leaves the website, frozen-v7, the earlier 22-workflow pilot and published results unchanged.
+**Offline status, 19 December 2026.** The bank, six draft run plans, controls, fitting code and scoring code have been exercised locally. There are zero new AI outcomes. The independent confirmation sample and final sample size remain open. This study leaves the website, frozen-v7, the earlier 22-workflow pilot and published results unchanged.
+
+The [audit study and pilot commitments](AUDIT.md) cover 18 new input measures, seven pre-run forecasts per attempt and independent OpenAuditor checks on 12 workflows. The audit step is optional and runs locally after grading. Keep the two timestamped pilot registrations private and preserve their published digests.
 
 The separate [historical backtest](HISTORICAL.md) measures how much earlier results helped on the public tasks. It leaves the new cases unscored.
 

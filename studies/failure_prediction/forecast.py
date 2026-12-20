@@ -7,11 +7,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
+import risk_bank
 from bank import HERE, ROOT, difficulty, digest, require, table
 from campaign import read_records, sha
 from prepare_cases import FEATURES, SIMPLE
+from risk_inputs import RISK
 
 METHODS = ("system", "history", "size", "model")
+AUDIT_METHODS = (*METHODS, "context", "audit")
 RULE = dict(skill=0.10, alpha=0.05, draws=10000, seed=221214, review_fraction=0.20)
 
 
@@ -20,6 +23,8 @@ def fingerprint():
         p.name: digest(p)
         for p in [
             HERE / "forecast.py",
+            HERE / "risk_inputs.py",
+            HERE / "risk_bank.py",
             HERE / "prepare_cases.py",
             HERE / "campaign.py",
             HERE / "rehearsal-inputs.sha256",
@@ -56,14 +61,43 @@ def check_outcomes(matrix, observed, after=None):
             require(utc(r["started"]) > utc(after), "Prediction recorded after start")
 
 
-def annotated(matrix, bank, rows):
+def annotated(matrix, bank, rows, risks=None):
     f = bank / "ready/cases.csv"
     require(digest(f) == matrix["features"] and digest(bank / "bank.csv") == matrix["bank"], "Changed inputs")
     features = {r["case"]: r for r in table(f)}
-    return [dict(r, **{k: features[r["case"]][k] for k in (*FEATURES, "split", "family")}) for r in rows]
+    out = []
+    for r in rows:
+        data = features[r["case"]]
+        require(data["workflow"] == r["workflow"], "Wrong case assignment")
+        item = dict(r, **{k: data[k] for k in (*FEATURES, "split", "family")})
+        if risks is not None:
+            item["prompt_bytes"] = data["prompt_bytes"] if matrix["track"] == "text" else 0
+            risk = risks[r["case"]]
+            for k in RISK:
+                item[k] = float(risk[k]) if int(risk["n_" + k]) else None
+        out.append(item)
+    return out
 
 
-def fit(rows, targets):
+def deviations(values, idx, n):
+    """Train-only within-workflow differences. Missing values and unsupported slopes contribute zero."""
+    raw = np.asarray(values, dtype=float)
+    require((np.isnan(raw) | ((raw >= 0) & (raw <= 1))).all(), "Invalid measurement")
+    result = np.zeros_like(raw)
+    for i in np.unique(idx):
+        train = raw[:n][idx[:n] == i]
+        count = np.isfinite(train).sum(axis=0)
+        mean = np.nansum(train, axis=0) / np.maximum(1, count)
+        centered = np.nan_to_num(raw[idx == i] - mean)
+        centered[:, count < 2] = 0
+        result[idx == i] = centered
+    scale = result[:n].std(axis=0)
+    result[:, scale < 1e-8] = 0
+    # A rare contrast must not get an arbitrarily large weight.
+    return np.clip(result / np.maximum(0.05, scale), -3, 3)
+
+
+def fit(rows, targets, enhanced=False):
     """Regularized logistic mixed effects (MAP), shared slopes on within-workflow variation."""
     require(rows and targets, "Empty split")
     systems = sorted({r["system"] for r in rows})
@@ -92,9 +126,24 @@ def fit(rows, targets):
     ps["system"] = S @ ((S[:n].T @ y + 0.5) / (S[:n].sum(axis=0) + 1))
     shared = H / np.sqrt(2)
     interaction = J / np.sqrt(6)
-    for label, count in [("history", 0), ("size", len(SIMPLE)), ("model", len(FEATURES))]:
+    designs = {
+        k: x[:, :count] / np.sqrt(8)
+        for k, count in [("history", 0), ("size", len(SIMPLE)), ("model", len(FEATURES))]
+    }
+    if enhanced:
+        length = np.log1p([float(r["prompt_bytes"]) for r in both])
+        require(np.isfinite(length).all(), "Invalid prompt length")
+        for i in w.values():
+            length[idx == i] -= length[:n][idx[:n] == i].mean()
+        length = np.clip(length / max(0.01, length[:n].std()), -3, 3)
+        if length[:n].std() < 1e-8:
+            length[:] = 0
+        context = np.column_stack([designs["size"], length / np.sqrt(8)])
+        risks = deviations([[r[k] for k in RISK] for r in both], idx, n)
+        designs.update(context=context, audit=np.hstack([context, risks / np.sqrt(32)]))
+    for label, design in designs.items():
         # Regularize workflow and feature effects. Two pseudo-observations stabilize each system intercept.
-        X = np.hstack([shared, interaction, x[:, :count] / np.sqrt(8)])
+        X = np.hstack([shared, interaction, design])
         anchors = np.eye(len(s))
         beta = difficulty.fit(
             np.vstack([S[:n], anchors, anchors]),
@@ -103,32 +152,35 @@ def fit(rows, targets):
         )
         logits = np.hstack([S, -X]) @ beta
         ps[label] = 1 / (1 + np.exp(-np.clip(logits, -25, 25)))
-    return [{m: float(ps[m][i + n]) for m in METHODS} for i in range(len(targets))]
+    return [{m: float(p[i + n]) for m, p in ps.items()} for i in range(len(targets))]
 
 
-def losses(rows, predictions):
+def losses(rows, predictions, methods=METHODS):
     by = defaultdict(list)
     for r, p in zip(rows, predictions, strict=True):
-        by[(r["workflow"], r["system"])].append([(p[m] - r["failure"]) ** 2 for m in METHODS])
+        by[(r["workflow"], r["system"])].append([(p[m] - r["failure"]) ** 2 for m in methods])
     return {k: np.mean(v, axis=0) for k, v in by.items()}
 
 
-def choose(rows):
+def choose(rows, enhanced=False):
     train = [r for r in rows if r["split"] == "training"]
     valid = [r for r in rows if r["split"] == "validation"]
     require(not {r["parent"] for r in train} & {r["parent"] for r in valid}, "Hold related examples together")
-    pred = fit(train, valid)
-    result = losses(valid, pred)
-    scores = dict(zip(METHODS, np.mean(list(result.values()), axis=0).tolist()))
-    return min(METHODS[:-1], key=scores.get), scores
+    methods = AUDIT_METHODS if enhanced else METHODS
+    pred = fit(train, valid, enhanced)
+    result = losses(valid, pred, methods)
+    scores = dict(zip(methods, np.mean(list(result.values()), axis=0).tolist()))
+    return min(methods[:-1], key=scores.get), scores
 
 
-def summary(rows, predictions, baseline, rule=RULE):
+def summary(rows, predictions, baseline, rule=RULE, enhanced=False, methods=None):
     """Equal workflow and system weights, family bootstrap and joint within-task permutation."""
-    require(baseline in METHODS[:-1], "Bad comparator")
-    loss = losses(rows, predictions)
-    means = dict(zip(METHODS, np.mean(list(loss.values()), axis=0).tolist()))
-    which = METHODS.index(baseline)
+    methods = methods or (AUDIT_METHODS if enhanced else METHODS)
+    candidate = methods[-1]
+    require(baseline in methods[:-1], "Bad comparator")
+    loss = losses(rows, predictions, methods)
+    means = dict(zip(methods, np.mean(list(loss.values()), axis=0).tolist()))
+    which = methods.index(baseline)
     fam = {r["workflow"]: r["family"] for r in rows}
     groups = sorted(set(fam.values()))
     require(len(groups) > 1, "Requires multiple independent workflow families")
@@ -146,15 +198,15 @@ def summary(rows, predictions, baseline, rule=RULE):
     ci = None
     skill = None
     if means[baseline] > 0:
-        skill = 1 - means["model"] / means[baseline]
+        skill = 1 - means[candidate] / means[baseline]
         if (boot[:, 0] > 0).all():
             ci = np.quantile(1 - boot[:, 1] / boot[:, 0], [alpha / 2, 1 - alpha / 2]).tolist()
     # Replicates stay grouped and each permutation is shared across systems.
     panel = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
     buckets = defaultdict(list)
     for r, p in zip(rows, predictions, strict=True):
-        q = p["model"]
-        require(all(np.isfinite(p[k]) and 0 <= p[k] <= 1 for k in METHODS), "Invalid probability")
+        q = p[candidate]
+        require(all(np.isfinite(p[k]) and 0 <= p[k] <= 1 for k in methods), "Invalid probability")
         panel[r["workflow"]][r["case"]][r["system"]].append((q, r["failure"], p[baseline]))
         buckets[min(int(q * 10), 9)].append((q, r["failure"], groups.index(r["family"])))
     score = np.zeros(n)
@@ -217,6 +269,7 @@ def summary(rows, predictions, baseline, rule=RULE):
         n=len(rows),
         families=len(groups),
         brier=means,
+        candidate=candidate,
         baseline=baseline,
         skill=skill,
         interval=ci,
@@ -261,6 +314,10 @@ def register(a):
     )
     dev = []
     training = []
+    require(bool(a.risk_bank) == bool(a.future_risk), "Supply both risk tables together")
+    enhanced = bool(a.risk_bank)
+    risks = risk_bank.load(a.bank, a.risk_bank) if enhanced else None
+    future = risk_bank.load(a.future, a.future_risk) if enhanced else None
     for folder, stage in [(a.pilot, "pilot"), (a.expansion, "expansion")]:
         matrix = read_matrix(folder)
         require(
@@ -268,7 +325,7 @@ def register(a):
             and all(matrix[k] == target[k] for k in ("track", "systems", "reps", "grader", "parser")),
             "Incompatible development panel",
         )
-        dev.extend(annotated(matrix, a.bank, outcomes(folder, matrix)))
+        dev.extend(annotated(matrix, a.bank, outcomes(folder, matrix), risks))
         training.append(digest(folder / "outcomes.jsonl"))
     for field in ("case", "input_sha256", "solution_sha256"):
         require(
@@ -282,12 +339,13 @@ def register(a):
         "Rehearsal inputs cannot confirm forecasts",
     )
     require(len({key(r) for r in dev}) == len(dev), "Duplicate development attempts")
-    targets = annotated(target, a.future, sorted(target["entries"], key=key))
-    best, validation = choose(dev)
-    predictions = fit(dev, targets)
+    targets = annotated(target, a.future, sorted(target["entries"], key=key), future)
+    best, validation = choose(dev, enhanced)
+    predictions = fit(dev, targets, enhanced)
     record = dict(
         matrix=sha(target),
         training=training,
+        risk_tables=[digest(d / "manifest.json") for d in (a.risk_bank, a.future_risk)] if enhanced else [],
         code=fingerprint(),
         validation=validation,
         baseline=best,
@@ -309,6 +367,8 @@ def main():
     ap.add_argument("--pilot", type=Path)
     ap.add_argument("--expansion", type=Path)
     ap.add_argument("--bank", type=Path)
+    ap.add_argument("--risk-bank", type=Path, help="Opt in to audit forecasts with development risk table")
+    ap.add_argument("--future-risk", type=Path, help="Matching confirmation risk table")
     a = ap.parse_args()
     if a.action == "register":
         require(a.pilot and a.expansion and a.bank, "Supply development outcomes and bank")
@@ -317,7 +377,7 @@ def main():
         m = read_matrix(a.test)
         r = verify(a.registration, m)
         obs = annotated(m, a.future, outcomes(a.test, m, r["registered"]))
-        report = summary(obs, r["predictions"], r["baseline"])
+        report = summary(obs, r["predictions"], r["baseline"], enhanced=bool(r.get("risk_tables")))
         with (a.test / "evaluation.json").open("x") as f:
             json.dump(report, f, indent=2, allow_nan=False)
         print(report)
