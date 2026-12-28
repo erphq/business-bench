@@ -1,8 +1,12 @@
 """Replay only rehearsal receipts. Missing attempts, transport failures and grade errors never count as wrong answers."""
 
 import argparse
+import csv
+import io
 import json
 import os
+import shutil
+import tempfile
 from collections import Counter
 from pathlib import Path
 
@@ -12,7 +16,7 @@ import rehearsal_lm
 import rehearse
 import run
 from audit_rules import RULES, review_output
-from bank import digest, pilot, require, tree, write_csv
+from bank import digest, grade, pilot, require, tree, write_csv
 from prepare_cases import PLAN
 
 TEXT = tuple(rehearsal_lm.MODELS)
@@ -47,6 +51,45 @@ def read_message(r, name, path):
     return p, finish, "".join(m["content"] for m in messages).encode("utf-8")
 
 
+def ragged_csv(blob):
+    """Zero-based column order is immaterial. A quoted comma stays inside its field."""
+    rows = csv.reader(io.StringIO(blob.decode("utf-8-sig"), newline=""), strict=True)
+    header = next(rows, [])
+    return bool(header) and any(row and len(row) != len(header) for row in rows)
+
+
+def text_grade(case, names, finish, answer):
+    if finish == "context":
+        return dict(status="context", failed_checks=[])
+    try:
+        return pilot.assess(case, names, finish, answer)
+    except ValueError as exc:
+        # On a parser crash recheck the identical bytes independently. Never repair a submission.
+        if not str(exc).startswith("Grader error in ") or len(names) != 1 or not names[0].endswith(".csv"):
+            raise
+        if Path(names[0]).name != names[0] or not ragged_csv(answer):
+            raise
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp) / "ws"
+            shutil.copytree(case / "workspace", ws)
+            with (ws / names[0]).open("xb") as f:
+                f.write(answer)
+            raw = grade.grade(str(case), str(ws))
+        errors = [c for c in raw["checks"] if c["name"] in raw["grader_errors"]]
+        failed = [c["name"] for c in raw["checks"] if c["required"] and not c["passed"] and c not in errors]
+        if (
+            not errors
+            or not failed
+            or not all(c["detail"].startswith("grader error: ParserError:") for c in errors)
+        ):
+            raise
+        return dict(
+            status="format",
+            failed_checks=["inconsistent CSV field count", *failed],
+            grader_error=" | ".join(c["name"] + " / " + c["detail"] for c in errors),
+        )
+
+
 def grade_one(bank, receipts, row, name, runner):
     k = row["case"]
     w = row["workflow"]
@@ -57,11 +100,7 @@ def grade_one(bank, receipts, row, name, runner):
             return None
         p, finish, answer = read_message(row, name, path)
         names = PLAN["tasks"][w]["outputs"]
-        verdict = (
-            dict(status="context", failed_checks=[])
-            if finish == "context"
-            else pilot.assess(case, names, finish, answer)
-        )
+        verdict = text_grade(case, names, finish, answer)
         parts = pilot._split(names, answer) if finish == "stop" else None
         files = {} if not parts else dict(zip(names, parts, strict=True))
         model = name
@@ -109,6 +148,7 @@ def grade_one(bank, receipts, row, name, runner):
         workflow=w,
         status=verdict["status"],
         failed_checks=" | ".join(verdict["failed_checks"]),
+        original_grader_error=verdict.get("grader_error", ""),
         started=start,
         wall_s=p["wall_s"],
         output_tokens=tokens,

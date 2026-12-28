@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -110,6 +111,41 @@ else:
             (dict(inputs=38500, seen=38512, output=3000), "context"),
         ]:
             self.assertEqual(rehearsal_scores.read_message(*self.fixture(**options))[1], want)
+
+    def test_recheck_requires_malformed_csv_and_independent_failure(self):
+        self.assertFalse(rehearsal_scores.ragged_csv(b'x,y\r\n"one,two",3\r\n'))
+        (self.d / "workspace").mkdir()
+        raw = dict(
+            grader_errors=["lines"],
+            checks=[
+                dict(
+                    name="lines",
+                    detail="grader error: ParserError: tokenizing data",
+                    required=True,
+                    passed=False,
+                ),
+                dict(name="row count", detail="wrong", required=True, passed=False),
+            ],
+        )
+        with (
+            patch.object(rehearsal_scores.pilot, "assess", side_effect=ValueError("Grader error in test")),
+            patch.object(rehearsal_scores.grade, "grade", return_value=raw),
+        ):
+
+            def replay(blob):
+                return rehearsal_scores.text_grade(self.d, ["a.csv"], "stop", blob)
+
+            with self.assertRaises(ValueError):
+                replay(b'x,y\n"one,two",3\n')
+            bad = b"x,y\none,two,3\n"
+            self.assertIn("ParserError", replay(bad)["grader_error"])
+            raw["checks"][1]["passed"] = True
+            with self.assertRaises(ValueError):
+                replay(bad)
+            raw["checks"][1]["passed"] = False
+            raw["checks"][0]["detail"] = "grader error: KeyError: missing"
+            with self.assertRaises(ValueError):
+                replay(bad)
 
     def test_four_system_panel(self):
         references, grades, targets = [], [], []

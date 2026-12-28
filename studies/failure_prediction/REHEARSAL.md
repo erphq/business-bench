@@ -48,6 +48,8 @@ Record model metadata, prompt hashes and input token counts. Send complete promp
 
 ## Scoring and forecasts
 
+One exception needs special handling. An unquoted comma in an invoice description can cause the legacy Xero custom check to stop with a parser error. The rehearsal scorer records the original error. It classifies a submission as a format defect only when an independent CSV reader detects unequal row widths, replay of the identical bytes confirms the parser error and at least one other required check fails. Other grader errors block a complete run. This additional diagnostic leaves the original pilot and published grader unchanged.
+
 ```sh
 python -B "$S/rehearsal_transfer.py" "$R" "$D/archival-estimates.json"
 PYTHONPATH="$OA" python -B "$S/rehearsal_scores.py" "$R" "$D" "$D/replay" --audit
