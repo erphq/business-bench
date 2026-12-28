@@ -61,3 +61,18 @@ For the first command the inputs are the archived panels and rehearsal requests 
 For the second command, omit `--audit` if the [pinned OpenAuditor checkout](AUDIT.md) is unavailable. The optional checks cover 12 workflows per pair. A different layout or insufficient evidence can leave a check unresolved. An exception calls for review and cannot change the official task score. Use `--partial` for diagnostics only. Default scoring requires all 198 attempts.
 
 The final command prepares private predictions for a separate 396-case, four-system study with two repeats per system per eligible case (1,584 attempts). It makes no model calls. Each system's baseline is its rehearsal failure rate with one added success and one added failure. Each candidate adds the difference between its historical panel estimate on a future case and its mean over the corresponding rehearsal track. Clip to 0.001–0.999 and reuse the same forecast for both repetitions. This offset is exploratory. Compare against the baseline and keep the original three-system packets and commitments unchanged. A forecast file alone does not establish priority or confirm predictive accuracy. Publish a timestamped commitment before collection and preserve the exact configuration and scorer for any subsequent evaluation.
+
+## Four-system forecast commitment · 28 December 2026
+
+The private forecast record for the separate development study has SHA-256 digest `b11f00085ba34f219979677392b6f708a219c97ed54c859bbfe4f4478b9eb2d0`. Verify it with `campaign.sha(packet["record"])` at revision `b9bceea77cb72d1035042052c01589692a3c069a`. The digest covers the recorded predictions, creation time, input and grade hashes, and code fingerprints. Recreating the packet gives a different timestamp.
+
+| Track | Cases | Planned attempts | Settings |
+|---|---:|---:|---|
+| Workspace | 192 | 768 | Claude Code 2.1.358 reporting Sonnet 5.6 and Codex CLI 0.180.0-alpha.5.1 configured for GPT-6 Sol, both at medium effort |
+| Text | 204 | 816 | Qwen3 4B Q4_K_S and Qwen3.8 27B Q8_0, with recorded context windows of 40,960 and 132,608 tokens respectively |
+
+Check the context window reported by LM Studio before collection. In the rehearsal the 27B instance reported 132,608 even though the launch command requested 65,536. Record any model or configuration drift and prepare a separate commitment before collecting under changed conditions.
+
+The comparison of interest is the Brier score of `context_history` against `rehearsal_rate` on each track. Also report the change from `context_history` to `audit_history` and retain every method. Keep attempts from the same workflow family together when resampling. Count a non-pass as a failure under the scoring rules above and report context and formatting issues separately. No outcomes on these 396 inputs were collected for this commitment.
+
+The [original pilot commitments](AUDIT.md) remain in place. Both designs use the same development inputs, so running either would expose those inputs. Reserve the distinct confirmation sample for a later test of any conclusions drawn from development.
