@@ -54,6 +54,8 @@
   "docker/Dockerfile.proto": "c2afe081ca46d426274a7cfd04051103c18781e156c438ba32e72c08f25fc227",
   "docker/build.sh": "f34cd4fa8daccdc59fe86c00d7fbeaffa43077faf8d535dd44ae9a35faafeca5",
   "docker/recalc/Dockerfile": "d5e6ae1c6e1ff809e5917e1f87e27068f1efc119f156ad221924e4e606de97a4",
+  "harnesses/claude-code.sh": "ecd240de7e3bcdcef44f8d5529ef1cb0079d2c8f79a9ae3299889048b45fd7b4",
+  "harnesses/codex-rehearsal.sh": "d642adff8a28ee27eeb2ea3124e3441cb47b350204b5d70a847bc2be881b2268",
   "harnesses/codex-sol.sh": "b5700611b28d86bfb921805dc600cddcbdb6bc740b59381235f766783123a1be",
   "harnesses/codex-sol6.sh": "93d3f5cd05569cdd947397fdfbcf00404ea013e00aa8328a693d9ed77a97e9b6",
   "harnesses/contract.md": "482bbef28e2f9d33eb3569afe6d1175fa1358f2814552b2643e7aadbdcdf5547",

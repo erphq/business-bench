@@ -1,5 +1,7 @@
 # Predicting failures before a business task starts
 
+The [four-system rehearsal](REHEARSAL.md) compares Claude Code with Codex on workspace tasks and two local Qwen models on text tasks. It uses 99 separate rehearsal inputs and leaves the original 396-case pilot commitments unchanged.
+
 Estimate the probability that a particular system fails the required checks on new records from a familiar workflow. Compare the estimate with the system's history on that workflow. Every forecast must be recorded before the evaluated attempt.
 
 **Offline status, 19 December 2026.** The bank, six draft run plans, controls, fitting code and scoring code have been exercised locally. There are zero new AI outcomes. The independent confirmation sample and final sample size remain open. This study leaves the website, frozen-v7, the earlier 22-workflow pilot and published results unchanged.
