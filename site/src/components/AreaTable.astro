@@ -1,0 +1,40 @@
+---
+import { areas, areaResults } from "@/lib/benchmark-areas";
+interface Props { kind?: "process" | "category" }
+const { kind } = Astro.props;
+const selected = areas.filter(g => !kind || g.kind === kind);
+---
+<div class="area-table nums" data-astro-cid-5emitxyo><table data-astro-cid-5emitxyo>
+  <thead data-astro-cid-5emitxyo><tr data-astro-cid-5emitxyo>
+    <th scope="col" data-astro-cid-5emitxyo>Area</th><th scope="col" data-astro-cid-5emitxyo>Tasks</th><th scope="col" data-astro-cid-5emitxyo>Most accurate</th>
+    <th scope="col" data-astro-cid-5emitxyo>Best value</th><th scope="col" data-astro-cid-5emitxyo>Fastest</th>
+  </tr></thead>
+  <tbody data-astro-cid-5emitxyo>{selected.map(({id, label}) => {
+    const { n, rows, leader, best, fastest } = areaResults(id);
+    const path = "/compare/" + id;
+    return <tr data-astro-cid-5emitxyo>
+      <th scope="row" data-astro-cid-5emitxyo><a href={path} data-astro-cid-5emitxyo>{label}</a></th>
+      <td data-astro-cid-5emitxyo>{n}<span class="unit" data-astro-cid-5emitxyo> {n === 1 ? "task" : "tasks"}</span></td>
+      {n < 2 ? <td colspan="3" class="empty" data-astro-cid-5emitxyo>Too few tasks to compare models. <a href={path} data-astro-cid-5emitxyo>See coverage →</a></td> : <>
+        <td data-label="Most accurate" data-astro-cid-5emitxyo>{leader.name} <span data-astro-cid-5emitxyo>{rows[0].passed}/{n}{rows[1].rank === 1 && " · tied"}</span></td>
+        <td data-label="Best value" data-astro-cid-5emitxyo>{best.name} <span data-astro-cid-5emitxyo>{(best.costPerPass! * 100).toFixed(2)}¢</span></td>
+        <td data-label="Fastest" data-astro-cid-5emitxyo>{fastest.name} <span data-astro-cid-5emitxyo>{fastest.median.toFixed(1)} s</span></td>
+      </>}
+    </tr>;
+  })}</tbody>
+</table></div>
+<style is:global>
+.area-table[data-astro-cid-5emitxyo]{border:1px solid var(--line);border-radius:11px;overflow:hidden}
+table[data-astro-cid-5emitxyo]{border-collapse:collapse;width:100%;font-size:14px;line-height:1.4}
+th[data-astro-cid-5emitxyo],td[data-astro-cid-5emitxyo]{text-align:left;padding:11px 13px}
+th[data-astro-cid-5emitxyo]{font-weight:600}
+thead[data-astro-cid-5emitxyo]{color:var(--ink-2);background:#f5f7fa;font-size:13px}
+tr[data-astro-cid-5emitxyo]>[data-astro-cid-5emitxyo]:nth-child(2){text-align:center}
+tbody[data-astro-cid-5emitxyo] tr[data-astro-cid-5emitxyo]{border-top:1px solid var(--line)}
+tbody[data-astro-cid-5emitxyo] tr[data-astro-cid-5emitxyo]:hover{background:#f7f8fd}
+.empty[data-astro-cid-5emitxyo],td[data-astro-cid-5emitxyo] span[data-astro-cid-5emitxyo]{color:var(--ink-2);font-size:13px}
+td[data-astro-cid-5emitxyo] span[data-astro-cid-5emitxyo]{margin-left:4px;display:inline-block}
+@media (width<=960px){td[data-astro-cid-5emitxyo] span[data-astro-cid-5emitxyo]{margin:2px 0 0;display:block}th[data-astro-cid-5emitxyo],td[data-astro-cid-5emitxyo]{padding:9px 8px}}
+td[data-astro-cid-5emitxyo] .unit[data-astro-cid-5emitxyo]{display:none}
+@media (width<=760px){table[data-astro-cid-5emitxyo],tbody[data-astro-cid-5emitxyo]{display:block}thead[data-astro-cid-5emitxyo]{clip-path:inset(50%);width:1px;height:1px;position:absolute;overflow:hidden}tbody[data-astro-cid-5emitxyo] tr[data-astro-cid-5emitxyo]{grid-template-columns:1fr auto;gap:6px 8px;padding:12px 14px;display:grid}tbody[data-astro-cid-5emitxyo] tr[data-astro-cid-5emitxyo]:first-child{border:0}td[data-astro-cid-5emitxyo],th[data-astro-cid-5emitxyo]{padding:0}td[data-astro-cid-5emitxyo]{font-size:13px}td[data-astro-cid-5emitxyo] .unit[data-astro-cid-5emitxyo]{font-size:13px;display:inline}td[data-astro-cid-5emitxyo]:nth-child(n+3){grid-column:1/-1}td[data-astro-cid-5emitxyo][data-label]{grid-template-columns:7em 1fr auto;gap:5px;display:grid}td[data-astro-cid-5emitxyo][data-label]:before{content:attr(data-label);color:var(--ink-2)}td[data-astro-cid-5emitxyo] span[data-astro-cid-5emitxyo]{margin:0;font-size:12px}}
+</style>

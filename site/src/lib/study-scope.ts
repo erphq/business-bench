@@ -27,11 +27,16 @@ export function setScope(view: Scope, open: boolean) {
 // Each control updates its own query keys. Share links discard unrelated tracking parameters.
 export function studyUrl(hash: string) {
   const params = new URL(location.href).searchParams;
-  const url = new URL("/completion/104", location.origin);
+  const area = location.pathname.startsWith("/compare/");
+  const local = (area || location.pathname === "/leaderboard") &&
+    ["#chart", "#study-104", "#head-to-head"].includes(hash);
+  const url = new URL(local ? location.pathname : "/completion/104", location.origin);
   for (const key of ["process", "category", "weights", "order", "axis", "focus", "minCompletion", "maxCost", "maxTime", "pair"]) {
+    if (area && ["process", "category", "weights"].includes(key)) continue;
     const value = params.get(key);
     if (value) url.searchParams.set(key, value);
   }
+  if (area && !local && current && current.kind !== "all") url.searchParams.set(current.kind, current.id);
   url.hash = hash;
   return url;
 }

@@ -1,0 +1,79 @@
+---
+import { studyRows, taskCount } from "@/lib/study104";
+import { deskTasks } from "@/lib/data";
+import { study104Views } from "@/lib/study104-views";
+
+// Prefer concrete tasks where models disagree. Every example must have a published result.
+const titles = new Map(deskTasks().map(t => [t.id,t.title]));
+const featured = new Map([
+  ["payments-match-v2", "Match bank payments to invoices"],
+  ["inventory-count-reconcile", "Reconcile stock with a physical count"],
+  ["mileage-reimbursement", "Calculate staff mileage reimbursements"],
+]);
+const examples = Object.fromEntries(study104Views(studyRows).flatMap(view => [false, true].map(open => {
+  const rows = view.rows.filter(r => !open || r.open);
+  const tasks = rows[0].attempts.map(({task, process}, i) => ({
+    task, title: featured.get(task) ?? titles.get(task)!, process,
+    passed: rows.filter(r => r.attempts[i].passed).length,
+  }));
+  const priority = (t: typeof tasks[number]) => featured.has(t.task)
+    ? [...featured.keys()].indexOf(t.task) - featured.size
+    : Math.abs(t.passed - rows.length/2);
+  return [view.id + (open ? "-open" : ""), tasks.sort((a,b) => priority(a) - priority(b)).slice(0,3)];
+})));
+---
+  <section id="examples" data-examples={JSON.stringify(examples)}>
+    <header><h2>Sample business tasks</h2><a href="/tasks?study=104#desk">All tested tasks →</a></header>
+    <div class="tasks">
+      {examples.all.map(({task, title, process, passed}) =>
+        <a href={`/tasks/${task}#study-104`}>
+          <span>{process} · {passed} of {studyRows.length} models passed</span>
+          <strong>{title} →</strong>
+        </a>)}
+    </div>
+    <nav aria-label="Check the results">
+      <a data-attempts href="/completion/104#study-evidence">Inspect all {taskCount * studyRows.length} attempts →</a>
+      <a href="/reproduce#study-104">Recalculate the rankings →</a>
+      <a href="/audit">Review the audit →</a>
+    </nav>
+  </section>
+<script>
+  import { onScope, studyUrl } from "@/lib/study-scope";
+  type Example = {task:string; title:string; process:string; passed:number};
+  const section = document.querySelector<HTMLElement>("#examples[data-examples]")!;
+  const examples: Record<string,Example[]> = JSON.parse(section.dataset.examples!);
+  const links = section.querySelectorAll<HTMLAnchorElement>(".tasks a");
+  const evidence = section.querySelector<HTMLAnchorElement>("[data-attempts]")!;
+  onScope(view => {
+    const tasks = examples[view.id + (view.open ? "-open" : "")];
+    links.forEach((link,i) => {
+      const t = tasks[i];
+      link.hidden = !t;
+      if (!t) return;
+      link.href = "/tasks/" + t.task + "#study-104";
+      link.querySelector("span")!.textContent = (t.process ? t.process + " · " : "") + t.passed + " of " + view.scores.length + " models passed";
+      link.querySelector("strong")!.textContent = t.title + " →";
+    });
+    evidence.href = studyUrl("#study-evidence").href;
+    evidence.textContent = "Inspect all " + view.scores.length * view.n + " attempts →";
+  });
+</script>
+<style>
+  header, nav {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 20px;font-size:14px;font-weight:550}
+  h2 {margin:0;padding:0;border:0;font:500 clamp(25px,3vw,36px)/1.15 var(--serif);letter-spacing:-.04em}
+  header {margin:26px 0 14px}
+  .tasks {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+  .tasks a {background:#f4f6fa;padding:16px 18px;border-radius:10px;color:var(--ink);line-height:1.4}
+  .tasks a:hover {color:var(--link);background:#eff1fa;text-decoration:none}
+  .tasks span {font-size:13px;color:#514080;display:block;margin-bottom:6px}
+  strong {font-size:16px;font-weight:600;letter-spacing:-.02em}
+  nav {justify-content:flex-start;margin-top:18px}
+  @media(max-width:640px){
+    header {margin:18px 0 12px}
+    .tasks {gap:6px}
+    .tasks a {padding:9px 12px}
+    .tasks span {font-size:12px;margin:0}
+    strong {font-size:14px}
+    header, nav {font-size:13px}
+  }
+</style>

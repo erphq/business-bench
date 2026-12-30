@@ -4,7 +4,12 @@ import {studyChartSrcset} from "@/lib/study-chart";
 import study from "@/data/study104-display.json";
 import Icon from "@/components/Icon.astro";
 import EmbedChart from "@/components/EmbedChart.astro";
-const points=studyRows.map(r=>({
+interface Props { rows?: typeof studyRows; title?: string; area?: string }
+const { rows = studyRows, title = "Completion vs cost and speed", area } = Astro.props;
+const path = area ? "/compare/" + area : "/completion/104";
+const image = area ? "/study-104/views/" + area + ".png" : "/study-104.png";
+const alt = (area ? title : study.title + ". Completion rate and cost per pass on 104 file tasks") + ". See the model rankings.";
+const points=rows.map(r=>({
   id:r.id,name:r.name,n:r.passed,tasks:r.attempts.length,time:r.median,cost:r.costPerPass!,
   met:r.attempts.reduce((s,a)=>s+(a.met??0),0),required:r.attempts.reduce((s,a)=>s+a.required,0),
   ungraded:r.attempts.reduce((s,a)=>s+(a.met===null?a.required:0),0)
@@ -15,13 +20,13 @@ const leader=points[0];
 <section id="chart" class="nums" data-frontier={JSON.stringify(points)} data-date={studyDate} aria-labelledby="chart-title">
   <div class="headline">
     <div>
-      <h2 id="chart-title">Completion vs cost and speed</h2>
-      <div class="kicker" data-chart-scope>{points.length} models · {tasks} file tasks · {tasks * points.length} attempts</div>
+      <h2 id="chart-title">{title}</h2>
+      <div class="kicker" data-chart-scope>{points.length} models · {tasks} file {tasks === 1 ? "task" : "tasks"} · {tasks * points.length} attempts</div>
     </div>
     <div class="plot-links">
       <button type="button" data-copy hidden><Icon name="share"/><span aria-live="polite">Share</span></button>
-      <EmbedChart path="/completion/104#chart" src="/study-104.png" alt={study.title+" on 104 file tasks by completion rate and cost per pass"}/>
-      <a href="/study-104.png" data-download download="business-bench-cost.png"><Icon name="download"/><span>Download chart</span></a>
+      <EmbedChart path={path+"#chart"} src={image} alt={alt}/>
+      <a href={image} data-download download={"business-bench-"+(area ?? "cost")+".png"}><Icon name="download"/><span>Download chart</span></a>
     </div>
   </div>
   <input class="manual" type="url" hidden readonly aria-label="Copy the chart link"/>
@@ -34,9 +39,9 @@ const leader=points[0];
   </div>
   <div data-fallback>
     <noscript>
-      <a href="/study-104.png">
-        <img src="/study-104.png" srcset={studyChartSrcset} sizes="(max-width: 1328px) 96vw, 1256px"
-          width="3480" height="2540" alt={study.title+". Completion rate and cost per pass on 104 file tasks. See the model rankings."}/>
+      <a href={image}>
+        <img src={image} srcset={area ? undefined : studyChartSrcset} sizes="(max-width: 1328px) 96vw, 1256px"
+          width={area ? 2400 : 3480} height={area ? 1540 : 2540} alt={alt}/>
       </a>
     </noscript>
   </div>

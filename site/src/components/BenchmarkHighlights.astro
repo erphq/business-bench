@@ -1,0 +1,19 @@
+{Astro.slots.has("default") ? <slot/> : <>
+<div class="highlights nums" data-astro-cid-u55zew3f>
+<a href="/models/study/neon" data-astro-cid-u55zew3f><span data-astro-cid-u55zew3f>Most accurate</span><strong data-astro-cid-u55zew3f>Gemini 4 Neon</strong><small data-astro-cid-u55zew3f>99/104 passed</small></a>
+<a href="/models/study/deepseek-flash" data-astro-cid-u55zew3f><span data-astro-cid-u55zew3f>Best value</span><strong data-astro-cid-u55zew3f>DeepSeek V4.1 Flash 1017</strong><small data-astro-cid-u55zew3f>1.10¢ per pass</small></a>
+<a href="/models/study/astra" data-astro-cid-u55zew3f><span data-astro-cid-u55zew3f>Fastest</span><strong data-astro-cid-u55zew3f>GPT-6.3 Astra</strong><small data-astro-cid-u55zew3f>11.6 s median</small></a></div>
+<p class="criteria" data-astro-cid-u55zew3f>Best value and fastest use the lowest cost per pass and median response time among models passing at least 80% of tasks.</p>
+</>}
+<style is:global>
+.highlights[data-astro-cid-u55zew3f]{grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px;display:grid}
+.highlights[data-astro-cid-u55zew3f] a[data-astro-cid-u55zew3f]{background:#f4f6fa;border-radius:10px;align-content:start;gap:4px;padding:15px 18px;display:grid}
+.highlights[data-astro-cid-u55zew3f] a[data-astro-cid-u55zew3f]:hover{background:#eff1fa;text-decoration:none}
+.highlights[data-astro-cid-u55zew3f] a[data-astro-cid-u55zew3f]:hover strong[data-astro-cid-u55zew3f]{text-decoration:underline}
+span[data-astro-cid-u55zew3f]{color:#493884;font-size:13px;font-weight:600}
+strong[data-astro-cid-u55zew3f]{letter-spacing:-.02em;font-size:16px;font-weight:620}
+small[data-astro-cid-u55zew3f],.criteria[data-astro-cid-u55zew3f]{color:var(--ink-2);font-size:13px}
+.criteria[data-astro-cid-u55zew3f]{margin:7px 0 0}
+@media (width<=720px){.highlights[data-astro-cid-u55zew3f]{grid-template-columns:1fr;gap:5px;margin-top:12px}.highlights[data-astro-cid-u55zew3f] a[data-astro-cid-u55zew3f]{grid-template-columns:7em 1fr auto;align-items:center;gap:6px;padding:9px 11px;font-size:12px}span[data-astro-cid-u55zew3f],small[data-astro-cid-u55zew3f]{font-size:12px}strong[data-astro-cid-u55zew3f]{font-size:14px;line-height:1.3}.criteria[data-astro-cid-u55zew3f]{font-size:12px;line-height:1.45}}
+@media (width<=485px){.highlights[data-astro-cid-u55zew3f] a[data-astro-cid-u55zew3f]{grid-template-columns:1fr auto;gap:0 8px;padding-block:7px}strong[data-astro-cid-u55zew3f]{grid-area:2/1/auto/-1}}
+</style>

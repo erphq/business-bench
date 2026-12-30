@@ -4,26 +4,29 @@ import { assets, neonAstraPath } from "@/lib/neon-astra";
 import { deskTasks } from "@/lib/data";
 import Icon from "./Icon.astro";
 
+interface Props { rows?: typeof studyRows; title?: string }
+const { rows = studyRows, title = "Head to head" } = Astro.props;
+const area = rows !== studyRows;
 const titles = new Map(deskTasks().map(t => [t.id,t.title]));
-const tasks = studyRows[0].attempts.map(a => [a.task, titles.get(a.task)]);
-const models = studyRows.map(r => ({
+const tasks = rows[0].attempts.map(a => [a.task, titles.get(a.task)]);
+const models = rows.map(r => ({
   id:r.id, name:r.name, passed:r.passed,
   results:r.attempts.map(a=>Number(a.passed)).join(""),
 }));
-const start = ["neon","astra"];
+const start = [rows[0].id,rows[1].id];
 const first=models.find(m=>m.id===start[0])!, second=models.find(m=>m.id===start[1])!;
 const both=tasks.filter((_,i)=>first.results[i]==="1"&&second.results[i]==="1").length;
 ---
 <section id="head-to-head" class="nums" data-matches={JSON.stringify({models,tasks,date:studyDate})}>
   <header>
-    <h2>Head to head</h2>
+    <h2>{title}</h2>
     <div class="tools">
       <button type="button" hidden data-share-pair><Icon name="share"/><span aria-live="polite">Share</span></button>
-      <a href={assets+"-chart.png"} download data-pair-png><Icon name="download"/>Download chart</a>
+      <a href={area ? undefined : assets+"-chart.png"} hidden={area} download data-pair-png><Icon name="download"/>Download chart</a>
     </div>
   </header>
   <input hidden readonly aria-label="Link to these models" type="url" />
-  <noscript><p>{first.name} and {second.name} both passed {both} of {tasks.length} tasks. Only {first.name} passed {first.passed-both} others. Only {second.name} passed another {second.passed-both}. <a href="/completion/104#study-evidence">Inspect the results →</a></p></noscript>
+  <noscript><p>{first.name} and {second.name} both passed {both} of {tasks.length} tasks. Only {first.name} passed {first.passed-both} others. Only {second.name} passed another {second.passed-both}. <a href={area ? "#included-tasks" : "/completion/104#study-evidence"}>Inspect the results →</a></p></noscript>
   <div data-pair-body hidden>
     <p class="guide"><span data-pair-scope></span> Select an outcome to list its tasks, or open a tile to inspect one.</p>
     <div class="pair">
@@ -180,6 +183,7 @@ const both=tasks.filter((_,i)=>first.results[i]==="1"&&second.results[i]==="1").
       render();
       root.querySelector<HTMLElement>("[data-pair-body]")!.hidden=false;
       copy.hidden=false;
+      root.querySelector<HTMLAnchorElement>("[data-pair-png]")!.hidden=false;
     });
   }
 </script>

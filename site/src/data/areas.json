@@ -1,0 +1,240 @@
+{
+  "accounting": {
+    "title": "Accounting AI Benchmark by Accuracy and Cost",
+    "description": "Gemini 4 Neon passed 30 of 30 accounting tasks. Compare 7 models by cost per pass and response time, with files and results for each task.",
+    "previewPath": "/study-104/previews/group-accounting.png",
+    "previewAlt": "Accounting results for 7 models on 30 accounting tasks, with completion, median time and cost per pass.",
+    "crumbs": [
+      {
+        "name": "Best AI by area",
+        "path": "/compare"
+      },
+      {
+        "name": "Accounting",
+        "path": "/compare/accounting"
+      }
+    ],
+    "name": "Accounting"
+  },
+  "bookkeeping": {
+    "title": "Bookkeeping AI Benchmark by Accuracy and Cost",
+    "description": "Three models tied for first with 22 of 24 bookkeeping tasks passed. Compare 7 models by cost per pass and response time, with files and results for each task.",
+    "previewPath": "/study-104/previews/group-bookkeeping.png",
+    "previewAlt": "Bookkeeping results for 7 models on 24 bookkeeping tasks, with completion, median time and cost per pass.",
+    "crumbs": [
+      {
+        "name": "Best AI by area",
+        "path": "/compare"
+      },
+      {
+        "name": "Bookkeeping",
+        "path": "/compare/bookkeeping"
+      }
+    ],
+    "name": "Bookkeeping"
+  },
+  "drafting": {
+    "title": "Business Writing AI Benchmark by Accuracy and Cost",
+    "description": "Gemini 4 Neon passed 14 of 16 drafting tasks. Compare 7 models by cost per pass and response time, with files and results for each task.",
+    "previewPath": "/study-104/previews/group-drafting.png",
+    "previewAlt": "Drafting results for 7 models on 16 drafting tasks, with completion, median time and cost per pass.",
+    "crumbs": [
+      {
+        "name": "Best AI by area",
+        "path": "/compare"
+      },
+      {
+        "name": "Drafting",
+        "path": "/compare/drafting"
+      }
+    ],
+    "name": "Business Writing"
+  },
+  "extraction": {
+    "title": "Document Extraction AI Benchmark and Task Coverage",
+    "description": "Explore 26 extraction tasks, their files and scoring criteria. The 104-task benchmark included 0 in this area.",
+    "previewPath": "/og.png",
+    "previewAlt": "Business Bench task library for file tasks, app building and ERP workflows",
+    "crumbs": [
+      {
+        "name": "Best AI by area",
+        "path": "/compare"
+      },
+      {
+        "name": "Extraction",
+        "path": "/compare/extraction"
+      }
+    ],
+    "name": "Document Extraction"
+  },
+  "finance": {
+    "title": "Finance AI Benchmark and Task Coverage",
+    "description": "Explore 13 finance tasks, their files and scoring criteria. The 104-task benchmark included 1 in this area.",
+    "previewPath": "/og.png",
+    "previewAlt": "Business Bench task library for file tasks, app building and ERP workflows",
+    "crumbs": [
+      {
+        "name": "Best AI by area",
+        "path": "/compare"
+      },
+      {
+        "name": "Finance",
+        "path": "/compare/finance"
+      }
+    ],
+    "name": "Finance"
+  },
+  "hr": {
+    "title": "HR AI Benchmark by Accuracy and Cost",
+    "description": "Claude Fable 5.2 passed 10 of 11 HR tasks. Compare 7 models by cost per pass and response time, with files and results for each task.",
+    "previewPath": "/study-104/previews/group-hr.png",
+    "previewAlt": "HR results for 7 models on 11 HR tasks, with completion, median time and cost per pass.",
+    "crumbs": [
+      {
+        "name": "Best AI by area",
+        "path": "/compare"
+      },
+      {
+        "name": "HR",
+        "path": "/compare/hr"
+      }
+    ],
+    "name": "HR"
+  },
+  "inventory": {
+    "title": "Inventory AI Benchmark by Accuracy and Cost",
+    "description": "Three models tied for first with 7 of 7 inventory tasks passed. Compare 7 models by cost per pass and response time, with files and results for each task.",
+    "previewPath": "/study-104/previews/group-inventory.png",
+    "previewAlt": "Inventory results for 7 models on 7 inventory tasks, with completion, median time and cost per pass.",
+    "crumbs": [
+      {
+        "name": "Best AI by area",
+        "path": "/compare"
+      },
+      {
+        "name": "Inventory",
+        "path": "/compare/inventory"
+      }
+    ],
+    "name": "Inventory"
+  },
+  "manufacturing": {
+    "title": "Manufacturing AI Benchmark and Task Coverage",
+    "description": "Explore 2 manufacturing tasks, their files and scoring criteria. The 104-task benchmark included 0 in this area.",
+    "previewPath": "/og.png",
+    "previewAlt": "Business Bench task library for file tasks, app building and ERP workflows",
+    "crumbs": [
+      {
+        "name": "Best AI by area",
+        "path": "/compare"
+      },
+      {
+        "name": "Manufacturing",
+        "path": "/compare/manufacturing"
+      }
+    ],
+    "name": "Manufacturing"
+  },
+  "procurement": {
+    "title": "Procurement AI Benchmark by Accuracy and Cost",
+    "description": "Two models tied for first with 6 of 6 procurement tasks passed. Compare 7 models by cost per pass and response time, with files and results for each task.",
+    "previewPath": "/study-104/previews/group-procurement.png",
+    "previewAlt": "Procurement results for 7 models on 6 procurement tasks, with completion, median time and cost per pass.",
+    "crumbs": [
+      {
+        "name": "Best AI by area",
+        "path": "/compare"
+      },
+      {
+        "name": "Procurement",
+        "path": "/compare/procurement"
+      }
+    ],
+    "name": "Procurement"
+  },
+  "reformatting": {
+    "title": "Data Import AI Benchmark by Accuracy and Cost",
+    "description": "Two models tied for first with 26 of 26 reformatting tasks passed. Compare 7 models by cost per pass and response time, with files and results for each task.",
+    "previewPath": "/study-104/previews/group-reformatting.png",
+    "previewAlt": "Reformatting results for 7 models on 26 reformatting tasks, with completion, median time and cost per pass.",
+    "crumbs": [
+      {
+        "name": "Best AI by area",
+        "path": "/compare"
+      },
+      {
+        "name": "Reformatting",
+        "path": "/compare/reformatting"
+      }
+    ],
+    "name": "Data Import"
+  },
+  "reports": {
+    "title": "Business Reporting AI Benchmark and Task Coverage",
+    "description": "Explore 30 reporting tasks, their files and scoring criteria. The 104-task benchmark included 1 in this area.",
+    "previewPath": "/study-104/previews/group-reports.png",
+    "previewAlt": "Reports results for 7 models on one reporting task, with completion, median time and cost per pass.",
+    "crumbs": [
+      {
+        "name": "Best AI by area",
+        "path": "/compare"
+      },
+      {
+        "name": "Reports",
+        "path": "/compare/reports"
+      }
+    ],
+    "name": "Business Reporting"
+  },
+  "sales": {
+    "title": "Sales AI Benchmark by Accuracy and Cost",
+    "description": "Two models tied for first with 12 of 12 sales tasks passed. Compare 7 models by cost per pass and response time, with files and results for each task.",
+    "previewPath": "/study-104/previews/group-sales.png",
+    "previewAlt": "Sales results for 7 models on 12 sales tasks, with completion, median time and cost per pass.",
+    "crumbs": [
+      {
+        "name": "Best AI by area",
+        "path": "/compare"
+      },
+      {
+        "name": "Sales",
+        "path": "/compare/sales"
+      }
+    ],
+    "name": "Sales"
+  },
+  "spreadsheet": {
+    "title": "Spreadsheet AI Benchmark by Accuracy and Cost",
+    "description": "Claude Fable 5.2 passed 28 of 28 spreadsheet tasks. Compare 7 models by cost per pass and response time, with files and results for each task.",
+    "previewPath": "/study-104/previews/group-spreadsheet.png",
+    "previewAlt": "Spreadsheet results for 7 models on 28 spreadsheet tasks, with completion, median time and cost per pass.",
+    "crumbs": [
+      {
+        "name": "Best AI by area",
+        "path": "/compare"
+      },
+      {
+        "name": "Spreadsheet",
+        "path": "/compare/spreadsheet"
+      }
+    ],
+    "name": "Spreadsheet"
+  },
+  "tooling": {
+    "title": "Business Tools AI Benchmark by Accuracy and Cost",
+    "description": "Gemini 4 Neon passed 9 of 9 tooling tasks. Compare 7 models by cost per pass and response time, with files and results for each task.",
+    "previewPath": "/study-104/previews/group-tooling.png",
+    "previewAlt": "Tooling results for 7 models on 9 tooling tasks, with completion, median time and cost per pass.",
+    "crumbs": [
+      {
+        "name": "Best AI by area",
+        "path": "/compare"
+      },
+      {
+        "name": "Tooling",
+        "path": "/compare/tooling"
+      }
+    ],
+    "name": "Business Tools"
+  }
+}

@@ -344,7 +344,7 @@ def main():
                 for ext in ('csv', 'png'):
                     if f'/study-104/views/{group}.{ext}' not in page.links:
                         failures.append(f'missing {group} {ext} download')
-        elif url in ('/', '/models', '/completion/104', '/research', '/pricing', '/cost-calculator',
+        elif url in ('/', '/leaderboard', '/compare', '/models', '/completion/104', '/research', '/pricing', '/cost-calculator',
                      '/results', '/analysis', '/methods', '/reproduce', '/paper', '/roadmap', '/audit'):
             image = SITE + '/study-104-preview.png'
             if url in ('/', '/models', '/completion/104', '/research', '/pricing', '/cost-calculator', '/results'):

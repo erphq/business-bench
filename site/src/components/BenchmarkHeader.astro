@@ -1,0 +1,18 @@
+---
+interface Props { leaderboard?: boolean }
+const { leaderboard } = Astro.props;
+---
+{leaderboard ? <><header class="benchmark" data-astro-cid-slhyqgcb>
+<nav aria-label="Breadcrumb" data-astro-cid-slhyqgcb>
+<a href="/" data-astro-cid-slhyqgcb>Business Bench</a><span aria-current="page" data-astro-cid-slhyqgcb>Leaderboard</span></nav>
+<div class="nums" data-astro-cid-slhyqgcb>11 Dec 2026 · 7 models · 104 file tasks · 728 attempts</div>
+<h1 data-astro-cid-slhyqgcb>AI Model Leaderboard</h1></header></> : <slot/>}
+<style is:global>
+header[data-astro-cid-slhyqgcb]{padding-top:24px}
+nav[data-astro-cid-slhyqgcb]{color:var(--ink-2);flex-wrap:wrap;gap:4px 8px;margin-bottom:7px;font-size:13px;display:flex}
+nav[data-astro-cid-slhyqgcb] a[data-astro-cid-slhyqgcb]:after{content:"›";color:var(--ink-2);margin-left:8px}
+.nums[data-astro-cid-slhyqgcb]{color:#5e3cb8;font-size:14px;font-weight:600}
+h1[data-astro-cid-slhyqgcb]{font:500 clamp(32px,3.35vw,44px)/1.12 var(--serif);letter-spacing:-.044em;border:0;margin:6px 0 10px;padding:0}
+header[data-astro-cid-slhyqgcb] p{color:var(--ink-2);max-width:930px;margin:0;font-size:16px;line-height:1.55}
+@media (width<=760px){header[data-astro-cid-slhyqgcb]{padding-top:16px}nav[data-astro-cid-slhyqgcb]{font-size:12px}.nums[data-astro-cid-slhyqgcb]{font-size:clamp(10px,3vw,13px)}h1[data-astro-cid-slhyqgcb]{font-size:clamp(27px,7vw,36px)}header[data-astro-cid-slhyqgcb] p{font-size:14px}}
+</style>

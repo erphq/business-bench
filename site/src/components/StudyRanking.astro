@@ -5,23 +5,23 @@ import { money, percent } from "@/lib/format-study";
 import type { StudyRow } from "@/lib/study104";
 import { studyDownload } from "@/lib/study-order";
 
-interface Props { rows: StudyRow[] }
-const { rows } = Astro.props;
-const path = "/completion/104";
+interface Props { rows: StudyRow[]; area?: string; title?: string }
+const { rows, area, title = "Model rankings" } = Astro.props;
+const path = area ? "/compare/" + area : "/completion/104";
 const tasks = rows[0].attempts;
-const image = studyDownload("all", "-passed", "png");
+const image = studyDownload(area ?? "all", "-passed", "png");
 ---
 {rows.length > 0 && <section id="study-104" class="nums" data-study-ranking aria-label="Model rankings">
   <header>
-    <h2>Model rankings</h2>
-    <span data-ranking-scope>{tasks.length} tasks</span>
+    <h2>{title}</h2>
+    <span data-ranking-scope>{tasks.length} {tasks.length === 1 ? "task" : "tasks"}</span>
     <a href="#chart" class="jump">View chart ↓</a>
     <div class="actions">
       <button type="button" data-study-share hidden title="Copy a link to these rankings"><Icon name="share" /><span aria-live="polite">Share</span></button>
       <input type="url" data-study-link readonly hidden aria-label="Copy the link to these rankings" />
-      <EmbedChart path={path + "#study-104"} src={image} alt="Business Bench completion, time and cost per pass across 104 tasks" />
-      <a data-download="csv" href="/study-104.csv" download="business-bench-study-104.csv" title="Download attempts as CSV"><Icon name="download" />CSV</a>
-      <a data-download="png" class="primary" href={image} download="business-bench-rankings.png" title="Download rankings as PNG"><Icon name="download" /><span class="wide">Download rankings</span><span class="small">PNG</span></a>
+      <EmbedChart path={path + "#study-104"} src={image} alt={title + " · Completion, time and cost per pass"} />
+      <a data-download="csv" href={studyDownload(area ?? "all", "-passed", "csv")} download={"business-bench-" + (area ?? "study-104") + ".csv"} title="Download attempts as CSV"><Icon name="download" />CSV</a>
+      <a data-download="png" class="primary" href={image} download={area ? "business-bench-" + area + "-passed-desc.png" : "business-bench-rankings.png"} title="Download rankings as PNG"><Icon name="download" /><span class="wide">Download rankings</span><span class="small">PNG</span></a>
     </div>
   </header>
   <div class="results">
@@ -37,9 +37,9 @@ const image = studyDownload("all", "-passed", "png");
       </tr></thead>
       <tbody>
         {rows.map(m => {
-          return <tr data-model={m.id} data-open-weight={String(m.open)} class:list={{ first: m.rank === 1 }}>
+          return <tr data-model={m.id} data-group-model={area ? m.id : undefined} data-open-weight={String(m.open)} class:list={{ first: m.rank === 1 }}>
             <td>{m.rank}</td>
-            <th scope="row"><a href={path + "#model-" + m.id}>{m.name}</a></th>
+            <th scope="row"><a href={area ? "/models/study/" + m.id : path + "#model-" + m.id}>{m.name}</a></th>
             <td><div class="rate">
               <span class="track" aria-hidden="true"><i style={{ width: percent(m.rate) }}></i></span>
               <strong>{percent(m.rate)}</strong>
@@ -56,7 +56,7 @@ const image = studyDownload("all", "-passed", "png");
   <p class="scope" aria-live="polite"></p>
   <footer>
     <p>Ties share a rank. Time and cost include failed attempts. Cost per pass is total spend divided by passes. <a href="/completion/104#protocol">Method</a></p>
-    <a data-compare-pair href="/completion/104#head-to-head">Compare two models →</a>
+    <a data-compare-pair href={area ? "#head-to-head" : "/completion/104#head-to-head"}>Compare two models →</a>
   </footer>
 </section>}
 
@@ -111,7 +111,7 @@ const image = studyDownload("all", "-passed", "png");
         row.hidden = false;
         row.classList.toggle("first", m.rank === 1);
         row.cells[0].textContent = String(m.rank);
-        row.querySelector("a")!.href = studyUrl("#model-" + m.id).href;
+        if (!row.dataset.groupModel) row.querySelector("a")!.href = studyUrl("#model-" + m.id).href;
         row.querySelector("strong")!.textContent = percent(m.rate);
         row.querySelector("i")!.style.width = percent(m.rate);
         for (const count of row.querySelectorAll("[data-count]")) count.textContent = m.passed + "/" + view.n;
@@ -140,7 +140,7 @@ const image = studyDownload("all", "-passed", "png");
     board.querySelector("[data-embed-chart]")!.addEventListener("click", setEmbed, true);
     for (const row of rows.values()) {
       const link = row.querySelector("a")!;
-      link.onclick = () => { link.href = studyUrl(link.hash).href; };
+      if (!row.dataset.groupModel) link.onclick = () => { link.href = studyUrl(link.hash).href; };
     }
     for (const b of sorts) {
       b.disabled = false;

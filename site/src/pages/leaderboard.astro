@@ -1,0 +1,56 @@
+---
+import Base from "@/layouts/Base.astro";
+import BenchmarkHeader from "@/components/BenchmarkHeader.astro";
+import BenchmarkHighlights from "@/components/BenchmarkHighlights.astro";
+import StudyPair from "@/components/StudyPair.astro";
+import StudyOverview from "@/components/StudyOverview.astro";
+import BenchmarkExamples from "@/components/BenchmarkExamples.astro";
+import { SITE } from "@/lib/data";
+import AreaTable from "@/components/AreaTable.astro";
+import { studyRows, studyDate, taskCount } from "@/lib/study104";
+import { costLedger } from "@/lib/measured-costs";
+import ShareLink from "@/components/ShareLink.astro";
+import plan from "../../../studies/text104/plan.json";
+const cheapest = costLedger(studyRows)[0];
+const openLeader = studyRows.find(r => r.open)!;
+const page = {
+  "title": "AI Model Leaderboard by Accuracy, Cost and Speed",
+  "description": "Rank 7 AI models on 104 business tasks. Filter by business area or open weights, sort by speed or cost per pass and compare any two models.",
+  "previewPath": "/study-104-preview.png",
+  "previewAlt": "Task completion rate versus cost per pass for seven AI models on 104 business tasks",
+  "crumbs": [
+    {
+      "name": "Leaderboard",
+      "path": "/leaderboard"
+    }
+  ]
+};
+const jsonld = [{ "@context":"https://schema.org", "@type":"ItemList", name:"AI Model Leaderboard", numberOfItems:studyRows.length,
+    itemListElement:studyRows.map((row,i) => ({ "@type":"ListItem", position:i+1, name:row.name, url:SITE+"/models/study/"+row.id })) }];
+---
+<Base {...page} path="/leaderboard" {jsonld}>
+<BenchmarkHeader leaderboard/>
+<StudyOverview profiles chartTitle="AI model accuracy vs cost and speed" rankingTitle={"AI model rankings · " + studyDate}/>
+<StudyPair title="Compare two models task by task"/>
+<BenchmarkExamples/>
+<section class="leaders">
+<h2 id="most-accurate">Top models across all 104 business tasks</h2>
+<BenchmarkHighlights/>
+<p>
+<a href={"/models/study/"+cheapest.id}>{cheapest.name}</a> had the lowest overall cost at {(cheapest.costPerPass! * 100).toFixed(2)}¢ per pass, completing {cheapest.passed} of {taskCount} tasks. <a href={"/models/study/"+openLeader.id}>{openLeader.name}</a> led open-weight models with {openLeader.passed} passes.</p>
+<h2>Best AI models by business area</h2>
+<p>Each row uses the same criteria as the full study above. Areas with fewer than ten tasks are small samples.</p>
+<AreaTable/>
+<h2>What we tested</h2>
+<p>We supplied the same files as text to each model. Each had a single attempt without tools and had to return files that met every required check. The total API cost includes failed attempts. Response times include the time spent waiting for the provider.</p>
+<nav>
+<a href="/completion/104#study-evidence">Inspect all {plan.attempts} attempts →</a>
+<a href="/models#areas">Compare ranks by area →</a>
+<a href="/compare">All benchmarks →</a>
+<a href="/reproduce">Reproduce the results →</a><ShareLink/></nav></section>
+</Base>
+<style>
+h2{font:500 clamp(25px,3vw,34px)/1.14 var(--serif);letter-spacing:-.035em;border:0;margin:34px 0 12px;padding:0}
+p{max-width:960px;color:var(--ink-2);margin:14px 0}
+nav{flex-wrap:wrap;align-items:center;gap:10px 22px;font-size:14px;font-weight:550;display:flex}
+</style>

@@ -6,8 +6,8 @@ import { studyScopes } from "@/lib/study104-views";
 import StudyChart from "./StudyChart.astro";
 import StudyRanking from "./StudyRanking.astro";
 
-interface Props { profiles?: boolean }
-const { profiles = false } = Astro.props;
+interface Props { profiles?: boolean; title?: string; chartTitle?: string; rankingTitle?: string }
+const { profiles = false, title = study.title, chartTitle, rankingTitle } = Astro.props;
 const views = studyScopes(studyRows);
 const categories = views.filter(v => v.kind === "category");
 const processes = views.filter(v => v.kind === "process");
@@ -19,8 +19,8 @@ const savings = Math.round(100 * (1 - astra.costPerPass / neon.costPerPass));
 ---
 {!profiles && <header class="introduction">
   <div class="study-meta nums">{studyDate} · {studyRows.length} models · {taskCount} file tasks · {studyRows.length * taskCount} attempts</div>
-  <h1>{study.title}</h1>
-  <p>Business Bench tests how well models match payments, reconcile stock and handle other business tasks. Models get one reply without tools. Each file must pass every required check.</p>
+  <h1>{title}</h1>
+  <p>Business Bench tests how well AI models match payments to invoices, reconcile stock and handle other business tasks. Each model gets one reply without tools.</p>
 </header>}
 
 <section id="compare" data-views={JSON.stringify(views)} aria-label="Choose tasks and models">
@@ -58,8 +58,8 @@ const savings = Math.round(100 * (1 - astra.costPerPass / neon.costPerPass));
   <p class="coverage"><a href="/results">{processes.length} ranked processes</a> cover {covered} of {taskCount} tasks. The other {taskCount - covered} include <a href="/compare/finance">one finance task</a> and {unassigned} without a process label.</p>
 </section>
 <div class="comparison-panels">
-  <StudyChart/>
-  <StudyRanking rows={studyRows}/>
+  <StudyChart title={chartTitle}/>
+  <StudyRanking rows={studyRows} title={rankingTitle}/>
 </div>
 
 <script>

@@ -1,52 +1,177 @@
 ---
 import Base from "@/layouts/Base.astro";
-import StudyOverview from "@/components/StudyOverview.astro";
+import BenchmarkHighlights from "@/components/BenchmarkHighlights.astro";
 import ShareLink from "@/components/ShareLink.astro";
-import { studyDate, studyRows, taskCount } from "@/lib/study104";
+import StudyOverview from "@/components/StudyOverview.astro";
+import StudyPair from "@/components/StudyPair.astro";
+import { studyRows, taskCount } from "@/lib/study104";
 import { SITE } from "@/lib/data";
-
-const description = `Compare ${studyRows.length} models on ${taskCount} business tasks. Explore each model’s completion rate, cost per pass, median response time and missed tasks.`;
-const jsonld = [{
-  "@context":"https://schema.org", "@type":"ItemList", name:"Model profiles for business tasks",
-  itemListElement: studyRows.map(({name,id}, i) => ({
-    "@type":"ListItem",position:i+1,name,url:SITE+"/models/study/"+id,
-  })),
-}];
+import { money } from "@/lib/format-study";
+import { rates, usd } from "@/lib/pricing";
+import { names, rankedAreas } from "@/lib/benchmark-areas";
+import { study104Views } from "@/lib/study104-views";
+import { processGroups } from "@/lib/process-rankings";
+const views = study104Views(studyRows);
+if (rankedAreas.length !== views.filter(g => g.n > 1 && g.kind !== "all").length ||
+    !processGroups.every(g => names[g.id])) throw Error("Missing benchmark area");
+const page = {
+  "title": "AI Model Profiles and Benchmark Results",
+  "description": "Compare 7 AI models on 104 business tasks. See each model’s rank by business area, tasks passed, cost per pass, response time and token prices.",
+  "previewPath": "/study-104-preview.png",
+  "previewAlt": "Task completion rate versus cost per pass for seven AI models on 104 business tasks",
+  "crumbs": [
+    {
+      "name": "Models",
+      "path": "/models"
+    }
+  ]
+};
+const jsonld = [{ "@context":"https://schema.org", "@type":"ItemList", name:"AI Model Profiles and Benchmark Results", numberOfItems:studyRows.length,
+    itemListElement:studyRows.map((row,i) => ({ "@type":"ListItem", position:i+1, name:row.name, url:SITE+"/models/study/"+row.id })) }];
 ---
-<Base title="AI model profiles and benchmark results" {description} path="/models" previewPath="/study-104-preview.png" {jsonld}>
-  <section id="profiles" class="nums" data-date={studyDate}>
-    <header><h1>Model profiles</h1><ShareLink/></header>
-    <p>{studyDate} · Each model had one attempt at the same {taskCount} tasks. Select a model to see where it passed, where it missed and what it cost.</p>
-    <ul>{studyRows.map(r => <li data-profile={r.id}>
-      <a href={"/models/study/"+r.id}>{r.name}<strong>{r.passed}/{taskCount} →</strong></a>
-    </li>)}</ul>
-    <a href="/completion/104#head-to-head">Compare any two models →</a>
-  </section>
-  <StudyOverview profiles/>
+<Base {...page} path="/models" {jsonld}>
+<section id="profiles" class="nums">
+<nav aria-label="Breadcrumb">
+<a href="/">Business Bench</a> › Models</nav>
+<div class="stamp">11 Dec 2026 · 7 models · 104 file tasks · 728 attempts</div>
+<header>
+<h1>AI Model Profiles and Benchmark Results</h1><ShareLink/></header>
+<p>We gave each model one attempt at the same 104 business tasks. Open a profile to see the tasks it missed, how much it cost and where it ranked.</p>
+<p data-filter hidden aria-live="polite"></p>
+<div class="cards">
+{studyRows.map(row => {
+  const path = "/models/study/" + row.id;
+  const best = rankedAreas.map(g => ({ ...g, rank:g.rows.find(r => r.id === row.id)!.rank }))
+    .sort((a,b) => a.rank - b.rank || b.n - a.n)[0];
+  return <article data-profile={row.id}>
+    <header><h2><a href={path}>{row.name}</a></h2><strong data-passes>{row.passed}/{taskCount}</strong></header>
+    <div class="provider">{row.provider} · <span class:list={{ open: row.open }}>{row.open ? "Open" : "Closed"} weights</span></div>
+    <dl>
+      <div><dt>Cost per pass</dt><dd data-cost>{money(row.costPerPass)}</dd></div>
+      <div><dt>Median time</dt><dd data-median>{row.median.toFixed(1)} s</dd></div>
+      <div><dt>Rank</dt><dd><span data-rank>{row.rank}</span> of {studyRows.length}</dd></div>
+    </dl>
+    <div data-area>Best rank · <a href={"/compare/"+best.id}>{names[best.id]}</a> (#{best.rank})</div>
+    <nav aria-label={row.name+" results"}>
+      <a href={path}>Profile</a><a href={path+"#failures"}>Missed tasks</a><a href={path+"#costs"}>Pricing</a>
+    </nav>
+  </article>;
+})}</div>
+<nav aria-label="Compare results">
+<a href="#head-to-head">Compare two models →</a>
+<a href="/leaderboard">Full leaderboard</a>
+<a href="/pricing">Cost per task</a>
+<a href="#compare">Filter by task or weights</a></nav></section>
+<section class="summary nums" aria-labelledby="top-models">
+<h2 id="top-models">Top models across all 104 tasks</h2>
+<BenchmarkHighlights/>
+<p>
+<a href="/models/study/qwen-35b">Qwen4 35B A3B</a> had the lowest cost per pass at 0.81¢. Among models with open weights, <a href="/models/study/deepseek-flash">DeepSeek V4.1 Flash 1017</a> passed the most tasks (85/104).</p>
+<h2 id="areas">Where each model ranks by business area</h2>
+<p>Each cell shows a model’s rank and tasks passed. Ties share a rank. We show groups with at least two tasks. Select an area to see the files, scoring rules and results.</p>
+<div class="scroll" tabindex="0" role="region" aria-labelledby="areas">
+<table class="matrix"><caption class="sr">Model ranks and tasks passed by business process and file category</caption><thead>
+<tr><th scope="col">Model</th>
+  {rankedAreas.map(({id}) => <th scope="col"><a href={"/compare/"+id}>{names[id]}</a></th>)}
+</tr></thead>
+<tbody>{studyRows.map(model => <tr>
+  <th scope="row"><a href={"/models/study/"+model.id}>{model.name}</a></th>
+  {rankedAreas.map(group => {
+    const r = group.rows.find(m => m.id === model.id)!;
+    return <td class:list={{first:r.rank === 1, second:r.rank === 2}}><b>#{r.rank}</b> <small>{r.passed}/{group.n}</small></td>;
+  })}
+</tr>)}</tbody></table></div>
+<h2 id="prices">Token prices and measured costs</h2>
+<p>OpenRouter list prices on 11 Dec 2026 are in US dollars per million tokens. A dash means we have no matching price for the provider tested. Cost per pass includes failed attempts.</p>
+<div class="scroll" tabindex="0" role="region" aria-labelledby="prices">
+<table class="prices"><caption class="sr">Provider, token rates, output usage, cutoffs and cost per success for all 104 tasks</caption><thead>
+<tr>
+<th scope="col">Model</th>
+<th scope="col">Provider</th>
+<th scope="col">Uncached input</th>
+<th scope="col">Output</th>
+<th scope="col">Mean output tokens</th>
+<th scope="col">Cutoffs</th>
+<th scope="col">Cost per pass</th></tr></thead><tbody>{studyRows.map(row => {
+  const price = rates.find(r => r.model === row.model && r.provider === row.provider);
+  const mean = Math.round(row.attempts.reduce((sum,a) => sum + a.usage.output, 0) / taskCount);
+  return <tr>
+    <th scope="row"><a href={"/models/study/"+row.id+"#costs"}>{row.name}</a></th>
+    <td>{row.provider}</td><td>{price ? usd(price.input) : "—"}</td><td>{price ? usd(price.output) : "—"}</td>
+    <td>{mean.toLocaleString("en-US")}</td>
+    <td>{row.attempts.filter(a => a.status === "cutoff").length}</td><td>{money(row.costPerPass)}</td>
+  </tr>;
+})}</tbody></table></div></section>
+<StudyOverview profiles chartTitle="Accuracy vs cost by model"/>
+<StudyPair title="Compare two models task by task"/>
+<section class="summary">
+<h2>How we evaluated each model</h2>
+<p>Each model received the request and file contents as text. It had one reply and no tools. We ran the checks on the returned files and counted a pass only when every required check succeeded. Median response times include failed attempts. The results describe this run, and timing can vary by provider.</p>
+<nav aria-label="Check the study">
+<a href="/completion/104#protocol">Study methods</a>
+<a href="/completion/104#study-evidence">Attempt records</a>
+<a href="/study-104.csv" download="business-bench-study-104.csv">Download results (CSV)</a></nav></section>
 </Base>
 <script>
-  import { onScope, studyUrl } from "@/lib/study-scope";
+  import { onScope } from "@/lib/study-scope";
+  import { money } from "@/lib/format-study";
   const directory = document.getElementById("profiles")!;
+  const filter = directory.querySelector<HTMLElement>("[data-filter]")!;
   onScope(view => {
+    filter.hidden = view.kind === "all" && !view.open;
+    filter.textContent = view.label + " · " + view.n + (view.n === 1 ? " task" : " tasks") +
+      (view.open ? " · Open weights only. Ranks include hidden models." : "");
     for (const item of directory.querySelectorAll<HTMLElement>("[data-profile]")) {
       const row = view.scores.find(m => m.id === item.dataset.profile);
       item.hidden = !row;
-      if (row) item.querySelector("strong")!.textContent = row.passed + "/" + view.n + " →";
+      if (row) {
+        item.querySelector("[data-passes]")!.textContent = row.passed + "/" + view.n;
+        item.querySelector("[data-cost]")!.textContent = money(row.cost);
+        item.querySelector("[data-median]")!.textContent = row.median.toFixed(1) + " s";
+        item.querySelector("[data-rank]")!.textContent = String(row.rank);
+        item.querySelector<HTMLElement>("[data-area]")!.hidden = view.kind !== "all";
+      }
     }
-    directory.querySelector<HTMLAnchorElement>(":scope > a")!.href = studyUrl("#head-to-head").href;
-    directory.querySelector("p")!.textContent = directory.dataset.date + " · " + view.label + " · " +
-      view.n + (view.n === 1 ? " task" : " tasks") + (view.open ? " · Open weights" : "") +
-      ". Select a model to see its full study profile.";
   });
 </script>
 <style>
-  #profiles { padding:32px 0 22px; border-bottom:1px solid var(--line); }
-  header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; }
-  h1 { font:500 clamp(34px,3.5vw,50px)/1.12 var(--serif); margin:0; padding:0; border:0; letter-spacing:-.045em; }
-  p { color:var(--ink-2); font-size:16px; margin:12px 0 0; }
-  ul { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr)); gap:10px; margin:18px 0; padding:0; list-style:none; }
-  li { margin:0; }
-  li a { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:14px; color:var(--ink); font-size:14px; font-weight:550; border:1px solid var(--line); border-radius:9px; }
-  li a:hover { background:#f6f4ff; text-decoration:none; }
-  strong { font-size:13px; color:#5d39bd; white-space:nowrap; }
+#profiles{padding:26px 0 10px}
+header,nav{flex-wrap:wrap;align-items:center;gap:6px 18px;display:flex}
+header{justify-content:space-between}
+nav{font-size:14px;font-weight:500}
+nav[aria-label=Breadcrumb]{color:var(--ink-2);gap:6px;margin-bottom:10px;font-size:13px}
+.stamp,[data-filter]{color:#5d39bd;font-size:14px;font-weight:600}
+h1,h2{letter-spacing:-.04em;border:0;margin:0;padding:0;font-weight:500;line-height:1.14}
+h1{margin-top:4px;font-size:clamp(32px,3.5vw,50px)}
+p{max-width:880px;color:var(--ink-2);margin:12px 0;font-size:16px}
+.cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:12px;margin:18px 0 12px;display:grid}
+article{border:1px solid var(--line);border-radius:10px;padding:15px;font-size:13px}
+article header{flex-wrap:nowrap;align-items:baseline;gap:6px}
+article h2{font:650 15px/1.35 var(--sans);letter-spacing:-.02em}
+article h2 a,tbody th a{color:var(--ink)}
+strong{color:#5d39bd;white-space:nowrap;font-weight:600}
+.provider{color:var(--ink-2);margin-top:4px;font-size:12px}
+.open{color:#006550;font-weight:550}
+dl{justify-content:space-between;gap:6px;margin:12px 0;display:flex}
+dt{color:var(--ink-2);font-size:12px}
+dd{margin:0;font-size:14px;font-weight:600}
+article nav{border-top:1px dashed var(--line);gap:8px 14px;margin-top:9px;padding-top:8px;font-size:13px}
+.summary h2{margin:30px 0 14px;font-size:clamp(25px,2.7vw,34px)}
+.summary p{font-size:15px}
+.scroll{border:1px solid var(--line);border-radius:10px;overflow:auto}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
+th,td{text-align:right;white-space:nowrap;padding:10px;line-height:1.4}
+th{text-align:left;font-weight:550}
+thead th{color:var(--ink-2);background:#f6f7fa;font-size:13px}
+th:first-child{min-width:160px;box-shadow:1px 0 var(--line);white-space:normal;position:sticky;left:0}
+tbody th{background:#fff}
+tbody :is(th,td){border-top:1px solid var(--line)}
+.matrix :is(td,th:not(:first-child)){text-align:center;padding:8px}
+.matrix td+td{border-left:1px solid var(--line)}
+small{color:inherit;font-size:12px;display:block}
+.first{color:#5226b2;background:#eee9ff}
+.second{color:#4c3a7f;background:#f8f6ff}
+.prices :nth-child(2){text-align:left}
+.prices th:nth-child(n+3){text-align:right}
+@media (width<=760px){#profiles{padding-top:16px}.stamp{font-size:clamp(11px,3vw,13px)}header :global(.share-box input){left:0;right:auto}.cards{gap:8px}article{padding:12px}h1{font-size:clamp(27px,7vw,36px)}p,.summary p{font-size:14px}table{font-size:13px}th:first-child{min-width:112px;max-width:38vw}}
 </style>

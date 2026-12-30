@@ -1,0 +1,52 @@
+---
+import Base from "@/layouts/Base.astro";
+import AreaTable from "@/components/AreaTable.astro";
+import BenchmarkHeader from "@/components/BenchmarkHeader.astro";
+import ShareLink from "@/components/ShareLink.astro";
+import { areas, names } from "@/lib/benchmark-areas";
+import { SITE } from "@/lib/data";
+const page = {
+  "title": "Best AI Models by Business Area",
+  "description": "Compare AI models for accounting, sales, HR and other business tasks. Explore pass rates, cost per pass and median response times for each area.",
+  "previewPath": "/study-104-preview.png",
+  "previewAlt": "Task completion rate versus cost per pass for seven AI models on 104 business tasks",
+  "crumbs": [
+    {
+      "name": "Best AI by area",
+      "path": "/compare"
+    }
+  ]
+};
+const jsonld = [{
+  "@context": "https://schema.org", "@type": "ItemList", name: page.title,
+  itemListElement: areas.map(({id},i) => ({
+    "@type": "ListItem", position:i+1, name:names[id]+" AI Benchmark", url:SITE+"/compare/"+id,
+  })),
+}];
+---
+<Base {...page} path="/compare" {jsonld}>
+<BenchmarkHeader><header class="benchmark" data-astro-cid-slhyqgcb>
+<nav aria-label="Breadcrumb" data-astro-cid-slhyqgcb>
+<a href="/" data-astro-cid-slhyqgcb>Business Bench</a><span aria-current="page" data-astro-cid-slhyqgcb>Best AI by area</span></nav>
+<div class="nums" data-astro-cid-slhyqgcb>11 Dec 2026 · 7 models · 104 file tasks · 728 attempts</div>
+<h1 data-astro-cid-slhyqgcb>Best AI Models by Business Area</h1>
+<p data-astro-cid-dfksvk6v>Choose a business process or type of work to compare 7 models on the same tasks. Open an area to see the ranking, inspect a sample request and check each model’s results.</p></header></BenchmarkHeader>
+<section data-astro-cid-dfksvk6v>
+<h2 data-astro-cid-dfksvk6v>AI benchmarks by business process</h2>
+<p data-astro-cid-dfksvk6v>Most accurate means the most tasks passed. Best value and fastest show the lowest cost per pass and shortest median time among models passing at least 80% of the tasks. When models tie for first, the table shows the one with the lower cost per pass.</p>
+<AreaTable kind="process"/>
+<h2 data-astro-cid-dfksvk6v>AI benchmarks by type of work</h2>
+<p data-astro-cid-dfksvk6v>These groups describe the type of file or work requested. Each of the 104 tasks belongs to one group. A task can also count toward a business process.</p>
+<AreaTable kind="category"/>
+<h2 data-astro-cid-dfksvk6v>How to read the results</h2>
+<p data-astro-cid-dfksvk6v>We ran each task once per model. In a group of six tasks, one extra pass changes the score by nearly 17 percentage points. Check the individual tasks before drawing conclusions from small differences.</p>
+<nav data-astro-cid-dfksvk6v>
+<a href="/leaderboard" data-astro-cid-dfksvk6v>Full leaderboard →</a>
+<a href="/models#areas" data-astro-cid-dfksvk6v>All model ranks →</a>
+<a href="/methods" data-astro-cid-dfksvk6v>Methods →</a><ShareLink/></nav></section>
+</Base>
+<style is:global>
+h2[data-astro-cid-dfksvk6v]{font:500 clamp(25px,3vw,33px)/1.18 var(--serif);letter-spacing:-.035em;border:0;margin:32px 0 10px;padding:0}
+section[data-astro-cid-dfksvk6v] p[data-astro-cid-dfksvk6v]{color:var(--ink-2);max-width:980px;margin-bottom:16px}
+nav[data-astro-cid-dfksvk6v]{flex-wrap:wrap;align-items:center;gap:12px 24px;font-size:14px;font-weight:550;display:flex}
+</style>

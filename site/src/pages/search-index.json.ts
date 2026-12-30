@@ -14,7 +14,9 @@ export function GET() {
     titles.add(title);
   }
   const entries = [
-    ["/", "Business Bench", "Leaderboard", "rankings performance speed time all file tasks"],
+    ["/", "Business Bench", "Home", "AI benchmark for business tasks"],
+    ["/leaderboard", "AI Model Leaderboard", "Leaderboard", "rankings compare models performance speed time all file tasks"],
+    ["/compare", "Best AI by business area", "Comparison", "rankings by process category areas cost speed completion"],
     ["/cases", "Case library", "Tasks", "7,978 7978 business cases 122 workflow templates catalogue synthetic samples evaluation accounting finance sales HR inventory manufacturing procurement"],
     ["/completion/104", study.title, "Leaderboard", "104 business tasks "+studyRows.map(r=>r.name).join(" ")+" 32768 cost per pass time completion"],
     ["/research", "Frontier model research", "Research", "Claude Fable 5.2 Gemini 4 Neon GPT-6.3 agent open weight"],

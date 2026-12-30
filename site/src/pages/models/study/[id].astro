@@ -1,4 +1,5 @@
 ---
+import { rates, usd } from "@/lib/pricing";
 import Base from "@/layouts/Base.astro";
 import Icon from "@/components/Icon.astro";
 import ShareLink from "@/components/ShareLink.astro";
@@ -14,25 +15,37 @@ export function getStaticPaths() {
 }
 const row = studyRows.find(r => r.id === Astro.params.id)!;
 const { id, name, attempts, passed, median, totalUsd, costPerPass, rate, rank } = row;
+const price = rates.find(r => r.model === row.model && r.provider === row.provider);
+const mean = Math.round(attempts.reduce((sum,a) => sum + a.usage.output, 0) / taskCount);
 const path = "/models/study/" + id;
 const image = "/study-104/" + id + ".png";
 const study = "/completion/104";
 const crumbs = [{name:"Models", path:"/models"}, {name, path}];
-const description = `${name} passed ${passed} of ${taskCount} business tasks in our ${studyDate} study. Median response time was ${median.toFixed(1)} seconds and each pass cost ${money(costPerPass)}.`;
+const description = `${name} passed ${passed} of ${taskCount} business tasks and ranked #${rank} of ${studyRows.length} models. See its ${median.toFixed(1)} s median response time, ${money(costPerPass)} cost per pass and missed tasks.`;
 const tied = studyRows.some(r => r.id !== id && r.rank === rank);
 const metrics = [
   ["Completion", percent(rate), passed + " of " + taskCount + " tasks passed"],
-  ["Median time", median.toFixed(1) + " s", "Per response"],
-  ["Cost per pass", money(costPerPass), "Total spend ÷ passes"],
+  ["Median time", median.toFixed(1) + " s", "#" + (1 + studyRows.filter(r => r.median < median).length) + " by speed"],
+  ["Cost per pass", money(costPerPass), "#" + (1 + studyRows.filter(r => r.costPerPass! < costPerPass!).length) + " by lowest cost"],
   ["Total spend", money(totalUsd), "All attempts · USD"],
 ];
 const groups = study104Views(studyRows).filter(v => v.kind !== "all").map(v => ({
   ...v, result: v.rows.find(r => r.id === id)!,
 }));
-const processes = groups.filter(g => g.kind === "process");
+const processOrder = ["accounting", "procurement", "inventory", "sales", "hr"];
+const processes = groups.filter(g => g.kind === "process").sort((a,b) => processOrder.indexOf(a.id) - processOrder.indexOf(b.id));
+const display: Record<string, string> = {reports:"Business Reporting", reformatting:"Data Import", drafting:"Business Writing", tooling:"Business Tools"};
+const ranked = groups.filter(g => g.n > 1);
+const best = [...ranked].sort((a,b) => a.result.rank - b.result.rank || b.n - a.n)[0];
+const worst = [...ranked].sort((a,b) => b.result.rank - a.result.rank || b.n - a.n)[0];
 const categories = groups.filter(g => g.kind === "category");
 const processTotal = processes.reduce((s,g) => s + g.n, 0);
 const failed = attempts.filter(a => !a.passed);
+const oneShort = (a: typeof attempts[number]) => a.status === "fail" && a.required - a.met! === 1;
+const misses = [
+  { label: "Missed one required check", rows: failed.filter(oneShort) },
+  { label: "Other unsuccessful attempts", rows: failed.filter(a => !oneShort(a)) },
+];
 const reason = { fail: "Missed checks", cutoff: "Cutoff", format: "Format error", pass: "Passed" };
 const titles = new Map(deskTasks().map(t => [t.id, t.title]));
 const verified = attempts.reduce((s,a) => s + (a.met ?? 0), 0);
@@ -44,13 +57,14 @@ const comparisonLink = (other: string) =>
     ? neonAstraPath
     : study + "?pair=" + id + "-vs-" + other + "#head-to-head";
 ---
-<Base title={`${name} benchmark on ${taskCount} business tasks`} {description} {path} {crumbs}
+<Base title={`${name} Benchmark Results and Pricing`} {description} {path} {crumbs}
   previewPath={`/study-104/previews/${id}.png`}
   previewAlt={`${name} passed ${passed} of ${taskCount} tasks, ranking #${rank} among ${studyRows.length} models. Median response time was ${median.toFixed(1)} seconds.`}>
   <article class="nums">
-    <nav aria-label="Breadcrumb"><a href="/models#profiles">Models</a> / {studyDate} / {taskCount} tasks</nav>
+    <nav aria-label="Breadcrumb"><a href="/">Business Bench</a> › <a href="/models#profiles">Models</a> › {name}</nav>
+    <div class="stamp">{studyDate} · {taskCount} tasks</div>
     <header>
-      <h1>{name}</h1>
+      <h1>{name} Benchmark Results</h1>
       <div class="tools">
         <ShareLink/>
         <EmbedChart {path} src={image} alt={name + " on " + taskCount + " Business Bench tasks"}/>
@@ -58,107 +72,113 @@ const comparisonLink = (other: string) =>
       </div>
     </header>
     <p class="intro">
-      <a href={study+"#study-104"}>{tied ? "Tied for rank" : "Rank"} #{rank} of {studyRows.length}</a>
-      · {row.open && "Open weights · "}Served by {row.provider} via OpenRouter
+      <a href="/leaderboard">{tied ? "Tied for rank" : "Rank"} #{rank} of {studyRows.length}</a>
+      · {row.open ? "Open" : "Closed"} weights · Served by {row.provider} via OpenRouter
     </p>
     <dl>{metrics.map(([label, value, note]) => <div>
       <dt>{label}</dt><dd>{value}</dd><dd>{note}</dd>
     </div>)}</dl>
-    <p>Each task allowed one response, no tools and up to 32,768 output tokens. Passing required every mandatory check. Time and spend include failed attempts. <a href={study+"#protocol"}>Study methods →</a></p>
+    <nav class="jump" aria-label="Profile sections">
+      <a href="#areas">Results by area</a><a href="#failures">Missed tasks ({failed.length})</a><a href="#costs">Pricing</a><a href="#comparisons">Compare models</a>
+    </nav>
+    <p class="summary">Across areas with at least two tasks, {name} earned its highest rank in <a href={"/compare/"+best.id}>{display[best.id] ?? best.label}</a> (#{best.result.rank}, {best.result.passed}/{best.n} passed) and its lowest in <a href={"/compare/"+worst.id}>{display[worst.id] ?? worst.label}</a> (#{worst.result.rank}, {worst.result.passed}/{worst.n} passed). Where several areas shared a rank, we show the one with the most tasks.</p>
 
-    <div class="breakdowns">
+    <div class="breakdowns" id="areas">
       {[processes, categories].map((list, i) => <section>
-        <h2>{i ? "File categories" : "Business processes"}</h2>
+        <h2>Results by {i ? "file category" : "business process"}</h2>
         <table>
           <caption class="sr">{name} results by {i ? "file category" : "business process"}</caption>
-          <thead><tr><th scope="col">{i ? "Category" : "Process"}</th><th scope="col">Passed</th><th scope="col">Median</th><th scope="col">Cost/pass</th></tr></thead>
+          <thead><tr><th scope="col">{i ? "Category" : "Process"}</th><th scope="col">Rank</th><th scope="col">Passed</th><th scope="col">Median</th><th scope="col">Cost/pass</th></tr></thead>
           <tbody>{list.map(({id:key, label, result:r, n}) => <tr>
-            <th scope="row"><a href={"/compare/"+key}>{label}</a></th>
+            <th scope="row"><a href={"/compare/"+key}>{display[key] ?? label}</a></th>
+            <td>{n === 1 ? "—" : "#"+r.rank}</td>
             <td><strong>{r.passed}/{n}</strong><span class="pass-bar" aria-hidden="true"><i style={{width:percent(r.rate)}}/></span></td>
             <td>{r.median.toFixed(1)} s</td>
             <td>{money(r.costPerPass)}</td>
           </tr>)}</tbody>
         </table>
-        <p>{i ? "Categories cover all " + taskCount + " tasks. Only one report was tested. A dash means no passes."
+        <p>{i ? "Categories cover all " + taskCount + " tasks. We show no rank for the single report. A dash under cost means no tasks passed."
           : "These groups cover " + processTotal + " tasks. We show processes with at least two tasks. Select a process to compare models."}</p>
       </section>)}
     </div>
 
-    <section class="outcomes">
-      <header><h2>Where tasks fell short</h2><a href={study+"#model-"+id}>Inspect all {taskCount} attempts →</a></header>
-      <p>{name} met <strong>{verified} of {required}</strong> mandatory checks. It missed {required - verified - ungraded} checks.{ungraded > 0 && ` Another ${ungraded} went ungraded because a response was cut off or had a format error.`}</p>
-      <details>
-        <summary>Review {failed.length} unsuccessful tasks</summary>
-        <ul>{failed.map(a => <li>
-          <a href={"/tasks/"+a.task}>{titles.get(a.task) ?? a.task}</a>
+    <section class="outcomes" id="failures">
+      <header><h2>Tasks {name} missed</h2><a href={study+"#model-"+id}>Inspect all {taskCount} attempts →</a></header>
+      <p>{name} met <strong>{verified} of {required}</strong> mandatory checks. It missed {required - verified - ungraded} checks.{ungraded > 0 && ` Cutoffs or formatting errors left ${ungraded} checks ungraded.`}</p>
+      {misses.map(({label,rows},i) => <details open={i === 0}>
+        <summary>{label} ({rows.length})</summary>
+        <ul>{rows.map(a => <li>
+          <a href={"/tasks/"+a.task+"#study-104"}>{titles.get(a.task) ?? a.task}</a>
           <span>{reason[a.status]} · {a.met === null ? a.required + " ungraded" : a.met + "/" + a.required + " checks passed"}</span>
         </li>)}</ul>
-      </details>
+      </details>)}
     </section>
-    <section>
+    <section id="costs">
+      <header><h2>{name} pricing and cost per task</h2><a href="/models#prices">Compare all prices →</a></header>
+      <p>OpenRouter reported {money(totalUsd)} for {taskCount} attempts, including failures. That works out to {money(totalUsd/taskCount)} per attempt and {money(costPerPass)} per successful task. The model averaged {mean.toLocaleString("en-US")} output tokens per response.</p>
+      <p>{price ? <>On {studyDate}, <a href={"https://openrouter.ai/api/v1/models/"+row.model+"/endpoints"}>OpenRouter</a> listed {row.provider} at {usd(price.input)} per million uncached input tokens and {usd(price.output)} per million output tokens.</> : <>We have no matching list price for {row.provider} on {studyDate}.</>} <a href={"/cost-calculator?passes=100&model="+id+"#measured"}>Estimate a budget for {name} →</a></p>
+    </section>
+    <section id="comparisons">
       <h2>Compare {name} with another model</h2>
       <div class="pairs">{others.map(other => <a href={comparisonLink(other.id)}>
         {other.name}<span>{other.passed}/{taskCount} →</span>
       </a>)}</div>
     </section>
+    <p>Each task allowed one response, no tools and up to 32,768 output tokens. Passing required every mandatory check. Time and spend include failed attempts. <a href={study+"#protocol"}>Study methods →</a></p>
     <p class="foot">Tested model · <code>{row.model}</code> · <a href={study+"?focus="+id+"#chart"}>See on the chart</a> · <a href="/study-104.csv" download>All attempts (CSV)</a></p>
   </article>
 </Base>
 
 <style>
-  article { --purple:#5d39bd; padding-block:28px; }
-  nav,p,dt,dd:last-child,li span { font-size:14px; color:var(--ink-2); line-height:1.55; }
-  p { margin:12px 0; }
-  nav { margin-bottom:14px; }
-  nav a { text-decoration:underline; text-underline-offset:2px; }
-  header,.tools,.tools a,.pairs a,li { display:flex; align-items:center; gap:8px; }
-  header,li { justify-content:space-between; flex-wrap:wrap; gap:14px; }
-  h1,h2 { margin:0; padding:0; border:0; font-weight:500; line-height:1.12; letter-spacing:-.04em; overflow-wrap:anywhere; }
-  h1 { font-size:clamp(34px,4.1vw,60px); }
-  h2 { font-size:clamp(25px,2.7vw,32px); }
-  .tools { flex-wrap:wrap; }
-  .tools a { color:#fff; background:#191f2b; border-radius:8px; padding:10px 13px; font:550 13px/1.55 var(--sans); }
-  .tools a:hover { background:#35425a; text-decoration:none; }
-  .intro { font-size:16px; }
-  .intro a { font-weight:600; color:var(--purple); }
-  dl { display:grid; grid-template-columns:repeat(4,1fr); margin:24px 0 0; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
-  dl div { padding:20px 22px; border-left:1px solid var(--line); }
-  dl div:first-child { border:0; background:#f6f4ff; color:var(--purple); }
-  dt { font-weight:550; }
-  dd { margin:0; }
-  dd:first-of-type { font-size:clamp(25px,3.3vw,43px); font-weight:550; letter-spacing:-.045em; line-height:1.4; }
-  dd:last-child,section p, .foot { font-size:13px; }
-  .breakdowns { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,470px),1fr)); gap:18px 40px; margin:32px 0 14px; }
-  table { table-layout:fixed; border-collapse:collapse; width:100%; margin-top:16px; }
-  th,td { text-align:right; font-size:14px; font-weight:450; padding:12px 6px; border-bottom:1px solid var(--line); }
-  th { font-weight:550; }
-  thead th { color:var(--ink-2); font-size:13px; background:#f6f7fa; padding-block:8px; }
-  th:first-child { text-align:left; width:32%; }
-  th:nth-child(2) { width:21%; }
-  .pass-bar,i { display:block; border-radius:4px; height:5px; background:#e9edf5; }
-  .pass-bar { margin-top:4px; }
-  i { background:var(--purple); }
-  .outcomes { padding:26px 0; margin-bottom:28px; border-block:1px solid var(--line); font-size:14px; }
-  summary { color:var(--link); font-weight:550; cursor:pointer; }
-  ul { padding:0; margin:12px 0 0; }
-  li { padding:10px 0; margin:0; gap:4px 14px; border-top:1px solid var(--line); }
-  li a { overflow-wrap:anywhere; }
-  .pairs { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr)); gap:10px; margin-top:16px; }
-  .pairs a { color:inherit; padding:14px; border:1px solid var(--line); border-radius:9px; justify-content:space-between; font-size:14px; font-weight:550; }
-  .pairs a:hover { background:#f6f4ff; }
-  .pairs span { color:var(--purple); white-space:nowrap; }
-  .foot { margin-top:24px; }
-  @media(max-width:800px) {
-    dl { grid-template-columns:repeat(2,1fr); }
-    dl div { padding:12px; }
-    dl div:nth-child(3) { border-left:0; }
-    dl div:nth-child(n+3) { border-top:1px solid var(--line); }
-    dd:last-child { font-size:12px; }
-    .tools :global(.share-box input) { left:0; right:auto; }
-  }
-  @media(max-width:510px) {
-    article { padding-block:20px; }
-    th,td,thead th { padding-inline:2px; font-size:clamp(11px,3.18vw,14px); }
-    .intro { font-size:14px; }
-  }
+article{--purple:#5d39bd;padding-block:28px}
+nav,p,dt,dd:last-child,li span{color:var(--ink-2);font-size:14px;line-height:1.55}
+p{margin:12px 0}
+nav{margin-bottom:14px}
+.stamp{color:var(--purple);margin-bottom:6px;font-size:14px;font-weight:600}
+.jump{flex-wrap:wrap;gap:6px 18px;margin-top:16px;display:flex}
+.summary{max-width:890px;font-size:15px}
+nav a{text-underline-offset:2px;text-decoration:underline}
+header,.tools,.tools a,.pairs a,li{align-items:center;gap:8px;display:flex}
+header,li{flex-wrap:wrap;justify-content:space-between;gap:14px}
+h1,h2{letter-spacing:-.04em;overflow-wrap:anywhere;border:0;margin:0;padding:0;font-weight:500;line-height:1.12}
+h1{font-size:clamp(32px,3.2vw,46px)}
+h2{font-size:clamp(25px,2.7vw,32px)}
+.tools{flex-wrap:wrap}
+.tools a{color:#fff;font:550 13px/1.55 var(--sans);background:#191f2b;border-radius:8px;padding:10px 13px}
+.tools a:hover{background:#35425a;text-decoration:none}
+.intro{font-size:16px}
+.intro a{color:var(--purple);font-weight:600}
+dl{border:1px solid var(--line);border-radius:12px;grid-template-columns:repeat(4,1fr);margin:24px 0 0;display:grid;overflow:hidden}
+dl div{border-left:1px solid var(--line);padding:20px 22px}
+dl div:first-child{color:var(--purple);background:#f6f4ff;border:0}
+dt{font-weight:550}
+dd{margin:0}
+dd:first-of-type{letter-spacing:-.045em;font-size:clamp(25px,3.3vw,43px);font-weight:550;line-height:1.4}
+dd:last-child,section p,.foot{font-size:13px}
+.breakdowns{grid-template-columns:repeat(auto-fit,minmax(min(100%,470px),1fr));gap:18px 40px;margin:32px 0 14px;display:grid}
+table{table-layout:fixed;border-collapse:collapse;width:100%;margin-top:16px}
+th,td{text-align:right;border-bottom:1px solid var(--line);padding:12px 6px;font-size:14px;font-weight:450}
+th{font-weight:550}
+thead th{color:var(--ink-2);background:#f6f7fa;padding-block:8px;font-size:13px}
+th:first-child{text-align:left;width:28%}
+th:nth-child(2){width:11%}
+th:nth-child(3){width:19%}
+th:last-child{width:23%}
+.pass-bar,i{background:#e9edf5;border-radius:4px;height:5px;display:block}
+.pass-bar{margin-top:4px}
+i{background:var(--purple)}
+.outcomes{border-block:1px solid var(--line);margin-bottom:28px;padding:26px 0;font-size:14px}
+#costs{margin-bottom:28px}
+#costs p{max-width:880px;font-size:15px}
+summary{color:var(--link);cursor:pointer;font-weight:550}
+ul{margin:12px 0 0;padding:0}
+li{border-top:1px solid var(--line);gap:4px 14px;margin:0;padding:10px 0}
+li a{overflow-wrap:anywhere}
+.pairs{grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:10px;margin-top:16px;display:grid}
+.pairs a{color:inherit;border:1px solid var(--line);border-radius:9px;justify-content:space-between;padding:14px;font-size:14px;font-weight:550}
+.pairs a:hover{background:#f6f4ff}
+.pairs span{color:var(--purple);white-space:nowrap}
+.foot{margin-top:24px}
+@media (width<=800px){dl{grid-template-columns:repeat(2,1fr)}dl div{padding:12px}dl div:nth-child(3){border-left:0}dl div:nth-child(n+3){border-top:1px solid var(--line)}dd:last-child{font-size:12px}.tools :global(.share-box input){left:0;right:auto}}
+@media (width<=510px){article{padding-block:20px}th,td,thead th{padding-inline:2px;font-size:clamp(11px,3.18vw,14px)}.intro{font-size:14px}}
 </style>

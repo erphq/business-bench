@@ -1,64 +1,46 @@
 ---
 import Base from "@/layouts/Base.astro";
+import BenchmarkHeader from "@/components/BenchmarkHeader.astro";
 import StudyGroup from "@/components/StudyGroup.astro";
-import { studyRows, taskCount } from "@/lib/study104";
-import { studyGroups } from "@/lib/study104-views";
-import { processGroups } from "@/lib/process-rankings";
-import { CATEGORIES, deskTasks } from "@/lib/data";
-import plan from "../../../../studies/text104/plan.json";
+import TaskResults from "@/components/TaskResults.astro";
+import { SITE } from "@/lib/data";
+import areas from "@/data/areas.json";
+import ShareLink from "@/components/ShareLink.astro";
+import { studyRows } from "@/lib/study104";
+import { study104Views, studyScopes } from "@/lib/study104-views";
 
 export function getStaticPaths() {
-  return [...processGroups, ...CATEGORIES].map(({ id, label }) => ({
-    params: { comparison: id }, props: { id, label },
-  }));
+  return Object.entries(areas).map(([id, page]) => ({ params: { comparison: id }, props: {id, page} }));
 }
-const { id, label } = Astro.props;
+const {id, page} = Astro.props;
 const path = "/compare/" + id;
-const group = studyGroups(studyRows[0].attempts).find(g => g.id === id);
-const process = processGroups.find(g => g.id === id);
-const library = deskTasks().filter(t => process ? process.taskIds.includes(t.id) : t.category === id);
-const included = new Set(studyRows[0].attempts.map(a => a.task));
-const tasks = library.filter(t => included.has(t.id));
-const excluded = library.filter(t => !included.has(t.id));
-const reasons = new Map(Object.entries(plan.excluded));
-const pdfCount = excluded.filter(t => reasons.get(t.id)?.startsWith("PDF")).length;
-const outputCount = excluded.length - pdfCount;
-const topic = id === "hr" ? "HR" : id === "reports" ? "reporting" : label.toLowerCase();
-const scope = tasks.length === 1 ? `one ${topic} task` : `${tasks.length} ${topic} tasks`;
-const title = group ? `AI model results on ${scope}` : `AI benchmark coverage for ${topic} tasks`;
-const description = group
-  ? `Compare ${studyRows.length} AI models on ${scope}. Inspect the files and scoring rules alongside completion rates, cost per pass and median response times.`
-  : `The ${taskCount}-task study covered ${tasks.length} of ${library.length} ${topic} tasks. Review the files and checks to see why this group has no model ranking.`;
-const crumbs = [{ name: "Results", path: "/results" }, { name: label, path }];
+const scope = studyScopes(studyRows).find(g => g.id === id);
+const rows = study104Views(studyRows).find(g => g.id === id)?.rows ?? [];
+const jsonld = rows.length && scope && scope.n > 1 ? [{ "@context":"https://schema.org", "@type":"ItemList", name:page.name + " AI model rankings", numberOfItems:rows.length,
+    itemListElement:rows.map((row,i) => ({ "@type":"ListItem", position:i+1, name:row.name, url:SITE+"/models/study/"+row.id })) }] : [];
+const articles = import.meta.glob<string>("../../content/areas/*.html", { query: "?raw", import: "default", eager: true });
+const content = articles["../../content/areas/" + id + ".html"].replaceAll("\n", "");
+const [intro, article] = content.split("<!--article-->");
+const [beforeShare, footer] = article.split("<!--share-->");
+const [beforeTable, afterTable] = beforeShare.split("<!--results-->");
+if (!footer || Boolean(scope) !== Boolean(afterTable)) throw Error("Incomplete comparison article: " + id);
 ---
-<Base {title} {description} {path} {crumbs}
-  previewPath={group ? `/study-104/previews/group-${id}.png` : undefined}
-  previewAlt={group ? `${label} results for ${studyRows.length} models on ${group.n} ${group.n === 1 ? "task" : "tasks"}, with completion, median time and cost per pass.` : undefined}>
-  <StudyGroup {id} {label}/>
-  {tasks.length > 0 && <>
-    <h2 id="included-tasks">Tasks in this study</h2>
-    <p>Open a task to see the source files, scoring rules and each model’s result.</p>
-    <ul>{tasks.map(t => <li><a href={"/tasks/" + t.id + "#study-104"}>{t.title}</a></li>)}</ul>
-  </>}
-  {excluded.length > 0 && <details open={!group}>
-    <summary>{excluded.length} {topic} {excluded.length === 1 ? "task" : "tasks"} outside the study</summary>
-    <p>The <a href="/completion/104#protocol">study protocol</a> required readable text inputs and named text outputs.
-      {pdfCount > 0 && ` In ${pdfCount} ${pdfCount === 1 ? "task" : "tasks"}, a PDF page lacked a readable text layer.`}
-      {outputCount > 0 && ` ${outputCount} ${outputCount === 1 ? "task" : "tasks"} required a workbook or a filename that depended on the answer.`}
-    </p>
-    <ul>{excluded.map(t => <li><a href={"/tasks/" + t.id}>{t.title}</a></li>)}</ul>
-  </details>}
-  <h2>{process ? "Business processes" : "File categories"}</h2>
-  <nav aria-label="Related benchmarks">
-    {(process ? processGroups : CATEGORIES).map(g =>
-      <a href={"/compare/" + g.id} aria-current={id === g.id ? "page" : undefined}>{g.label}</a>)}
-  </nav>
-  <p><a href="/tasks">Browse the task library →</a></p>
+<Base {...page} {path} {jsonld}>
+  <BenchmarkHeader><StudyGroup {id} name={page.name} {scope} {rows} {intro}/></BenchmarkHeader>
+  <Fragment set:html={beforeTable}/>
+  {scope && <TaskResults {rows}/>}
+  <Fragment set:html={afterTable ?? ""}/>
+  <ShareLink/>
+  <Fragment set:html={footer}/>
 </Base>
-<style>
-  ul { columns:2 340px; column-gap:44px; }
-  li { break-inside:avoid; }
-  nav { display:flex; flex-wrap:wrap; gap:8px 22px; margin-bottom:16px; }
-  nav + p a { display:inline-block; padding-block:4px; }
-  nav [aria-current] { color:var(--ink); font-weight:600; }
+<style is:global>
+section[data-astro-cid-ajaoi2fh] h2[data-astro-cid-ajaoi2fh]{font:500 clamp(25px,3vw,33px)/1.18 var(--serif);letter-spacing:-.035em;border:0;margin:36px 0 12px;padding:0}
+p[data-astro-cid-ajaoi2fh],.choices[data-astro-cid-ajaoi2fh]{color:var(--ink-2);max-width:940px}
+.columns[data-astro-cid-ajaoi2fh]{columns:2 340px;column-gap:44px;font-size:14px}
+li[data-astro-cid-ajaoi2fh]{break-inside:avoid}
+nav[data-astro-cid-ajaoi2fh],footer[data-astro-cid-ajaoi2fh]{flex-wrap:wrap;align-items:center;gap:8px 22px;display:flex}
+footer[data-astro-cid-ajaoi2fh]{border-top:1px solid var(--line);color:var(--ink-2);margin-top:28px;padding-top:20px;font-size:14px}
+details[data-astro-cid-ajaoi2fh]{border-top:1px solid var(--line);margin:0;padding:14px 0}
+summary[data-astro-cid-ajaoi2fh]{cursor:pointer;font-weight:600}
+details[data-astro-cid-ajaoi2fh][open] summary[data-astro-cid-ajaoi2fh]{margin-bottom:12px}
 </style>

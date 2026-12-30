@@ -14,9 +14,14 @@ interface Props {
   jsonld?: Array<Record<string, unknown> & { distribution?: { contentUrl: string; encodingFormat: string }[] }>;
 }
 const { title, description, path, previewPath, jsonld = [], crumbs = [], noindex = false, ogType = "website" } = Astro.props;
-const leaderboard = path === "/" || path.startsWith("/compare/");
+const leaderboard = path === "/leaderboard" || path.startsWith("/completion");
+const areas = path === "/compare" || path.startsWith("/compare/");
+const areaMenu = [
+  { title: "Business process", labels: ["Accounting", "Procurement", "Inventory", "Manufacturing", "Sales", "HR", "Finance"] },
+  { title: "Type of work", labels: ["Spreadsheet", "Bookkeeping", "Reports", "Reformatting", "Extraction", "Drafting", "Tooling"] },
+];
 const models = path === "/models" || path.startsWith("/models/") || path.startsWith("/vs/");
-const compare = leaderboard || models || path === "/cases" || path.startsWith("/completion") || path === "/research" || path === "/cost-calculator" || path === "/pricing";
+const compare = path === "/" || areas || leaderboard || models || path === "/cases" || path === "/research" || path === "/cost-calculator" || path === "/pricing";
 const shareImage = SITE + (previewPath ?? "/og.png");
 const imageAlt = Astro.props.previewAlt ?? (previewPath === "/study-104-preview.png"
   ? "Task completion rate versus cost per pass for seven AI models on 104 business tasks"
@@ -25,7 +30,7 @@ const url = SITE + path;
 // A data export is an alternate representation only on its own dataset page.
 const dataset = jsonld.find(item => item["@type"] === "Dataset" && item.url === url);
 const nav = [
-  ["/", "Leaderboard"], ["/completion/104", "Task completion"], ["/research", "Research overview"], ["/pricing", "Model costs"], ["/models", "Models"], ["/cost-calculator", "Cost calculator"], ["/results", "Results by process"], ["/analysis", "Findings"], ["/tasks", "Tasks"], ["/cases", "Case library"], ["/process", "ERP tasks"], ["/methods", "Methods"],
+  ["/", "Home"], ["/leaderboard", "Leaderboard"], ["/compare", "Best AI by area"], ["/completion/104", "Task completion"], ["/research", "Research overview"], ["/pricing", "Model costs"], ["/models", "Models"], ["/cost-calculator", "Cost calculator"], ["/results", "Results by process"], ["/analysis", "Findings"], ["/tasks", "Tasks"], ["/cases", "Case library"], ["/process", "ERP tasks"], ["/methods", "Methods"],
   ["/paper", "Technical report"], ["/reproduce", "Reproduce"], ["/audit", "Audit"], ["/roadmap", "Roadmap"],
 ];
 const current = (p: string) => (path === p || (p !== "/" && path.startsWith(p + "/"))) ? "page" : undefined;
@@ -35,7 +40,7 @@ const breadcrumbLd = path !== "/" && !noindex ? [{
   itemListElement: [{ name: "Business Bench", path: "/" }, ...trail].map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.name, item: SITE + c.path })),
 }] : [];
 const ld = [...jsonld, ...breadcrumbLd];
-const fullTitle = path === "/" ? "Business Bench | AI benchmarks for business tasks" : `${title} | Business Bench`;
+const fullTitle = path === "/" ? "Business Bench | AI Benchmark for Business Tasks" : `${title} | Business Bench`;
 ---
 <!doctype html>
 <html lang="en">
@@ -84,8 +89,21 @@ const fullTitle = path === "/" ? "Business Bench | AI benchmarks for business ta
       <img src="/favicon.svg" width="28" height="28" alt="" /> Business Bench
     </a>
       <nav class="primary" aria-label="Primary">
-        <a href="/" aria-current={(leaderboard || path.startsWith("/completion")) ? "page" : undefined}>Leaderboard</a>
+        <a href="/leaderboard" aria-current={leaderboard ? "page" : undefined}>Leaderboard</a>
         <a href="/models" aria-current={models ? "page" : undefined}>Models</a>
+        <details class="popover areas">
+          <summary class:list={{ active: areas }}>Best AI for <Icon name="down" size={14}/></summary>
+          <div>
+            {areaMenu.map(group => <section>
+              <strong>{group.title}</strong>
+              {group.labels.map(label => {
+                const href = "/compare/" + label.toLowerCase();
+                return <a href={href} aria-current={current(href)}>{label}</a>;
+              })}
+            </section>)}
+            <a href="/compare">Compare all areas →</a>
+          </div>
+        </details>
         <a href="/pricing" aria-current={path==="/cost-calculator" ? "page" : current("/pricing")}>Costs</a>
         <a href="/tasks" aria-current={path.startsWith("/build/")?"page":current("/tasks")}>Tasks</a>
         <a href="/cases" aria-current={current("/cases")}>Case library</a>
@@ -93,8 +111,8 @@ const fullTitle = path === "/" ? "Business Bench | AI benchmarks for business ta
         <details class="popover">
           <summary>Research <Icon name="down" size={14}/></summary>
           <div>
-            {nav.filter(([p]) => !["/", "/models", "/tasks", "/pricing", "/cases", "/process"].includes(p)).map(([p, name]) => <a href={p} aria-current={current(p)}>{name}</a>)}
-            <a href="/#compare">Business processes</a>
+            {nav.filter(([p]) => !["/", "/leaderboard", "/compare", "/models", "/tasks", "/pricing", "/cases", "/process"].includes(p)).map(([p, name]) => <a href={p} aria-current={current(p)}>{name}</a>)}
+            <a href="/compare">All business areas</a>
           </div>
         </details>
       </nav>
@@ -109,7 +127,7 @@ const fullTitle = path === "/" ? "Business Bench | AI benchmarks for business ta
         <a href={REPO} rel="noopener" class="github"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.82-.26.82-.58v-2.25c-3.34.72-4.04-1.41-4.04-1.41-.55-1.39-1.34-1.76-1.34-1.76-1.1-.75.08-.74.08-.74 1.21.09 1.85 1.25 1.85 1.25 1.08 1.85 2.82 1.32 3.51 1.01.11-.78.42-1.32.76-1.62-2.66-.3-5.46-1.34-5.46-5.95 0-1.31.47-2.39 1.24-3.23-.13-.3-.54-1.52.11-3.17 0 0 1-.32 3.3 1.23a11.4 11.4 0 0 1 6 0c2.3-1.55 3.3-1.23 3.3-1.23.65 1.65.24 2.87.12 3.17.77.84 1.23 1.92 1.23 3.23 0 4.62-2.8 5.64-5.48 5.94.44.38.82 1.11.82 2.24v3.29c0 .32.22.69.83.57A12 12 0 0 0 12 .5Z"/></svg>GitHub</a>
         <details class="popover compact">
           <summary aria-label="Navigation"><Icon name="menu" size={22}/></summary>
-          <div><a href="/completion/104#head-to-head">Head to head</a>{nav.map(([p,name]) => <a href={p} aria-current={current(p)}>{name}</a>)}<a href="/#compare">Business processes</a></div>
+          <div><a href="/completion/104#head-to-head">Head to head</a>{nav.map(([p,name]) => <a href={p} aria-current={current(p)}>{name}</a>)}</div>
         </details>
       </nav>
   </div>
@@ -155,6 +173,7 @@ const fullTitle = path === "/" ? "Business Bench | AI benchmarks for business ta
 <footer class="site-foot">
   <div class="wrap">
     <nav class="quick" aria-label="Benchmark links">
+      <a href="/leaderboard">Leaderboard</a><a href="/compare">Best AI by area</a>
       <a href="/completion/104">Completion rankings</a><a href="/models#profiles">Model profiles</a><a href="/pricing">Cost per pass</a><a href="/cases">Case library</a>
       <a href="/study-104.csv" download>Results CSV</a><a href="/study-104.json" download>Attempt data</a>
     </nav>
@@ -192,9 +211,9 @@ const fullTitle = path === "/" ? "Business Bench | AI benchmarks for business ta
     font-size:15px; line-height:1.6;
   }
   .site-wide .brand { font-size:25px; letter-spacing:-.045em; font-weight:600; }
-  .site-wide .site-head .wrap { min-height:72px; gap:clamp(20px,3vw,54px); white-space:nowrap; }
+  .site-wide .site-head .wrap { min-height:72px; gap:24px; white-space:nowrap; }
   .primary, .resources, .resources a { display:flex; align-items:center; }
-  .primary, .resources { gap:clamp(15px,1.55vw,24px); font-size:14px; font-weight:500; }
+  .primary, .resources { gap:16px; font-size:14px; font-weight:500; }
   .primary { align-self:stretch; }
   .primary > a { height:100%; align-content:center; position:relative; }
   .primary > a[aria-current] { color:var(--link); }
@@ -207,14 +226,14 @@ const fullTitle = path === "/" ? "Business Bench | AI benchmarks for business ta
   .x-profile:hover { background:var(--bg-3); }
   .github { padding:6px 12px; border:1px solid var(--line); border-radius:7px; }
   .compact { display:none; }
-  @media(max-width:1260px) {
+  @media(max-width:1330px) {
     .site-wide .site-head .wrap { gap:20px; }
   }
-  @media(max-width:1190px) {
+  @media(max-width:1320px) {
     .site-wide { --gutter:24px; }
     .resources>a:first-child { display:none; }
   }
-  @media(max-width:1030px) {
+  @media(max-width:1155px) {
     .primary { display:none; }
     .compact { display:block; }
   }
@@ -239,6 +258,12 @@ const fullTitle = path === "/" ? "Business Bench | AI benchmarks for business ta
   .site-wide .popover>div { position:absolute; z-index:10; right:0; top:calc(100% + 8px); min-width:184px; padding:5px; border:1px solid var(--line); border-radius:10px; background:white; box-shadow:0 8px 24px #16244114; max-height:70vh; overflow:auto; }
   .site-wide .popover>div a { display:flex; padding:9px 14px; font-size:14px; font-weight:500; color:var(--ink); border-radius:6px; text-decoration:none; }
   .site-wide .popover>div a:is(:hover,[aria-current]) { color:var(--link); background:#f0f5ff; }
+  .site-wide .areas summary.active { color:var(--link); }
+  .site-wide .areas summary.active::after { content:""; position:absolute; inset-inline:0; top:calc(100% + 24px); background:currentColor; height:2px; }
+  .site-wide .areas>div { display:grid; grid-template-columns:1fr 1fr; gap:4px; left:-32px; right:auto; }
+  .site-wide .areas strong { color:var(--ink-2); padding:10px 14px 5px; font-size:13px; display:block; }
+  .site-wide .areas>div>a { color:var(--link); border-top:1px solid var(--line); grid-column:1/-1; }
+  .site-wide .areas>div a { padding-block:7px; }
   .site-wide:not(.dashboard) .wiki-article>h1 { font-size:clamp(30px,3.1vw,42px); letter-spacing:-.036em; font-weight:520; line-height:1.17; }
   .site-wide:not(.dashboard) .wiki-article>h2 { font-size:clamp(22px,2.4vw,29px); letter-spacing:-.025em; font-weight:520; }
   .site-wide:not(.dashboard) .wiki-article { padding-right:0; }

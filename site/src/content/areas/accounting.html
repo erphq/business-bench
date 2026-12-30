@@ -1,0 +1,234 @@
+<header class="benchmark" data-astro-cid-slhyqgcb>
+<nav aria-label="Breadcrumb" data-astro-cid-slhyqgcb>
+<a href="/" data-astro-cid-slhyqgcb>Business Bench</a>
+<a href="/compare" data-astro-cid-slhyqgcb>Best AI by area</a><span aria-current="page" data-astro-cid-slhyqgcb>Accounting</span></nav>
+<div class="nums" data-astro-cid-slhyqgcb>11 Dec 2026 · 7 models · 104 file tasks · 728 attempts</div>
+<h1 data-astro-cid-slhyqgcb>Accounting AI Benchmark</h1>
+<p data-astro-cid-koadfldl>Gemini 4 Neon passed 30 of 30 accounting tasks. We tested invoice matching, payment reconciliation, payroll entries and tax reporting.</p></header>
+<div class="highlights nums" data-astro-cid-u55zew3f>
+<a href="/models/study/neon" data-astro-cid-u55zew3f><span data-astro-cid-u55zew3f>Most accurate</span><strong data-astro-cid-u55zew3f>Gemini 4 Neon</strong><small data-astro-cid-u55zew3f>30/30 passed</small></a>
+<a href="/models/study/deepseek-flash" data-astro-cid-u55zew3f><span data-astro-cid-u55zew3f>Best value</span><strong data-astro-cid-u55zew3f>DeepSeek V4.1 Flash 1017</strong><small data-astro-cid-u55zew3f>1.00¢ per pass</small></a>
+<a href="/models/study/astra" data-astro-cid-u55zew3f><span data-astro-cid-u55zew3f>Fastest</span><strong data-astro-cid-u55zew3f>GPT-6.3 Astra</strong><small data-astro-cid-u55zew3f>9.7 s median</small></a></div>
+<p class="criteria" data-astro-cid-u55zew3f>Best value and fastest use the lowest cost per pass and median response time among models passing at least 80% of tasks.</p>
+<aside class="nums" data-astro-cid-koadfldl>
+<div data-astro-cid-koadfldl><strong data-astro-cid-koadfldl>GPT-6.3 Astra cost 51% less per pass</strong> than Gemini 4 Neon. Gemini 4 Neon passed 30 of 30 tasks and GPT-6.3 Astra passed 29.</div>
+<a href="#head-to-head" data-astro-cid-koadfldl>Compare two models →</a></aside>
+<!--article-->
+<section data-astro-cid-ajaoi2fh>
+<h2 data-astro-cid-ajaoi2fh>Choosing a model for accounting</h2>
+<ul class="choices" data-astro-cid-ajaoi2fh>
+<li data-astro-cid-ajaoi2fh>
+<a href="/models/study/neon" data-astro-cid-ajaoi2fh>Gemini 4 Neon</a> led with 30 of 30.</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/models/study/qwen-35b" data-astro-cid-ajaoi2fh>Qwen4 35B A3B</a> had the lowest cost per pass at 0.81¢ and passed 20 of 30 tasks. At the 80% completion threshold, <a href="/models/study/deepseek-flash" data-astro-cid-ajaoi2fh>DeepSeek V4.1 Flash 1017</a> was the least expensive at 1.00¢ per pass, with 26 of 30 tasks passed.</li>
+<li data-astro-cid-ajaoi2fh>Among open-weight models, <a href="/models/study/deepseek-flash" data-astro-cid-ajaoi2fh>DeepSeek V4.1 Flash 1017</a> passed 26 of 30 tasks, the highest count in that group. Its median response took 55.6 seconds.</li></ul></section>
+<section id="sample-task" class="nums" data-astro-cid-32tbj2g2>
+<h2 data-astro-cid-32tbj2g2>Sample accounting task</h2>
+<p data-astro-cid-32tbj2g2>
+<a href="/tasks/payments-match-v2#study-104" data-astro-cid-32tbj2g2>Match bank payments to open invoices, with card fees, short wires, and a wrong reference</a> · 4 of 7 models passed.</p><blockquote data-astro-cid-32tbj2g2>Match the payments in this morning&#39;s bank export to our open invoices. Give me unpaid.csv with the invoices still open (invoice_id, customer, amount_outstanding), matches.csv showing what got applied where (invoice_id, line_id, amount_applied), and unapplied.csv for any credit that is not a payment on an open invoice (line_id, amount, reason). My note in the folder has the house rules.</blockquote>
+<div class="inputs" data-astro-cid-32tbj2g2>
+<div data-astro-cid-32tbj2g2>
+<h3 data-astro-cid-32tbj2g2>Input files</h3>
+<ul data-astro-cid-32tbj2g2>
+<li data-astro-cid-32tbj2g2><code data-astro-cid-32tbj2g2>bank_export.csv</code></li>
+<li data-astro-cid-32tbj2g2><code data-astro-cid-32tbj2g2>note.txt</code></li>
+<li data-astro-cid-32tbj2g2><code data-astro-cid-32tbj2g2>open_invoices.csv</code></li></ul></div>
+<div data-astro-cid-32tbj2g2>
+<h3 data-astro-cid-32tbj2g2>Required checks</h3>
+<ul data-astro-cid-32tbj2g2>
+<li data-astro-cid-32tbj2g2>unpaid.csv columns</li>
+<li data-astro-cid-32tbj2g2>unpaid invoice ids</li>
+<li data-astro-cid-32tbj2g2>amount outstanding per open invoice (partial remainder required)</li>
+<li data-astro-cid-32tbj2g2>matches.csv applies payments correctly</li>
+<li data-astro-cid-32tbj2g2>unapplied.csv columns</li>
+<li data-astro-cid-32tbj2g2>unapplied line ids (refund, interest, closed-invoice payment; nothing else)</li></ul></div></div>
+<div class="tiles" data-astro-cid-32tbj2g2>
+<div class="tile pass" data-astro-cid-32tbj2g2>
+<a href="/models/study/neon" data-astro-cid-32tbj2g2>Gemini 4 Neon</a><strong data-astro-cid-32tbj2g2>Pass</strong>
+<div class="track" aria-hidden="true" data-astro-cid-32tbj2g2><i style="width:100%" data-astro-cid-32tbj2g2></i></div><span data-astro-cid-32tbj2g2>6/6 checks · 73.5 s · 22.40¢</span></div>
+<div class="tile pass" data-astro-cid-32tbj2g2>
+<a href="/models/study/astra" data-astro-cid-32tbj2g2>GPT-6.3 Astra</a><strong data-astro-cid-32tbj2g2>Pass</strong>
+<div class="track" aria-hidden="true" data-astro-cid-32tbj2g2><i style="width:100%" data-astro-cid-32tbj2g2></i></div><span data-astro-cid-32tbj2g2>6/6 checks · 13.4 s · 8.44¢</span></div>
+<div class="tile pass" data-astro-cid-32tbj2g2>
+<a href="/models/study/deepseek-flash" data-astro-cid-32tbj2g2>DeepSeek V4.1 Flash 1017</a><strong data-astro-cid-32tbj2g2>Pass</strong>
+<div class="track" aria-hidden="true" data-astro-cid-32tbj2g2><i style="width:100%" data-astro-cid-32tbj2g2></i></div><span data-astro-cid-32tbj2g2>6/6 checks · 76.6 s · 1.11¢</span></div>
+<div class="tile pass" data-astro-cid-32tbj2g2>
+<a href="/models/study/kimi" data-astro-cid-32tbj2g2>Kimi K3.1 Pro</a><strong data-astro-cid-32tbj2g2>Pass</strong>
+<div class="track" aria-hidden="true" data-astro-cid-32tbj2g2><i style="width:100%" data-astro-cid-32tbj2g2></i></div><span data-astro-cid-32tbj2g2>6/6 checks · 65.7 s · 4.04¢</span></div>
+<div class="tile" data-astro-cid-32tbj2g2>
+<a href="/models/study/fable" data-astro-cid-32tbj2g2>Claude Fable 5.2</a><strong data-astro-cid-32tbj2g2>Fail</strong>
+<div class="track" aria-hidden="true" data-astro-cid-32tbj2g2><i style="width:83.33333333333334%" data-astro-cid-32tbj2g2></i></div><span data-astro-cid-32tbj2g2>5/6 checks · 30.4 s · 19.94¢</span></div>
+<div class="tile" data-astro-cid-32tbj2g2>
+<a href="/models/study/sonnet" data-astro-cid-32tbj2g2>Claude Sonnet 5.5</a><strong data-astro-cid-32tbj2g2>Fail</strong>
+<div class="track" aria-hidden="true" data-astro-cid-32tbj2g2><i style="width:83.33333333333334%" data-astro-cid-32tbj2g2></i></div><span data-astro-cid-32tbj2g2>5/6 checks · 16.4 s · 4.29¢</span></div>
+<div class="tile" data-astro-cid-32tbj2g2>
+<a href="/models/study/qwen-35b" data-astro-cid-32tbj2g2>Qwen4 35B A3B</a><strong data-astro-cid-32tbj2g2>Fail</strong>
+<div class="track" aria-hidden="true" data-astro-cid-32tbj2g2><i style="width:83.33333333333334%" data-astro-cid-32tbj2g2></i></div><span data-astro-cid-32tbj2g2>5/6 checks · 73.4 s · 0.37¢</span></div>
+<a class="inspect" href="/tasks/payments-match-v2#checks" data-astro-cid-32tbj2g2>View files and scoring rules →</a></div></section>
+<aside class="nums" data-astro-cid-32tbj2g2>
+<h3 data-astro-cid-32tbj2g2>How we measured accounting results</h3>
+<p data-astro-cid-32tbj2g2>On 11 Dec 2026, each model received the files as text and had one reply per task without tools. Our grading scripts ran 1,185 of 1,204 required checks across 210 attempts. We counted 4 incomplete or incorrectly formatted replies as failures. Their checks remain ungraded. All attempts together cost $19.93, including failures.</p>
+<a href="/completion/104#study-evidence" data-astro-cid-32tbj2g2>Attempt records</a> · <a href="/reproduce#study-104" data-astro-cid-32tbj2g2>Recalculate results</a></aside>
+<section id="included-tasks" class="nums" data-astro-cid-32tbj2g2>
+<h2 data-astro-cid-32tbj2g2>Accounting results by task</h2>
+<p data-astro-cid-32tbj2g2>Each cell shows how many required checks the model passed. Open a task to see the files and scoring rules.<span class="scroll-tip" data-astro-cid-32tbj2g2> Scroll sideways to see every model.</span></p>
+<div class="frame" tabindex="0" role="region" aria-label="Accounting task results" data-astro-cid-32tbj2g2><!--results--></div>
+<h3 data-astro-cid-32tbj2g2>Hardest accounting tasks</h3>
+<ul data-astro-cid-32tbj2g2>
+<li data-astro-cid-32tbj2g2>
+<a href="/tasks/payments-match-v2#checks" data-astro-cid-32tbj2g2>Match bank payments to open invoices, with card fees, short wires, and a wrong reference</a> · 4 of 7 models passed</li>
+<li data-astro-cid-32tbj2g2>
+<a href="/tasks/vendor-1099-totals#checks" data-astro-cid-32tbj2g2>2025 reportable totals per vendor, cards and corporations out</a> · 4 of 7 models passed</li></ul></section>
+<section data-astro-cid-ajaoi2fh>
+<h2 data-astro-cid-ajaoi2fh>Accounting workflows in the case library</h2>
+<p data-astro-cid-ajaoi2fh>Explore <a href="/cases?process=accounting#cases" data-astro-cid-ajaoi2fh>1,143 evaluation cases across 40 workflows</a>. These separate cases have no model scores and do not contribute to the study.</p>
+<details data-astro-cid-ajaoi2fh>
+<summary data-astro-cid-ajaoi2fh>Browse all 40 workflows</summary>
+<ul class="columns" data-astro-cid-ajaoi2fh>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=ap-aging#cases" data-astro-cid-ajaoi2fh>Payables aging by vendor for the line of credit review</a> · 29 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=bank-reconciliation#cases" data-astro-cid-ajaoi2fh>August bank reconciliation for the checking account</a> · 29 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=bank-statement-pdf#cases" data-astro-cid-ajaoi2fh>Key the July and August bank statements into the transactions file</a> · 29 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=card-expense-coding#cases" data-astro-cid-ajaoi2fh>Code August company-card charges to the ledger by item type</a> · 29 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=cash-drawer-variance#cases" data-astro-cid-ajaoi2fh>August cash drawer variance by day</a> · 29 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=chargeback-tracker#cases" data-astro-cid-ajaoi2fh>Chargeback tracker with evidence deadlines</a> · 29 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=chart-of-accounts-remap#cases" data-astro-cid-ajaoi2fh>Restate this year&#39;s GL lines on the new chart of accounts</a> · 29 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=contractor-1099-list#cases" data-astro-cid-ajaoi2fh>2025 1099-NEC recipients into the e-file service&#39;s import file</a> · 29 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=credit-notes-apply#cases" data-astro-cid-ajaoi2fh>Turn September returns into credit notes and apply them</a> · 29 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=deferred-revenue-schedule#cases" data-astro-cid-ajaoi2fh>2026 deferred revenue schedule for the annual plans</a> · 29 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=duplicate-invoice-finder#cases" data-astro-cid-ajaoi2fh>Find bills that were entered twice before the check run</a> · 29 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=expense-categorize#cases" data-astro-cid-ajaoi2fh>Categorize card transactions per policy, with thread overrides</a> · 29 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=expense-report-audit#cases" data-astro-cid-ajaoi2fh>Audit August expense reports against the travel policy</a> · 29 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=fifo-cogs#cases" data-astro-cid-ajaoi2fh>First-half FIFO cost of goods sold</a> · 29 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=fx-invoice-gains#cases" data-astro-cid-ajaoi2fh>Realized FX gain or loss on the euro invoices</a> · 29 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=gift-card-liability#cases" data-astro-cid-ajaoi2fh>Gift card liability per card at year end</a> · 29 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=lockbox-apply#cases" data-astro-cid-ajaoi2fh>Apply today&#39;s lockbox checks to open invoices</a> · 29 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=month-end-accruals#cases" data-astro-cid-ajaoi2fh>August accrual entry for the theatre</a> · 29 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=overdue-reminders#cases" data-astro-cid-ajaoi2fh>Write this month&#39;s past-due reminders</a> · 29 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=payments-match#cases" data-astro-cid-ajaoi2fh>Match bank payments to open invoices</a> · 29 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=payments-match-v2#cases" data-astro-cid-ajaoi2fh>Match bank payments to open invoices, with card fees, short wires, and a wrong reference</a> · 29 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=payroll-journal-entry#cases" data-astro-cid-ajaoi2fh>Journal entry for the 4 September payroll</a> · 29 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=plan-change-proration#cases" data-astro-cid-ajaoi2fh>Catch-up prorations for February to April plan changes</a> · 29 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=prepaid-amortization#cases" data-astro-cid-ajaoi2fh>2026 prepaid expense amortization schedule</a> · 28 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=quickbooks-customer-import#cases" data-astro-cid-ajaoi2fh>CRM accounts into a QuickBooks Online customer import</a> · 28 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=receipts-scanned#cases" data-astro-cid-ajaoi2fh>Expense table from scanned trip receipts</a> · 28 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=refund-reconciliation#cases" data-astro-cid-ajaoi2fh>Reconcile August refunds to the card processor</a> · 28 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=sales-tax-by-address#cases" data-astro-cid-ajaoi2fh>Sales tax on each September order</a> · 28 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=sales-tax-liability#cases" data-astro-cid-ajaoi2fh>Second-quarter sales tax due by local jurisdiction</a> · 28 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=shared-cost-allocation#cases" data-astro-cid-ajaoi2fh>Allocate August overhead to departments</a> · 28 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=stripe-customer-import#cases" data-astro-cid-ajaoi2fh>Build the Stripe customer import from the old billing export</a> · 28 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=superbill-codes#cases" data-astro-cid-ajaoi2fh>Key this week&#39;s superbills for charge entry</a> · 28 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=supplier-invoices-to-csv#cases" data-astro-cid-ajaoi2fh>Key August supplier bills into the AP import file</a> · 28 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=tenant-ledger-balances#cases" data-astro-cid-ajaoi2fh>August resident balances with late fees</a> · 28 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=tenant-statements#cases" data-astro-cid-ajaoi2fh>Third-quarter ledger from the landlord statements</a> · 28 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=tuition-collections#cases" data-astro-cid-ajaoi2fh>Spring tuition collected and outstanding by program</a> · 28 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=vendor-statement-reconcile#cases" data-astro-cid-ajaoi2fh>Tie out the Keystone supply statement to our books</a> · 28 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=vendor-tax-forms#cases" data-astro-cid-ajaoi2fh>Log new vendors&#39; tax forms with masked TINs</a> · 28 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=venue-invoices#cases" data-astro-cid-ajaoi2fh>Key the September venue invoices into job costing</a> · 28 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=accounting&amp;workflow=xero-sales-invoices-import#cases" data-astro-cid-ajaoi2fh>August job invoices into Xero&#39;s sales invoice import</a> · 28 cases</li></ul></details></section>
+<details data-astro-cid-ajaoi2fh>
+<summary data-astro-cid-ajaoi2fh>20 accounting tasks outside the study</summary>
+<p data-astro-cid-ajaoi2fh>The <a href="/completion/104#protocol" data-astro-cid-ajaoi2fh>study protocol</a> required readable text inputs and named text outputs. A PDF page lacked a readable text layer in 9 tasks. 11 tasks required a workbook or a filename that depended on the answer.</p>
+<ul class="columns" data-astro-cid-ajaoi2fh>
+<li data-astro-cid-ajaoi2fh>
+<a href="/tasks/ap-aging" data-astro-cid-ajaoi2fh>Payables aging by vendor for the line of credit review</a></li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/tasks/ar-aging-report" data-astro-cid-ajaoi2fh>Receivables aging at month end for the bank</a></li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/tasks/bank-reconciliation" data-astro-cid-ajaoi2fh>August bank reconciliation for the checking account</a></li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/tasks/bank-statement-pdf" data-astro-cid-ajaoi2fh>Key the July and August bank statements into the transactions file</a></li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/tasks/card-statements-pdf" data-astro-cid-ajaoi2fh>August transactions from the company card statements</a></li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/tasks/deferred-revenue-schedule" data-astro-cid-ajaoi2fh>2026 deferred revenue schedule for the annual plans</a></li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/tasks/depreciation-schedule" data-astro-cid-ajaoi2fh>2026 depreciation schedule from the fixed asset register</a></li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/tasks/fifo-cogs" data-astro-cid-ajaoi2fh>First-half FIFO cost of goods sold</a></li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/tasks/overdue-reminders" data-astro-cid-ajaoi2fh>Write this month&#39;s past-due reminders</a></li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/tasks/petty-cash-reconcile" data-astro-cid-ajaoi2fh>Reconcile the front desk petty cash and code the top-up</a></li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/tasks/prepaid-amortization" data-astro-cid-ajaoi2fh>2026 prepaid expense amortization schedule</a></li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/tasks/property-tax-bills" data-astro-cid-ajaoi2fh>Log this year&#39;s property tax bills</a></li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/tasks/receipts-scanned" data-astro-cid-ajaoi2fh>Expense table from scanned trip receipts</a></li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/tasks/shared-cost-allocation" data-astro-cid-ajaoi2fh>Allocate August overhead to departments</a></li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/tasks/superbill-codes" data-astro-cid-ajaoi2fh>Key this week&#39;s superbills for charge entry</a></li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/tasks/supplier-invoices-to-csv" data-astro-cid-ajaoi2fh>Key August supplier bills into the AP import file</a></li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/tasks/tenant-statements" data-astro-cid-ajaoi2fh>Third-quarter ledger from the landlord statements</a></li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/tasks/tuition-collections" data-astro-cid-ajaoi2fh>Spring tuition collected and outstanding by program</a></li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/tasks/vendor-tax-forms" data-astro-cid-ajaoi2fh>Log new vendors&#39; tax forms with masked TINs</a></li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/tasks/venue-invoices" data-astro-cid-ajaoi2fh>Key the September venue invoices into job costing</a></li></ul></details>
+<section data-astro-cid-peqr6vfp>
+<h2 data-astro-cid-peqr6vfp>Questions about AI for accounting</h2>
+<details open data-astro-cid-peqr6vfp>
+<summary data-astro-cid-peqr6vfp>Can a model spot duplicate invoices before a payment run?</summary>
+<p data-astro-cid-peqr6vfp>7 of 7 models passed this test. We checked which bills it flagged, how it matched each duplicate to the original and whether it left recurring bills and vendor credits alone. The fastest passing response came from <a href="/models/study/astra" data-astro-cid-peqr6vfp>GPT-6.3 Astra</a> in 4.5 seconds.</p>
+<a href="/tasks/duplicate-invoice-finder#study-104" data-astro-cid-peqr6vfp>Find bills that were entered twice before the check run →</a></details>
+<details data-astro-cid-peqr6vfp>
+<summary data-astro-cid-peqr6vfp>How many accounting tasks did every model pass?</summary>
+<p data-astro-cid-peqr6vfp>All 7 models passed 12 of 30 tasks. Each had one attempt per task, so the results describe a single run. <a href="#included-tasks" data-astro-cid-peqr6vfp>See the results by task →</a></p></details>
+<details data-astro-cid-peqr6vfp>
+<summary data-astro-cid-peqr6vfp>What counts toward cost per pass?</summary>
+<p data-astro-cid-peqr6vfp>We added the API charges for all 30 accounting attempts for each model, including failures, and divided by that model’s passes. Human review and implementation costs are separate. <a href="/cost-calculator?group=accounting" data-astro-cid-peqr6vfp>Estimate your cost →</a></p></details></section>
+<section data-astro-cid-ajaoi2fh>
+<h2 data-astro-cid-ajaoi2fh>Compare other business areas</h2>
+<nav aria-label="Related benchmarks" data-astro-cid-ajaoi2fh>
+<a href="/compare/procurement" data-astro-cid-ajaoi2fh>Procurement</a>
+<a href="/compare/inventory" data-astro-cid-ajaoi2fh>Inventory</a>
+<a href="/compare/manufacturing" data-astro-cid-ajaoi2fh>Manufacturing</a>
+<a href="/compare/sales" data-astro-cid-ajaoi2fh>Sales</a>
+<a href="/compare/hr" data-astro-cid-ajaoi2fh>HR</a>
+<a href="/compare/finance" data-astro-cid-ajaoi2fh>Finance</a>
+<a href="/compare" data-astro-cid-ajaoi2fh>All benchmarks →</a></nav>
+<footer data-astro-cid-ajaoi2fh><!--share--> Business Bench · Accounting AI Benchmark · 11 Dec 2026 <a href="/methods" data-astro-cid-ajaoi2fh>Methods</a> <a href="/tasks" data-astro-cid-ajaoi2fh>Task library</a></footer></section>

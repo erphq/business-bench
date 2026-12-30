@@ -1,0 +1,139 @@
+<header class="benchmark" data-astro-cid-slhyqgcb>
+<nav aria-label="Breadcrumb" data-astro-cid-slhyqgcb>
+<a href="/" data-astro-cid-slhyqgcb>Business Bench</a>
+<a href="/compare" data-astro-cid-slhyqgcb>Best AI by area</a><span aria-current="page" data-astro-cid-slhyqgcb>Inventory</span></nav>
+<div class="nums" data-astro-cid-slhyqgcb>11 Dec 2026 · 7 models · 104 file tasks · 728 attempts</div>
+<h1 data-astro-cid-slhyqgcb>Inventory AI Benchmark</h1>
+<p data-astro-cid-koadfldl>Three models tied for first with 7 of 7 inventory tasks passed. Models reconciled stock counts, prepared reorder lists and converted inventory records. With this small sample, one task moves the score by 14.3 percentage points.</p></header>
+<div class="highlights nums" data-astro-cid-u55zew3f>
+<a href="/models/study/sonnet" data-astro-cid-u55zew3f><span data-astro-cid-u55zew3f>Most accurate</span><strong data-astro-cid-u55zew3f>Claude Sonnet 5.5</strong><small data-astro-cid-u55zew3f>7/7 passed · tied first</small></a>
+<a href="/models/study/sonnet" data-astro-cid-u55zew3f><span data-astro-cid-u55zew3f>Best value</span><strong data-astro-cid-u55zew3f>Claude Sonnet 5.5</strong><small data-astro-cid-u55zew3f>3.11¢ per pass</small></a>
+<a href="/models/study/sonnet" data-astro-cid-u55zew3f><span data-astro-cid-u55zew3f>Fastest</span><strong data-astro-cid-u55zew3f>Claude Sonnet 5.5</strong><small data-astro-cid-u55zew3f>10.2 s median</small></a></div>
+<p class="criteria" data-astro-cid-u55zew3f>Best value and fastest use the lowest cost per pass and median response time among models passing at least 80% of tasks. The first card shows the lowest cost per pass among tied leaders.</p>
+<aside class="nums" data-astro-cid-koadfldl>
+<div data-astro-cid-koadfldl><strong data-astro-cid-koadfldl>Claude Sonnet 5.5</strong> cost 3.11¢ per pass and GPT-6.3 Astra cost 8.67¢. Claude Sonnet 5.5 passed 7 of 7 tasks and GPT-6.3 Astra passed 7.</div>
+<a href="#head-to-head" data-astro-cid-koadfldl>Compare two models →</a></aside>
+<!--article-->
+<section data-astro-cid-ajaoi2fh>
+<h2 data-astro-cid-ajaoi2fh>Choosing a model for inventory</h2>
+<ul class="choices" data-astro-cid-ajaoi2fh>
+<li data-astro-cid-ajaoi2fh>
+<a href="/models/study/sonnet" data-astro-cid-ajaoi2fh>Claude Sonnet 5.5</a>, <a href="/models/study/astra" data-astro-cid-ajaoi2fh>GPT-6.3 Astra</a> and <a href="/models/study/neon" data-astro-cid-ajaoi2fh>Gemini 4 Neon</a> tied at 7 of 7.</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/models/study/qwen-35b" data-astro-cid-ajaoi2fh>Qwen4 35B A3B</a> had the lowest cost per pass at 0.60¢ and passed 3 of 7 tasks. At the 80% completion threshold, <a href="/models/study/sonnet" data-astro-cid-ajaoi2fh>Claude Sonnet 5.5</a> was the least expensive at 3.11¢ per pass, with 7 of 7 tasks passed.</li>
+<li data-astro-cid-ajaoi2fh>Among open-weight models, <a href="/models/study/kimi" data-astro-cid-ajaoi2fh>Kimi K3.1 Pro</a> passed 6 of 7 tasks, the highest count in that group. Its median response took 38.1 seconds.</li></ul></section>
+<section id="sample-task" class="nums" data-astro-cid-32tbj2g2>
+<h2 data-astro-cid-32tbj2g2>Sample inventory task</h2>
+<p data-astro-cid-32tbj2g2>
+<a href="/tasks/inventory-count-reconcile#study-104" data-astro-cid-32tbj2g2>Reconcile the physical count against the system stock</a> · 4 of 7 models passed.</p><blockquote data-astro-cid-32tbj2g2>We counted the warehouse on Saturday. Compare the two count sheets against the stock export and give me variances.csv; Rosa&#39;s email explains how the count went.</blockquote>
+<div class="inputs" data-astro-cid-32tbj2g2>
+<div data-astro-cid-32tbj2g2>
+<h3 data-astro-cid-32tbj2g2>Input files</h3>
+<ul data-astro-cid-32tbj2g2>
+<li data-astro-cid-32tbj2g2><code data-astro-cid-32tbj2g2>count_devon_aisleB.csv</code></li>
+<li data-astro-cid-32tbj2g2><code data-astro-cid-32tbj2g2>count_sheet_maria_aisleA.xlsx</code></li>
+<li data-astro-cid-32tbj2g2><code data-astro-cid-32tbj2g2>email_from_rosa.txt</code></li>
+<li data-astro-cid-32tbj2g2><code data-astro-cid-32tbj2g2>sku_relabel_aug2026.csv</code></li>
+<li data-astro-cid-32tbj2g2><code data-astro-cid-32tbj2g2>stock_on_hand_export_2026-09-12.csv</code></li></ul></div>
+<div data-astro-cid-32tbj2g2>
+<h3 data-astro-cid-32tbj2g2>Required checks</h3>
+<ul data-astro-cid-32tbj2g2>
+<li data-astro-cid-32tbj2g2>requested columns</li>
+<li data-astro-cid-32tbj2g2>items that are off</li>
+<li data-astro-cid-32tbj2g2>row count</li>
+<li data-astro-cid-32tbj2g2>counted quantity in each</li>
+<li data-astro-cid-32tbj2g2>system quantity and variance</li></ul></div></div>
+<div class="tiles" data-astro-cid-32tbj2g2>
+<div class="tile pass" data-astro-cid-32tbj2g2>
+<a href="/models/study/sonnet" data-astro-cid-32tbj2g2>Claude Sonnet 5.5</a><strong data-astro-cid-32tbj2g2>Pass</strong>
+<div class="track" aria-hidden="true" data-astro-cid-32tbj2g2><i style="width:100%" data-astro-cid-32tbj2g2></i></div><span data-astro-cid-32tbj2g2>5/5 checks · 10.2 s · 2.46¢</span></div>
+<div class="tile pass" data-astro-cid-32tbj2g2>
+<a href="/models/study/astra" data-astro-cid-32tbj2g2>GPT-6.3 Astra</a><strong data-astro-cid-32tbj2g2>Pass</strong>
+<div class="track" aria-hidden="true" data-astro-cid-32tbj2g2><i style="width:100%" data-astro-cid-32tbj2g2></i></div><span data-astro-cid-32tbj2g2>5/5 checks · 6.3 s · 4.44¢</span></div>
+<div class="tile pass" data-astro-cid-32tbj2g2>
+<a href="/models/study/neon" data-astro-cid-32tbj2g2>Gemini 4 Neon</a><strong data-astro-cid-32tbj2g2>Pass</strong>
+<div class="track" aria-hidden="true" data-astro-cid-32tbj2g2><i style="width:100%" data-astro-cid-32tbj2g2></i></div><span data-astro-cid-32tbj2g2>5/5 checks · 64.4 s · 18.53¢</span></div>
+<div class="tile pass" data-astro-cid-32tbj2g2>
+<a href="/models/study/fable" data-astro-cid-32tbj2g2>Claude Fable 5.2</a><strong data-astro-cid-32tbj2g2>Pass</strong>
+<div class="track" aria-hidden="true" data-astro-cid-32tbj2g2><i style="width:100%" data-astro-cid-32tbj2g2></i></div><span data-astro-cid-32tbj2g2>5/5 checks · 19.7 s · 11.91¢</span></div>
+<div class="tile" data-astro-cid-32tbj2g2>
+<a href="/models/study/kimi" data-astro-cid-32tbj2g2>Kimi K3.1 Pro</a><strong data-astro-cid-32tbj2g2>Fail</strong>
+<div class="track" aria-hidden="true" data-astro-cid-32tbj2g2><i style="width:60%" data-astro-cid-32tbj2g2></i></div><span data-astro-cid-32tbj2g2>3/5 checks · 33.5 s · 1.78¢</span></div>
+<div class="tile" data-astro-cid-32tbj2g2>
+<a href="/models/study/deepseek-flash" data-astro-cid-32tbj2g2>DeepSeek V4.1 Flash 1017</a><strong data-astro-cid-32tbj2g2>Fail</strong>
+<div class="track" aria-hidden="true" data-astro-cid-32tbj2g2><i style="width:60%" data-astro-cid-32tbj2g2></i></div><span data-astro-cid-32tbj2g2>3/5 checks · 25.4 s · 0.45¢</span></div>
+<div class="tile" data-astro-cid-32tbj2g2>
+<a href="/models/study/qwen-35b" data-astro-cid-32tbj2g2>Qwen4 35B A3B</a><strong data-astro-cid-32tbj2g2>Fail</strong>
+<div class="track" aria-hidden="true" data-astro-cid-32tbj2g2><i style="width:60%" data-astro-cid-32tbj2g2></i></div><span data-astro-cid-32tbj2g2>3/5 checks · 83.0 s · 0.50¢</span></div>
+<a class="inspect" href="/tasks/inventory-count-reconcile#checks" data-astro-cid-32tbj2g2>View files and scoring rules →</a></div></section>
+<aside class="nums" data-astro-cid-32tbj2g2>
+<h3 data-astro-cid-32tbj2g2>How we measured inventory results</h3>
+<p data-astro-cid-32tbj2g2>On 11 Dec 2026, each model received the files as text and had one reply per task without tools. Our grading scripts ran all 294 required checks across 49 attempts. All attempts together cost $3.46, including failures.</p>
+<a href="/completion/104#study-evidence" data-astro-cid-32tbj2g2>Attempt records</a> · <a href="/reproduce#study-104" data-astro-cid-32tbj2g2>Recalculate results</a></aside>
+<section id="included-tasks" class="nums" data-astro-cid-32tbj2g2>
+<h2 data-astro-cid-32tbj2g2>Inventory results by task</h2>
+<p data-astro-cid-32tbj2g2>Each cell shows how many required checks the model passed. Open a task to see the files and scoring rules.<span class="scroll-tip" data-astro-cid-32tbj2g2> Scroll sideways to see every model.</span></p>
+<div class="frame" tabindex="0" role="region" aria-label="Inventory task results" data-astro-cid-32tbj2g2><!--results--></div>
+<h3 data-astro-cid-32tbj2g2>Hardest inventory tasks</h3>
+<ul data-astro-cid-32tbj2g2>
+<li data-astro-cid-32tbj2g2>
+<a href="/tasks/inventory-count-reconcile#checks" data-astro-cid-32tbj2g2>Reconcile the physical count against the system stock</a> · 4 of 7 models passed</li>
+<li data-astro-cid-32tbj2g2>
+<a href="/tasks/inventory-tracker-page#checks" data-astro-cid-32tbj2g2>Stock page for the workshop tablet</a> · 4 of 7 models passed</li></ul></section>
+<section data-astro-cid-ajaoi2fh>
+<h2 data-astro-cid-ajaoi2fh>Inventory workflows in the case library</h2>
+<p data-astro-cid-ajaoi2fh>Explore <a href="/cases?process=inventory#cases" data-astro-cid-ajaoi2fh>1,099 evaluation cases across 10 workflows</a>. These separate cases have no model scores and do not contribute to the study.</p>
+<details data-astro-cid-ajaoi2fh>
+<summary data-astro-cid-ajaoi2fh>Browse all 10 workflows</summary>
+<ul class="columns" data-astro-cid-ajaoi2fh>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=inventory&amp;workflow=amazon-inventory-loader#cases" data-astro-cid-ajaoi2fh>Build the Amazon inventory upload from the product sheet</a> · 110 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=inventory&amp;workflow=cycle-count-cutoff#cases" data-astro-cid-ajaoi2fh>Reconcile rolling counts to the warehouse cutoff</a> · 110 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=inventory&amp;workflow=interbranch-transfer#cases" data-astro-cid-ajaoi2fh>Rebalance branch stock under shipping constraints</a> · 110 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=inventory&amp;workflow=inventory-count-reconcile#cases" data-astro-cid-ajaoi2fh>Reconcile the physical count against the system stock</a> · 110 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=inventory&amp;workflow=inventory-shrinkage#cases" data-astro-cid-ajaoi2fh>Shrinkage by department from the Sunday floor count</a> · 110 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=inventory&amp;workflow=inventory-valuation#cases" data-astro-cid-ajaoi2fh>Stock valued at cost by department for the accountant</a> · 110 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=inventory&amp;workflow=reorder-list#cases" data-astro-cid-ajaoi2fh>This week&#39;s reorder list for the bike shop</a> · 110 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=inventory&amp;workflow=square-inventory-import#cases" data-astro-cid-ajaoi2fh>Load the stock count into Square&#39;s item import</a> · 110 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=inventory&amp;workflow=stock-fefo-allocation#cases" data-astro-cid-ajaoi2fh>Allocate dated stock to customer orders</a> · 110 cases</li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/cases?process=inventory&amp;workflow=variants-flatten#cases" data-astro-cid-ajaoi2fh>Flatten the nested fall catalog into the inventory platform&#39;s variant import</a> · 109 cases</li></ul></details></section>
+<details data-astro-cid-ajaoi2fh>
+<summary data-astro-cid-ajaoi2fh>2 inventory tasks outside the study</summary>
+<p data-astro-cid-ajaoi2fh>The <a href="/completion/104#protocol" data-astro-cid-ajaoi2fh>study protocol</a> required readable text inputs and named text outputs. 2 tasks required a workbook or a filename that depended on the answer.</p>
+<ul class="columns" data-astro-cid-ajaoi2fh>
+<li data-astro-cid-ajaoi2fh>
+<a href="/tasks/inventory-shrinkage" data-astro-cid-ajaoi2fh>Shrinkage by department from the Sunday floor count</a></li>
+<li data-astro-cid-ajaoi2fh>
+<a href="/tasks/inventory-valuation" data-astro-cid-ajaoi2fh>Stock valued at cost by department for the accountant</a></li></ul></details>
+<section data-astro-cid-peqr6vfp>
+<h2 data-astro-cid-peqr6vfp>Questions about AI for inventory</h2>
+<details open data-astro-cid-peqr6vfp>
+<summary data-astro-cid-peqr6vfp>Can a model prepare a weekly reorder list?</summary>
+<p data-astro-cid-peqr6vfp>6 of 7 models passed this test. The bike shop needed the right products and the correct quantity for each order. The fastest passing response came from <a href="/models/study/astra" data-astro-cid-peqr6vfp>GPT-6.3 Astra</a> in 6.8 seconds.</p>
+<a href="/tasks/reorder-list#study-104" data-astro-cid-peqr6vfp>This week&#39;s reorder list for the bike shop →</a></details>
+<details data-astro-cid-peqr6vfp>
+<summary data-astro-cid-peqr6vfp>How many inventory tasks did every model pass?</summary>
+<p data-astro-cid-peqr6vfp>All 7 models passed 3 of 7 tasks. Each had one attempt per task, so the results describe a single run. <a href="#included-tasks" data-astro-cid-peqr6vfp>See the results by task →</a></p></details>
+<details data-astro-cid-peqr6vfp>
+<summary data-astro-cid-peqr6vfp>What counts toward cost per pass?</summary>
+<p data-astro-cid-peqr6vfp>We added the API charges for all 7 inventory attempts for each model, including failures, and divided by that model’s passes. Human review and implementation costs are separate. <a href="/cost-calculator?group=inventory" data-astro-cid-peqr6vfp>Estimate your cost →</a></p></details></section>
+<section data-astro-cid-ajaoi2fh>
+<h2 data-astro-cid-ajaoi2fh>Compare other business areas</h2>
+<nav aria-label="Related benchmarks" data-astro-cid-ajaoi2fh>
+<a href="/compare/accounting" data-astro-cid-ajaoi2fh>Accounting</a>
+<a href="/compare/procurement" data-astro-cid-ajaoi2fh>Procurement</a>
+<a href="/compare/manufacturing" data-astro-cid-ajaoi2fh>Manufacturing</a>
+<a href="/compare/sales" data-astro-cid-ajaoi2fh>Sales</a>
+<a href="/compare/hr" data-astro-cid-ajaoi2fh>HR</a>
+<a href="/compare/finance" data-astro-cid-ajaoi2fh>Finance</a>
+<a href="/compare" data-astro-cid-ajaoi2fh>All benchmarks →</a></nav>
+<footer data-astro-cid-ajaoi2fh><!--share--> Business Bench · Inventory AI Benchmark · 11 Dec 2026 <a href="/methods" data-astro-cid-ajaoi2fh>Methods</a> <a href="/tasks" data-astro-cid-ajaoi2fh>Task library</a></footer></section>
