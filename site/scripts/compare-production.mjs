@@ -1,5 +1,6 @@
 // Run with Bun after the build and integrity check. Read-only, no Cloudflare credentials.
-import { readdir, readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import worker from "../worker.js";
@@ -26,6 +27,11 @@ for (const route of ["/updates", "/rss.xml"]) {
   routes.set(route, null);
 }
 
+if (routes.size < 678) throw Error("Incomplete production route set: " + routes.size);
+const output = process.argv[2] === "--manifest" && process.argv[3];
+if (process.argv.length > 2 && !output) throw Error("Expected --manifest <file>");
+const manifest = new Map();
+
 async function compare([route, path]) {
   const url = new URL(route, origin);
   const local = await worker.fetch(new Request(url), {
@@ -38,6 +44,11 @@ async function compare([route, path]) {
     },
   });
   const expected = Buffer.from(await local.arrayBuffer());
+  if (output) {
+    if (local.status !== (route === "/404" ? 404 : 200)) throw Error("Unexpected build status " + local.status);
+    manifest.set(route, { status: local.status, sha256: createHash("sha256").update(expected).digest("hex") });
+    return;
+  }
   for (let attempt = 1; ; attempt++) {
     try {
       const live = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(30000) });
@@ -64,5 +75,12 @@ await Promise.all(Array.from({ length: 6 }, async () => {
     }
   }
 }));
-console.log(`${routes.size - failures}/${routes.size} routes match production by status and body bytes.`);
 if (failures) process.exitCode = 1;
+if (output) {
+  if (!failures) {
+    await writeFile(output, JSON.stringify(Object.fromEntries([...manifest].sort())) + "\n");
+    console.log(`Recorded ${manifest.size} route expectations.`);
+  }
+} else {
+  console.log(`${routes.size - failures}/${routes.size} routes match production by status and body bytes.`);
+}
